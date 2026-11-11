@@ -2012,6 +2012,20 @@ func card_text(c: Dictionary) -> Dictionary:
 			return {"title": "金币", "sub": "补给", "lines": ["金币 +%d" % int(c.get("amount", 50))]}
 
 # ------------------------------------------------------------------ 结束
+## 一局结束后断开内部互相引用(计时器里的 Callable 持有自己、首领字典互指),否则对象泄漏。
+func dispose() -> void:
+	for e in enemies:
+		e.boss = {}
+	for z in zones:
+		z.owner = null
+	for l in lairs:
+		l.boss = []
+	for a in [enemies, projs, bullets, zones, pickups, chests, lairs, clones, fx, texts, timers, announce,
+			kill_log, bosses_alive, offer, offer_queue]:
+		a.clear()
+	grid.clear()
+	ogrid.clear()
+
 func continue_endless() -> void:
 	if state == "won":
 		endless = true

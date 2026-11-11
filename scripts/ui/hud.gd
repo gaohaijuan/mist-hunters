@@ -19,23 +19,35 @@ var joy_origin := Vector2.ZERO
 var joy_vec := Vector2.ZERO
 var joy_id := -1
 var paused := false
+var k := 1.0                     # 界面放大倍数(UIKit.ui_scale),所在 CanvasLayer 按它缩放
 
 func _ready() -> void:
 	font = ThemeDB.fallback_font
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	size = get_viewport().get_visible_rect().size
+	_fit()
+
+## 挂在 CanvasLayer 下,锚点不起作用:自己跟视口大小,并按放大倍数缩放图层。
+func _fit() -> void:
+	var vs := get_viewport().get_visible_rect().size
+	k = UIKit.ui_scale(vs)
+	var layer := get_parent() as CanvasLayer
+	if layer != null:
+		layer.scale = Vector2(k, k)
+	size = vs / k
+	if modal != null:
+		modal.size = size
+
+## 视口坐标(触摸事件)→ 界面坐标。
+func to_ui(p: Vector2) -> Vector2:
+	return p / k
 
 func portrait() -> bool:
 	return size.y > size.x
 
 # ------------------------------------------------------------------ 每帧
 func sync(delta: float) -> void:
-	# 挂在 CanvasLayer 下,锚点不起作用,自己跟视口大小
-	var vs := get_viewport().get_visible_rect().size
-	if size != vs:
-		size = vs
-		if modal != null:
-			modal.size = vs
+	if size * k != get_viewport().get_visible_rect().size:
+		_fit()
 	while not sim.announce.is_empty():
 		banners.append([sim.announce.pop_front(), 3.0])
 	for b in banners:
@@ -51,9 +63,13 @@ func sync(delta: float) -> void:
 		close_modal()
 	queue_redraw()
 
-func _text(p: Vector2, s: String, size: int, col: Color, align := HORIZONTAL_ALIGNMENT_LEFT, w := -1.0) -> void:
-	draw_string_outline(font, p, s, align, w, size, 5, Color(0, 0, 0, 0.85))
-	draw_string(font, p, s, align, w, size, col)
+## p 是锚点:左对齐时为起点,居中时为中点,右对齐时为右端(基线高度)。
+func _text(p: Vector2, s: String, size: int, col: Color, align := HORIZONTAL_ALIGNMENT_LEFT) -> void:
+	if align != HORIZONTAL_ALIGNMENT_LEFT:
+		var tw := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		p.x -= tw / 2.0 if align == HORIZONTAL_ALIGNMENT_CENTER else tw
+	draw_string_outline(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 5, Color(0, 0, 0, 0.85))
+	draw_string(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
 
 func skill_slot_rect(i: int) -> Rect2:
 	var n := 6
@@ -64,7 +80,16 @@ func skill_slot_rect(i: int) -> Rect2:
 	var y := size.y - sz - 14.0
 	return Rect2(Vector2(x0 + i * (sz + gap), y), Vector2(sz, sz))
 
+## 底部技能栏与装备栏的最高点。
+func bars_top() -> float:
+	var y := skill_slot_rect(0).position.y
+	if portrait():
+		y -= 34.0 + 10.0
+	return y
+
 func dash_center() -> Vector2:
+	if portrait():
+		return Vector2(size.x - 70.0, bars_top() - 70.0)   # 竖屏技能栏占满底边,闪现放到栏上方
 	return Vector2(size.x - 80.0, size.y - 90.0)
 
 func pause_rect() -> Rect2:
@@ -91,11 +116,11 @@ func _draw() -> void:
 	_text(Vector2(cx, 44), UIKit.mmss(sim.time), 30, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 	if not sim.bosses_alive.is_empty():
 		var e: Sim.Enemy = sim.bosses_alive[0]
-		var bw := minf(420.0, w * 0.5)
-		var r := Rect2(cx - bw / 2.0, 54, bw, 14)
+		var bw := minf(420.0, w * 0.5) if not portrait() else w - 330.0
+		var r := Rect2(cx - bw / 2.0, 54 if not portrait() else 118, bw, 14)
 		draw_rect(r.grow(2), Color(0, 0, 0, 0.7))
 		draw_rect(Rect2(r.position, Vector2(bw * e.hp / e.maxhp, 14)), Color("ffb347") if not e.boss.enraged else Color("ff5a3d"))
-		_text(Vector2(cx, 90), e.name + (" · 狂暴" if e.boss.enraged else ""), 18, Color("ffd0a0"), HORIZONTAL_ALIGNMENT_CENTER)
+		_text(Vector2(cx, r.end.y + 22), e.name + (" · 狂暴" if e.boss.enraged else ""), 18, Color("ffd0a0"), HORIZONTAL_ALIGNMENT_CENTER)
 	elif sim.timed_i < 4 or sim.endless:
 		_text(Vector2(cx, 70), "首领 %s" % UIKit.mmss(maxf(0.0, sim.next_timed - sim.time)), 17, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
 	if sim.endless:
@@ -111,7 +136,7 @@ func _draw() -> void:
 	draw_rect(Rect2(pr.position + Vector2(16, 12), Vector2(7, 28)), Color.WHITE)
 	draw_rect(Rect2(pr.position + Vector2(29, 12), Vector2(7, 28)), Color.WHITE)
 	# 横幅
-	var y := 150.0
+	var y := 150.0 if not portrait() else 200.0
 	for b in banners:
 		var a := clampf(b[1], 0.0, 1.0)
 		_text(Vector2(cx, y), b[0], 24, Color(1, 0.95, 0.75, a), HORIZONTAL_ALIGNMENT_CENTER)
@@ -195,7 +220,7 @@ func _draw_skills() -> void:
 			var k := clampf(cd / full, 0.0, 1.0)
 			draw_rect(Rect2(r.position, Vector2(r.size.x, r.size.y * k)), Color(0, 0, 0, 0.55))
 		draw_rect(r, UIKit.GOLD if sim.skills[id].legend else col, false, 3.0)
-		_text(r.position + Vector2(r.size.x - 4, r.size.y - 4), str(sim.skill_level(id)), 16, UIKit.GOLD, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 8)
+		_text(r.position + Vector2(r.size.x - 4, r.size.y - 4), str(sim.skill_level(id)), 16, UIKit.GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
 
 func _draw_gear() -> void:
 	var sz := 34.0
@@ -213,7 +238,7 @@ func _draw_gear() -> void:
 			draw_rect(r, UIKit.q_color(int(g.q)), false, 3.0)
 			_text(r.position + Vector2(sz / 2.0, 23), GearData.SLOT_NAMES[slot].substr(0, 1), 16, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 			if int(g.rank) > 1:
-				_text(r.position + Vector2(sz - 2, sz - 2), str(g.rank), 12, UIKit.GOLD, HORIZONTAL_ALIGNMENT_RIGHT, sz)
+				_text(r.position + Vector2(sz - 2, sz - 2), str(g.rank), 14, UIKit.GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
 		else:
 			draw_rect(r, Color(1, 1, 1, 0.12), false, 2.0)
 
@@ -268,7 +293,8 @@ func _card(c: Dictionary, idx: int) -> Button:
 	var legend: bool = c.kind == "legend" or GearData.LEGENDS.has(c.get("type", ""))
 	var b := Button.new()
 	b.focus_mode = Control.FOCUS_NONE
-	var wide := 250.0 if not portrait() else minf(560.0, size.x - 60.0)
+	var n := sim.offer.size()
+	var wide := minf(250.0, (size.x - 40.0 - 14.0 * (n - 1)) / n) if not portrait() else minf(560.0, size.x - 60.0)
 	b.custom_minimum_size = Vector2(wide, 230 if not portrait() else 150)
 	b.add_theme_stylebox_override("normal", UIKit.sb(Color(0.12, 0.14, 0.2), col, 5 if legend else 3, 16))
 	b.add_theme_stylebox_override("hover", UIKit.sb(Color(0.18, 0.21, 0.29), col.lightened(0.3), 5 if legend else 3, 16))

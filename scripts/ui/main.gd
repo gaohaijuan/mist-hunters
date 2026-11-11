@@ -61,6 +61,8 @@ func _clear_battle() -> void:
 	if hud != null:
 		hud.queue_free()
 		hud = null
+	if sim != null:
+		sim.dispose()
 	sim = null
 
 func start_battle(map_i: int, diff: int) -> void:
@@ -155,22 +157,24 @@ func _unhandled_input(ev: InputEvent) -> void:
 				if sim.state == "choose":
 					hud.pick(ev.physical_keycode - KEY_1)
 	elif ev is InputEventScreenTouch:
+		var p := hud.to_ui(ev.position)
 		if ev.pressed:
-			if ev.position.distance_to(hud.dash_center()) < 60.0:
+			if p.distance_to(hud.dash_center()) < 60.0:
 				sim.want_dash = true
-			elif hud.pause_rect().has_point(ev.position) and sim.state == "play":
+			elif hud.pause_rect().has_point(p) and sim.state == "play":
 				hud.show_pause()
-			elif ev.position.x < hud.size.x * 0.6 and hud.joy_id < 0 and sim.state == "play" and not hud.paused:
+			elif p.x < hud.size.x * 0.6 and hud.joy_id < 0 and sim.state == "play" and not hud.paused:
 				hud.joy_id = ev.index
 				hud.joy_on = true
-				hud.joy_origin = ev.position
+				# 摇杆圈不压技能栏/装备栏:贴底按下时圆心抬到栏上方
+				hud.joy_origin = Vector2(maxf(p.x, 80.0), minf(p.y, hud.bars_top() - 76.0))
 				hud.joy_vec = Vector2.ZERO
 		elif ev.index == hud.joy_id:
 			hud.joy_id = -1
 			hud.joy_on = false
 			hud.joy_vec = Vector2.ZERO
 	elif ev is InputEventScreenDrag and ev.index == hud.joy_id:
-		hud.joy_vec = ((ev.position - hud.joy_origin) / 70.0).limit_length(1.0)
+		hud.joy_vec = ((hud.to_ui(ev.position) - hud.joy_origin) / 70.0).limit_length(1.0)
 
 # ------------------------------------------------------------------ 调试截图
 func _debug_shots() -> void:

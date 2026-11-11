@@ -78,6 +78,7 @@ func _init() -> void:
 			bk.append("%s@%d %s" % [boss_t[id][1], int(boss_t[id][0]), ("%ds" % int(boss_t[id][2])) if boss_t[id][2] >= 0.0 else "-"])
 		print("   boss kill time: ", bk)
 		print("   taken: ", s.taken_by, " hp_max=", s.pmax, " gear=", s.gear.keys())
+		s.dispose()
 	quit()
 
 ## 模拟有养成的存档:天赋点按“烈焰 → 霜华 → 星辉”逐行加满;6 件同品质存档装备(本图套装,伤害/首领词条)。

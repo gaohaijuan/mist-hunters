@@ -20,6 +20,18 @@ static func sb(bg: Color, border: Color, bw := 2, radius := 14) -> StyleBoxFlat:
 	s.content_margin_bottom = 8
 	return s
 
+## 界面放大倍数:手机横屏(宽高比 ≥ 1.95,或移动端横屏)1.35,竖屏 1.15,其余 1。
+## 调试可用 --ui-scale=N 覆盖。
+static func ui_scale(vs: Vector2) -> float:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--ui-scale="):
+			return maxf(0.5, float(a.get_slice("=", 1)))
+	if vs.y > vs.x:
+		return 1.15
+	if vs.x / maxf(1.0, vs.y) >= 1.95 or OS.has_feature("mobile"):
+		return 1.35
+	return 1.0
+
 static func button(text: String, size := 22, border := EDGE, min_size := Vector2(0, 52)) -> Button:
 	var b := Button.new()
 	b.text = text

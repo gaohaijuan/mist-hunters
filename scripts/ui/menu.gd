@@ -13,8 +13,11 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_fit)
 
 func _fit() -> void:
+	# 手机上整体放大(UIKit.ui_scale),逻辑尺寸相应缩小
+	var k := UIKit.ui_scale(get_viewport_rect().size)
 	position = Vector2.ZERO
-	size = get_viewport_rect().size
+	scale = Vector2(k, k)
+	size = get_viewport_rect().size / k
 
 func show_page(p: String) -> void:
 	page = p
@@ -185,7 +188,7 @@ func _armory() -> void:
 		row.add_theme_constant_override("separation", 8)
 		v.add_child(row)
 		var idx: int = i
-		var eq := UIKit.button("卸下" if worn else "穿上", 16, UIKit.EDGE, Vector2(90, 40))
+		var eq := UIKit.button("卸下" if worn else "穿上", 16, UIKit.EDGE, Vector2(96, 46))
 		eq.pressed.connect(func():
 			if worn:
 				profile.unequip(it.slot)
@@ -195,14 +198,14 @@ func _armory() -> void:
 			show_page("armory"))
 		row.add_child(eq)
 		var cost := profile.star_cost(i)
-		var up := UIKit.button("升星 %s" % (str(cost) + " 雾晶" if cost >= 0 else "已满"), 16, Color("c9a2ff"), Vector2(150, 40))
+		var up := UIKit.button("升星 %s" % (str(cost) + " 雾晶" if cost >= 0 else "已满"), 16, Color("c9a2ff"), Vector2(160, 46))
 		up.disabled = cost < 0 or int(it.get("stars", 0)) >= profile.star_cap() or int(profile.data.crystals) < cost
 		up.pressed.connect(func():
 			if profile.star_up(idx):
 				profile.save()
 				show_page("armory"))
 		row.add_child(up)
-		var sv := UIKit.button("分解 +%d" % MetaData.salvage_value(it), 16, Color("ff9a6a"), Vector2(130, 40))
+		var sv := UIKit.button("分解 +%d" % MetaData.salvage_value(it), 16, Color("ff9a6a"), Vector2(140, 46))
 		sv.pressed.connect(func():
 			profile.salvage(idx)
 			profile.save()
