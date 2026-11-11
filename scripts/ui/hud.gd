@@ -53,6 +53,8 @@ func sync(delta: float) -> void:
 	for b in banners:
 		b[1] -= delta
 	banners = banners.filter(func(b): return b[1] > 0.0)
+	if banners.size() > 3:           # 同时最多 3 条,旧的先走,免得盖住战场
+		banners = banners.slice(banners.size() - 3)
 	if sim.state == "choose" and (modal_kind != "offer" or shown_ver != sim.offer_ver):
 		show_offer()
 	elif sim.state == "won" and modal_kind != "won":
