@@ -1,0 +1,309 @@
+{
+  "checked_utc": "2026-11-11T00:35:49.239414+00:00",
+  "status": "PASS",
+  "passed": 60,
+  "failed": 0,
+  "checks": [
+    {
+      "check": "CSV文件恰为任务要求的15份",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "classes.csv UTF-8无乱码且数据行数",
+      "status": "PASS",
+      "detail": "9"
+    },
+    {
+      "check": "classes.csv 所有行列宽一致",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "classes.csv 逐行来源/版本/可信度完整",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "spells.csv UTF-8无乱码且数据行数",
+      "status": "PASS",
+      "detail": "108"
+    },
+    {
+      "check": "spells.csv 所有行列宽一致",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "spells.csv 逐行来源/版本/可信度完整",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "spell_upgrades.csv UTF-8无乱码且数据行数",
+      "status": "PASS",
+      "detail": "60"
+    },
+    {
+      "check": "spell_upgrades.csv 所有行列宽一致",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "spell_upgrades.csv 逐行来源/版本/可信度完整",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "passives.csv UTF-8无乱码且数据行数",
+      "status": "PASS",
+      "detail": "10"
+    },
+    {
+      "check": "passives.csv 所有行列宽一致",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "passives.csv 逐行来源/版本/可信度完整",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "talents.csv UTF-8无乱码且数据行数",
+      "status": "PASS",
+      "detail": "355"
+    },
+    {
+      "check": "talents.csv 所有行列宽一致",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "talents.csv 逐行来源/版本/可信度完整",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "items_inrun.csv UTF-8无乱码且数据行数",
+      "status": "PASS",
+      "detail": "141"
+    },
+    {
+      "check": "items_inrun.csv 所有行列宽一致",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "items_inrun.csv 逐行来源/版本/可信度完整",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "armory.csv UTF-8无乱码且数据行数",
+      "status": "PASS",
+      "detail": "581"
+    },
+    {
+      "check": "armory.csv 所有行列宽一致",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "armory.csv 逐行来源/版本/可信度完整",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "sets.csv UTF-8无乱码且数据行数",
+      "status": "PASS",
+      "detail": "63"
+    },
+    {
+      "check": "sets.csv 所有行列宽一致",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "sets.csv 逐行来源/版本/可信度完整",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "bosses.csv UTF-8无乱码且数据行数",
+      "status": "PASS",
+      "detail": "65"
+    },
+    {
+      "check": "bosses.csv 所有行列宽一致",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "bosses.csv 逐行来源/版本/可信度完整",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "guardians.csv UTF-8无乱码且数据行数",
+      "status": "PASS",
+      "detail": "13"
+    },
+    {
+      "check": "guardians.csv 所有行列宽一致",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "guardians.csv 逐行来源/版本/可信度完整",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "enemies.csv UTF-8无乱码且数据行数",
+      "status": "PASS",
+      "detail": "158"
+    },
+    {
+      "check": "enemies.csv 所有行列宽一致",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "enemies.csv 逐行来源/版本/可信度完整",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "zones.csv UTF-8无乱码且数据行数",
+      "status": "PASS",
+      "detail": "13"
+    },
+    {
+      "check": "zones.csv 所有行列宽一致",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "zones.csv 逐行来源/版本/可信度完整",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "xp_curve.csv UTF-8无乱码且数据行数",
+      "status": "PASS",
+      "detail": "16"
+    },
+    {
+      "check": "xp_curve.csv 所有行列宽一致",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "xp_curve.csv 逐行来源/版本/可信度完整",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "quality_luck.csv UTF-8无乱码且数据行数",
+      "status": "PASS",
+      "detail": "29"
+    },
+    {
+      "check": "quality_luck.csv 所有行列宽一致",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "quality_luck.csv 逐行来源/版本/可信度完整",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "ui_screens.csv UTF-8无乱码且数据行数",
+      "status": "PASS",
+      "detail": "19"
+    },
+    {
+      "check": "ui_screens.csv 所有行列宽一致",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "ui_screens.csv 逐行来源/版本/可信度完整",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "技能覆盖九职业且名称无重复",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "天赋355节点唯一",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "63套每套恰8件护甲",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "581件均有0至5星属性与逐星价格",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "所有怪物地图可关联13张地图",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "65首领按13图每图5个",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "原版技能最高等级不误填重制版8",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "重制版10被动全部有隔离标记",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "12张截图均成功、每张不超过2MB",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "截图全部可解码",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "总览完整1至14节",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "当前作者元数据版本0.143.2且未下载软件分片",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "引用的本地截图和CSV路径存在",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "实测限制明确NOT_RUN",
+      "status": "PASS",
+      "detail": ""
+    }
+  ],
+  "scope": "交付文件结构、关联、完整性与可解码检查；不是游戏行为或数据真实性实测"
+}

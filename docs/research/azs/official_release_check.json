@@ -1,0 +1,9 @@
+{
+  "source": "https://wow.aethus.pl/exe/latest.json",
+  "accessed_utc": "2026-11-11T00:35:03.077990+00:00",
+  "http_status": 200,
+  "version": "0.143.2",
+  "notes_zh": "三人以上合作中，朋友连接短暂波动时其它英雄的移动更平滑；浏览器中切换标签时保持队伍对局节奏。",
+  "metadata_sha256": "ed97a7de3894f5c4f405313cad668ad1cc528ab9a8435a2be21a487f57a613d5",
+  "software_parts_downloaded": false
+}
