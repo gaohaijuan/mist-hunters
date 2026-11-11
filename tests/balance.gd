@@ -8,15 +8,28 @@ func _init() -> void:
 	var dif := 0
 	var lair := true
 	var until := 480.0
+	var talents := 0
+	var gear_q := -1
+	var stars := 0
+	var endless := false
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--runs="): runs = int(a.get_slice("=", 1))
 		elif a.begins_with("--map="): map = int(a.get_slice("=", 1))
 		elif a.begins_with("--diff="): dif = int(a.get_slice("=", 1))
 		elif a == "--nolair": lair = false
 		elif a.begins_with("--until="): until = float(a.get_slice("=", 1))
+		elif a.begins_with("--talents="): talents = int(a.get_slice("=", 1))
+		elif a.begins_with("--gear="): gear_q = int(a.get_slice("=", 1))
+		elif a.begins_with("--stars="): stars = int(a.get_slice("=", 1))
+		elif a == "--endless": endless = true
+	var prof := _meta_profile(talents, gear_q, stars, map)
+	if talents > 0 or gear_q >= 0:
+		print("meta: talents=%d gear_q=%d stars=%d -> " % [talents, gear_q, stars], prof.run_config(map, dif).meta)
 	for r in runs:
 		var s := Sim.new()
-		s.start({"seed": 1000 + r, "map": map, "diff": dif})
+		var cfg := prof.run_config(map, dif, 1000 + r)
+		cfg.day = 0
+		s.start(cfg)
 		var bot := Bot.new()
 		bot.lair_ok = lair
 		var marks := {}
@@ -24,7 +37,9 @@ func _init() -> void:
 		var boss_t := {}
 		var t0 := Time.get_ticks_msec()
 		var frames := 0
-		while s.state == "play" or s.state == "choose":
+		while s.state == "play" or s.state == "choose" or (endless and s.state == "won"):
+			if s.state == "won":
+				s.continue_endless()
 			bot.drive(s)
 			s.step(1.0 / 30.0)
 			frames += 1
@@ -33,9 +48,14 @@ func _init() -> void:
 					marks[m] = "%d/%dk" % [s.level, s.kills]
 			if s.time >= 60.0 and hp60 < 0.0:
 				hp60 = s.dmg_taken
+			var alive_ids := {}
 			for e in s.bosses_alive:
+				alive_ids[e.id] = true
 				if not boss_t.has(e.id):
-					boss_t[e.id] = [s.time, e.name]
+					boss_t[e.id] = [s.time, e.name, -1.0]
+			for id in boss_t:
+				if boss_t[id][2] < 0.0 and not alive_ids.has(id):
+					boss_t[id][2] = s.time - boss_t[id][0]
 			if s.time >= until:
 				break
 		var res := s.results()
@@ -53,5 +73,25 @@ func _init() -> void:
 		for e in s.bosses_alive:
 			bh.append("%s %d%%" % [e.name, int(100.0 * e.hp / e.maxhp)])
 		print("   bosses alive: ", bh)
+		var bk: Array = []
+		for id in boss_t:
+			bk.append("%s@%d %s" % [boss_t[id][1], int(boss_t[id][0]), ("%ds" % int(boss_t[id][2])) if boss_t[id][2] >= 0.0 else "-"])
+		print("   boss kill time: ", bk)
 		print("   taken: ", s.taken_by, " hp_max=", s.pmax, " gear=", s.gear.keys())
 	quit()
+
+## 模拟有养成的存档:天赋点按“烈焰 → 霜华 → 星辉”逐行加满;6 件同品质存档装备(本图套装,伤害/首领词条)。
+static func _meta_profile(points: int, q: int, stars: int, map_i: int) -> Profile:
+	var p := Profile.new("user://balance_tmp.json")
+	p.data.talent_points = points
+	for tree in ["fire", "frost", "arcane"]:
+		for t in MetaData.TALENTS:
+			if t.tree == tree:
+				while p.add_talent(t.id):
+					pass
+	if q >= 0:
+		for slot in MetaData.KEEP_SLOTS:
+			p.data.keep.append({"slot": slot, "q": q, "set": WorldData.MAPS[map_i].set,
+				"affixes": ["boss_dmg", "dmg_fire"].slice(0, mini(2, q)), "stars": stars})
+			p.equip(p.data.keep.size() - 1)
+	return p

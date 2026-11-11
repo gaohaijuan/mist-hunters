@@ -20,7 +20,7 @@ const ORDER := ["fireball", "pyroblast", "flameshock", "firerain", "frostbolt", 
 	"missiles", "arcblast", "starfall", "mirror", "starwell"]
 
 const SKILLS := {
-	"fireball": {"name": "火球术", "school": "fire", "cd": 1.2, "dmg": 18.0, "radius": 50.0,
+	"fireball": {"name": "火球术", "school": "fire", "cd": 1.2, "dmg": 26.0, "radius": 50.0,
 		"desc": "向最近的敌人射火球,命中爆炸",
 		"branches": [
 			{"id": "multi", "name": "多重", "kind": "int", "per": 1, "max": 3, "min_q": 2, "desc": "火球 +%s 发"},
@@ -28,7 +28,7 @@ const SKILLS := {
 			{"id": "ignite", "name": "灼烧", "kind": "pct", "per": 0.20, "max": 5, "desc": "点燃 3 秒,共 +%s 伤害"},
 		],
 		"legend": {"name": "炽焰连珠", "desc": "每第 4 次施放改为连射 6 发"}},
-	"pyroblast": {"name": "炎爆术", "school": "fire", "cd": 6.0, "dmg": 120.0, "radius": 90.0,
+	"pyroblast": {"name": "炎爆术", "school": "fire", "cd": 6.0, "dmg": 100.0, "radius": 90.0,
 		"desc": "蓄力 0.8 秒,巨型火球砸向生命最高的敌人",
 		"branches": [
 			{"id": "chain", "name": "连爆", "kind": "int", "per": 1, "max": 3, "min_q": 2, "desc": "目标 +%s"},
@@ -36,7 +36,7 @@ const SKILLS := {
 			{"id": "hunter", "name": "猎首", "kind": "pct", "per": 0.20, "max": 5, "desc": "对精英与首领伤害 +%s"},
 		],
 		"legend": {"name": "陨灭", "desc": "改为陨石:落点击晕 1.5 秒,留下 3 秒熔岩"}},
-	"flameshock": {"name": "烈焰冲击", "school": "fire", "cd": 5.0, "dmg": 35.0, "radius": 140.0,
+	"flameshock": {"name": "烈焰冲击", "school": "fire", "cd": 5.0, "dmg": 45.0, "radius": 140.0,
 		"desc": "以自身为中心爆出火环,击退敌人",
 		"branches": [
 			{"id": "wide", "name": "广域", "kind": "pct", "per": 0.12, "max": 5, "desc": "半径 +%s"},
@@ -44,7 +44,7 @@ const SKILLS := {
 			{"id": "ignite", "name": "灼烧", "kind": "pct", "per": 0.20, "max": 5, "desc": "点燃 3 秒,共 +%s 伤害"},
 		],
 		"legend": {"name": "双环", "desc": "间隔 0.4 秒连放两次,第二环把敌人向内吸"}},
-	"firerain": {"name": "流星火雨", "school": "fire", "cd": 9.0, "dmg": 10.0, "radius": 130.0, "dur": 4.0,
+	"firerain": {"name": "流星火雨", "school": "fire", "cd": 9.0, "dmg": 13.0, "radius": 130.0, "dur": 4.0,
 		"desc": "在敌群最密处落火,每 0.5 秒伤害一次",
 		"branches": [
 			{"id": "last", "name": "持久", "kind": "sec", "per": 1.0, "max": 4, "desc": "持续 +%s"},
@@ -52,7 +52,7 @@ const SKILLS := {
 			{"id": "twin", "name": "双落", "kind": "int", "per": 1, "max": 2, "min_q": 2, "desc": "+%s 处"},
 		],
 		"legend": {"name": "随身火雨", "desc": "火雨跟着角色移动"}},
-	"frostbolt": {"name": "寒冰箭", "school": "frost", "cd": 1.6, "dmg": 14.0, "pierce": 1, "slow": 0.30,
+	"frostbolt": {"name": "寒冰箭", "school": "frost", "cd": 1.6, "dmg": 24.0, "pierce": 1, "slow": 0.30,
 		"desc": "射出冰箭,穿透并减速 1.5 秒",
 		"branches": [
 			{"id": "pierce", "name": "穿透", "kind": "int", "per": 1, "max": 4, "min_q": 2, "desc": "穿透 +%s"},
@@ -60,7 +60,7 @@ const SKILLS := {
 			{"id": "shatter", "name": "碎冰", "kind": "pct", "per": 0.35, "max": 3, "desc": "击杀时溅射 3 片冰,伤害 %s"},
 		],
 		"legend": {"name": "冰川之矛", "desc": "冰箭变巨大,命中必冻结 0.8 秒,到尽头折返"}},
-	"nova": {"name": "冰霜新星", "school": "frost", "cd": 7.0, "dmg": 25.0, "radius": 160.0, "freeze": 1.2,
+	"nova": {"name": "冰霜新星", "school": "frost", "cd": 7.0, "dmg": 35.0, "radius": 160.0, "freeze": 1.2,
 		"desc": "冻结自身周围的敌人",
 		"branches": [
 			{"id": "wide", "name": "广域", "kind": "pct", "per": 0.12, "max": 5, "desc": "半径 +%s"},
@@ -84,7 +84,7 @@ const SKILLS := {
 			{"id": "frostarmor", "name": "霜甲", "kind": "int", "per": 1, "max": 1, "min_q": 0, "desc": "护盾期间近身攻击者减速 50%"},
 		],
 		"legend": {"name": "永冻之心", "desc": "护盾存在时移速 +25%;破碎后 2 秒无敌"}},
-	"missiles": {"name": "奥术飞弹", "school": "arcane", "cd": 2.0, "dmg": 9.0, "count": 3,
+	"missiles": {"name": "奥术飞弹", "school": "arcane", "cd": 2.0, "dmg": 16.0, "count": 3,
 		"desc": "多发追踪飞弹",
 		"branches": [
 			{"id": "multi", "name": "弹幕", "kind": "int", "per": 1, "max": 4, "min_q": 2, "desc": "飞弹 +%s 发"},
@@ -92,7 +92,7 @@ const SKILLS := {
 			{"id": "focus", "name": "奥能", "kind": "pct", "per": 0.08, "max": 5, "desc": "连续命中同一目标伤害 +%s"},
 		],
 		"legend": {"name": "星环风暴", "desc": "飞弹先绕身转一圈再追敌,沿途伤害"}},
-	"arcblast": {"name": "奥术爆裂", "school": "arcane", "cd": 2.5, "dmg": 22.0, "radius": 120.0,
+	"arcblast": {"name": "奥术爆裂", "school": "arcane", "cd": 2.5, "dmg": 36.0, "radius": 120.0,
 		"desc": "自身周围爆发奥能",
 		"branches": [
 			{"id": "wide", "name": "广域", "kind": "pct", "per": 0.12, "max": 5, "desc": "半径 +%s"},

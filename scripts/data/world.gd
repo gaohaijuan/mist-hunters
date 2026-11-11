@@ -12,20 +12,20 @@ const BEHAVIORS := {
 	"swarm": {"hp": 10.0, "speed": 70.0, "dmg": 3.0, "r": 14.0, "xp": 1, "from": 0.0, "weight": 10.0},
 	"bat": {"hp": 6.0, "speed": 125.0, "dmg": 2.0, "r": 11.0, "xp": 1, "from": 30.0, "weight": 6.0},
 	"golem": {"hp": 45.0, "speed": 50.0, "dmg": 6.0, "r": 22.0, "xp": 3, "from": 60.0, "weight": 3.0},
-	"shroom": {"hp": 20.0, "speed": 60.0, "dmg": 4.5, "r": 15.0, "xp": 2, "from": 120.0, "weight": 1.5},
-	"charger": {"hp": 30.0, "speed": 80.0, "dmg": 8.0, "r": 18.0, "xp": 2, "from": 180.0, "weight": 2.0},
-	"assassin": {"hp": 22.0, "speed": 110.0, "dmg": 8.0, "r": 15.0, "xp": 2, "from": 270.0, "weight": 2.0},
+	"shroom": {"hp": 20.0, "speed": 60.0, "dmg": 4.5, "r": 15.0, "xp": 2, "from": 120.0, "weight": 1.0},
+	"charger": {"hp": 30.0, "speed": 80.0, "dmg": 6.5, "r": 18.0, "xp": 2, "from": 180.0, "weight": 2.0},
+	"assassin": {"hp": 22.0, "speed": 110.0, "dmg": 5.0, "r": 15.0, "xp": 2, "from": 270.0, "weight": 2.0},
 }
 const BEHAVIOR_ORDER := ["swarm", "bat", "golem", "shroom", "charger", "assassin"]
 
 ## 首领模板:hp 为普通难度第 1 张图的生命。
 ## 定时首领 timed 0..3 = 巨像 / 骑士 / 魔眼 / 终焉;巢穴 lair 0..3 = 树妖 / 巨蛙 / 双子 / 鸦后。
-const TIMED_HP := [1200.0, 4500.0, 11000.0, 30000.0]
+const TIMED_HP := [400.0, 1800.0, 4500.0, 14000.0]
 const TIMED_DMG := [12.0, 15.0, 18.0, 22.0]
 const TIMED_TEMPLATE := ["colossus", "knight", "eye", "final"]
 const TIMED_GEAR := [0.60, 0.75, 0.90, 1.00]          # 局内装备三选一的几率
 const TIMED_KEEP := [0.10, 0.15, 0.25, 0.50]          # 存档装备几率
-const LAIR_HP := [3000.0, 9000.0, 10000.0, 30000.0]
+const LAIR_HP := [1800.0, 5400.0, 6000.0, 18000.0]
 const LAIR_DMG := [12.0, 16.0, 16.0, 22.0]
 const LAIR_TEMPLATE := ["treant", "frog", "twins", "raven"]
 const LAIR_LEVEL := [10, 22, 34, 46]
@@ -75,9 +75,9 @@ static func affixes_for(day: int, n: int) -> Array:
 		out.append(AFFIX_ORDER[(day + i * 2) % AFFIX_ORDER.size()])
 	return out
 
-## 普通怪生命/伤害随时间的倍率(§4.3;机器人试玩后放缓:8 分钟生命约 ×14.5、伤害 ×3.7)。
+## 普通怪生命/伤害随时间的倍率(§4.3;机器人试玩后放缓:8 分钟生命约 ×10、伤害 ×3.7)。
 static func hp_scale(t: float) -> float:
-	return 1.0 + t / 75.0 + pow(t / 180.0, 2.0)
+	return 1.0 + t / 110.0 + pow(t / 220.0, 2.0)
 
 static func dmg_scale(t: float) -> float:
 	return 1.0 + t / 180.0
@@ -98,4 +98,4 @@ static func floor_count(t: float) -> int:
 
 ## 经验曲线(§9):升到 L+1 级所需经验。
 static func xp_need(level: int) -> int:
-	return int(5.0 + 3.0 * level + 0.06 * level * level)
+	return int(5.0 + 3.0 * level + 0.16 * level * level)

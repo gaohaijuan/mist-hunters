@@ -8,7 +8,13 @@ var page := "home"
 var body: VBoxContainer
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	# 父节点不是 Control,锚点不生效:跟随视口大小
+	_fit()
+	get_viewport().size_changed.connect(_fit)
+
+func _fit() -> void:
+	position = Vector2.ZERO
+	size = get_viewport_rect().size
 
 func show_page(p: String) -> void:
 	page = p
@@ -44,11 +50,17 @@ func _header(title: String) -> void:
 	body.add_child(row)
 	var back := UIKit.button("← 返回", 20, UIKit.EDGE, Vector2(120, 48))
 	back.pressed.connect(func(): show_page("home"))
+	back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(back)
 	var t := UIKit.label(title, 30, UIKit.GOLD, false)
+	t.autowrap_mode = TextServer.AUTOWRAP_OFF
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(t)
-	row.add_child(UIKit.label("雾晶 %d" % int(profile.data.crystals), 20, Color("c9a2ff"), false))
+	var c := UIKit.label("雾晶 %d" % int(profile.data.crystals), 20, Color("c9a2ff"), false)
+	c.autowrap_mode = TextServer.AUTOWRAP_OFF
+	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(c)
 
 func _home() -> void:
 	body.add_child(Control.new())

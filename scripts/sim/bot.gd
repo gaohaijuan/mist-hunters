@@ -29,9 +29,12 @@ func _move(s: Sim) -> Vector2:
 			var d2: float = p.distance_to(b.pos)
 			if d2 < 120.0:
 				score += 40.0 / maxf(d2, 5.0)
+		var p2 := s.ppos + dir * 170.0
 		for z in s.zones:
 			if (z.kind == "warn" and z.dmg > 0.0 and s.in_zone(z, p, 25.0)) or (z.kind == "vine" and p.distance_to(z.pos) < z.r):
-				score += 25.0
+				score += 60.0
+				if z.kind == "warn" and s.in_zone(z, p2, 25.0):
+					score += 30.0
 		for l in s.lairs:
 			if not l.boss.is_empty() and goal.distance_to(l.pos) > 200.0 and p.distance_to(l.pos) < 700.0:
 				score += 6.0
@@ -99,6 +102,8 @@ func _best_card(s: Sim) -> int:
 				v += 10.0 if s.slots.size() < 6 else 0.0
 				if c.skill == "starwell":
 					v += 4.0
+				elif c.skill in ["mirror", "barrier"]:
+					v -= 3.0
 			"branch":
 				v += 6.0
 				if c.branch in ["power", "haste", "multi", "pierce", "twin", "chain", "again"]:

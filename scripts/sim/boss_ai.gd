@@ -37,13 +37,13 @@ static func _make(sim: Sim, tpl: String, name: String, p: Vector2, hp: float, dm
 	sim.enemies.append(e)
 	return e
 
-## 定时首领:i = 0..3 为本图 4 只,≥4 为无尽(循环,生命 ×1.5 递增)。
+## 定时首领:i = 0..3 为本图 4 只,≥4 为无尽(循环;生命以最终首领的 70% 起,每只 ×1.5)。
 static func spawn_timed(sim: Sim, i: int) -> void:
 	var m: Dictionary = WorldData.MAPS[sim.map_i]
 	var d: Dictionary = WorldData.DIFFICULTY[sim.diff]
 	var k := i % 4
-	var grow := pow(1.5, maxi(0, i - 3))
-	var hp: float = WorldData.TIMED_HP[k] * m.scale * d.hp * grow
+	var base: float = WorldData.TIMED_HP[k] if i < 4 else WorldData.TIMED_HP[3] * 0.7 * pow(1.5, i - 4)
+	var hp: float = base * m.scale * d.hp
 	var dmg: float = WorldData.TIMED_DMG[k] * m.scale * d.dmg * (1.0 + 0.15 * maxi(0, i - 3))
 	var e := _make(sim, WorldData.TIMED_TEMPLATE[k], m.timed[k], sim._ring_pos(), hp, dmg)
 	e.boss["kind"] = "timed"

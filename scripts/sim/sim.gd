@@ -6,6 +6,8 @@ extends RefCounted
 const PR := 14.0                 # 玩家碰撞半径
 const CELL := 80.0               # 空间网格边长
 const BASE_HP := 100.0
+## 每升一级所有技能伤害 +3%(机器人试玩:只靠卡牌追不上怪物血量)。
+const LEVEL_DMG := 0.03
 const BASE_SPEED := 220.0
 const BASE_PICKUP := 90.0
 const DASH_DIST := 220.0
@@ -336,7 +338,7 @@ func recalc() -> void:
 				s[k] = s.get(k, 0.0) + gs[k]
 	st = s
 	var old_max := pmax
-	pmax = (BASE_HP + level - 1) * (1.0 + stat("hp_pct"))   # 每升一级生命上限 +1
+	pmax = (BASE_HP + 3.0 * (level - 1)) * (1.0 + stat("hp_pct"))   # 每升一级生命上限 +3
 	if old_max > 0.0 and pmax > old_max:
 		php += pmax - old_max
 	php = minf(php, pmax)
@@ -397,7 +399,7 @@ func sk_dmg(id: String) -> float:
 	var s: Dictionary = sk(id)
 	var school: String = s.school
 	return float(s.get("dmg", 0.0)) * (1.0 + sv(id, "power") + float(skills[id].q_bonus)) \
-		* (1.0 + stat("dmg") + stat("dmg_" + school))
+		* (1.0 + stat("dmg") + stat("dmg_" + school) + LEVEL_DMG * (level - 1))
 
 func sk_cd(id: String) -> float:
 	var s: Dictionary = sk(id)
@@ -1215,11 +1217,13 @@ func _spawning(dt: float) -> void:
 			o.state_t = 4.0
 			o.r = 16.0
 	# 定时首领
-	if time >= next_timed - 10.0 and warned_timed != timed_i:
+	# 第 4 只(最终首领)之后只在选择无尽后继续,每 1 分钟一只(§2 第 6 条)
+	var timed_open := timed_i < 4 or endless
+	if timed_open and time >= next_timed - 10.0 and warned_timed != timed_i:
 		warned_timed = timed_i
 		var nm: String = WorldData.MAPS[map_i].timed[timed_i % 4]
 		announce.append("10 秒后降临:%s" % nm)
-	if time >= next_timed:
+	if timed_open and time >= next_timed:
 		BossAI.spawn_timed(self, timed_i)
 		timed_i += 1
 		next_timed = WorldData.TIMED_AT[timed_i] if timed_i < 4 else next_timed + 60.0
@@ -1308,9 +1312,9 @@ func _ai(e: Enemy, dt: float) -> void:
 	e.face = signf(dir.x) if absf(dir.x) > 0.1 else e.face
 	e.atk -= dt
 	if e.elite and e.atk <= 0.0:
-		e.atk = 4.0
+		e.atk = 5.0
 		for i in 8:
-			_bullet(e.pos, Vector2.RIGHT.rotated(TAU * i / 8.0 + time) * 190.0, e.dmg * 0.4)
+			_bullet(e.pos, Vector2.RIGHT.rotated(TAU * i / 8.0 + time) * 170.0, e.dmg * 0.25)
 	match e.beh:
 		"shroom":
 			if dist > 320.0:
@@ -1318,8 +1322,8 @@ func _ai(e: Enemy, dt: float) -> void:
 			elif dist < 240.0:
 				e.pos -= dir * spd * 0.6 * dt
 			if e.atk <= 0.0 and dist < 600.0:
-				e.atk = 2.5
-				_bullet(e.pos, dir * 230.0, e.dmg)
+				e.atk = 3.2
+				_bullet(e.pos, dir * 200.0, e.dmg * 0.55)
 		"charger":
 			match e.state:
 				"aim":
@@ -2012,6 +2016,7 @@ func continue_endless() -> void:
 	if state == "won":
 		endless = true
 		state = "play"
+		next_timed = maxf(next_timed, time + 60.0)
 
 func finish() -> void:
 	state = "done"
