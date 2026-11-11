@@ -1979,7 +1979,7 @@ func card_text(c: Dictionary) -> Dictionary:
 			var b := SkillData.branch(c.skill, c.branch)
 			var t := int(skills[c.skill].tiers.get(c.branch, 0))
 			var v := SkillData.tier_value(b, q)
-			var lines: Array = [String(b.desc) % SkillData.value_text(b, v)]
+			var lines: Array = [SkillData.branch_text(b, v)]
 			if c.branch == "haste":
 				var now := sk_cd(c.skill)
 				lines.append("冷却 %.1f → %.1f 秒" % [now, now * (1.0 - v)])

@@ -42,7 +42,7 @@ func _ready() -> void:
 			await get_tree().create_timer(0.6).timeout
 			_shot("page_" + page)
 			if args.has("quit"):
-				get_tree().quit()
+				_quit()
 
 func show_menu(page: String) -> void:
 	_clear_battle()
@@ -190,10 +190,16 @@ func _debug_shots() -> void:
 		frames = -1
 		await get_tree().create_timer(0.5).timeout
 		_shot("result")
-		get_tree().quit()
+		_quit()
 	if args.has("quit") and shots_taken >= shot_times.size() and not shot_times.is_empty() and frames > 0 and not args.has("offer-shot"):
 		frames = -1
-		get_tree().quit()
+		_quit()
+
+## 退出前断开 Sim 的内部引用,否则退出时报对象泄漏。
+func _quit() -> void:
+	if sim != null:
+		sim.dispose()
+	get_tree().quit()
 
 func _shot(tag: String) -> void:
 	await RenderingServer.frame_post_draw

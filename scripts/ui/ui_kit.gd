@@ -20,8 +20,11 @@ static func sb(bg: Color, border: Color, bw := 2, radius := 14) -> StyleBoxFlat:
 	s.content_margin_bottom = 8
 	return s
 
-## 界面放大倍数:手机横屏(宽高比 ≥ 1.95,或移动端横屏)1.35,竖屏 1.15,其余 1。
+## 界面放大倍数:手机横屏(宽高比 ≥ 1.95,或移动端横屏)1.55,竖屏 1.15,其余 1。
+## 配合最小字号 MIN_FONT,手机横屏正文 ≥ 屏宽 1.6%(mist-qa-1 Q05)。
 ## 调试可用 --ui-scale=N 覆盖。
+const MIN_FONT := 17
+
 static func ui_scale(vs: Vector2) -> float:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--ui-scale="):
@@ -29,7 +32,7 @@ static func ui_scale(vs: Vector2) -> float:
 	if vs.y > vs.x:
 		return 1.15
 	if vs.x / maxf(1.0, vs.y) >= 1.95 or OS.has_feature("mobile"):
-		return 1.35
+		return 1.55
 	return 1.0
 
 static func button(text: String, size := 22, border := EDGE, min_size := Vector2(0, 52)) -> Button:
@@ -37,7 +40,7 @@ static func button(text: String, size := 22, border := EDGE, min_size := Vector2
 	b.text = text
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = min_size
-	b.add_theme_font_size_override("font_size", size)
+	b.add_theme_font_size_override("font_size", maxi(size, MIN_FONT))
 	b.add_theme_stylebox_override("normal", sb(Color(0.16, 0.19, 0.26), border))
 	b.add_theme_stylebox_override("hover", sb(Color(0.22, 0.26, 0.35), border.lightened(0.3)))
 	b.add_theme_stylebox_override("pressed", sb(Color(0.12, 0.14, 0.2), border))
@@ -49,7 +52,7 @@ static func button(text: String, size := 22, border := EDGE, min_size := Vector2
 static func label(text: String, size := 20, col := TEXT, center := true) -> Label:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_font_size_override("font_size", maxi(size, MIN_FONT))
 	l.add_theme_color_override("font_color", col)
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	l.add_theme_constant_override("outline_size", 4)

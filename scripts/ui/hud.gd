@@ -65,6 +65,7 @@ func sync(delta: float) -> void:
 
 ## p 是锚点:左对齐时为起点,居中时为中点,右对齐时为右端(基线高度)。
 func _text(p: Vector2, s: String, size: int, col: Color, align := HORIZONTAL_ALIGNMENT_LEFT) -> void:
+	size = maxi(size, UIKit.MIN_FONT)
 	if align != HORIZONTAL_ALIGNMENT_LEFT:
 		var tw := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 		p.x -= tw / 2.0 if align == HORIZONTAL_ALIGNMENT_CENTER else tw
@@ -116,7 +117,7 @@ func _draw() -> void:
 	_text(Vector2(cx, 44), UIKit.mmss(sim.time), 30, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 	if not sim.bosses_alive.is_empty():
 		var e: Sim.Enemy = sim.bosses_alive[0]
-		var bw := minf(420.0, w * 0.5) if not portrait() else w - 330.0
+		var bw := clampf(w - 600.0, 200.0, 420.0) if not portrait() else w - 330.0   # 横屏让开左上血条与右上小地图
 		var r := Rect2(cx - bw / 2.0, 54 if not portrait() else 118, bw, 14)
 		draw_rect(r.grow(2), Color(0, 0, 0, 0.7))
 		draw_rect(Rect2(r.position, Vector2(bw * e.hp / e.maxhp, 14)), Color("ffb347") if not e.boss.enraged else Color("ff5a3d"))
@@ -317,7 +318,7 @@ func _card(c: Dictionary, idx: int) -> Button:
 	sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(sub)
 	for line in info.lines:
-		var l := UIKit.label(line, 16, UIKit.TEXT)
+		var l := UIKit.label(line, 18, UIKit.TEXT)
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.add_child(l)
 	b.pressed.connect(func(): pick(idx))

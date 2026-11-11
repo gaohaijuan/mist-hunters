@@ -150,6 +150,11 @@ static func tier_value(b: Dictionary, q: int) -> float:
 	return float(b.per) * QUALITY_MULT[q]
 
 ## 卡面上的数值文字。
+## 分支说明:带 %s 的填入数值;其它照原文(原文里的 % 是字面百分号)。
+static func branch_text(b: Dictionary, v: float) -> String:
+	var d := String(b.desc)
+	return d.replace("%s", value_text(b, v)) if "%s" in d else d
+
 static func value_text(b: Dictionary, v: float) -> String:
 	match b.kind:
 		"int":
