@@ -92,7 +92,7 @@ func _draw() -> void:
 	for f in sim.fx:
 		_draw_fx(f)
 	for tx in sim.texts:
-		var a := 1.0 - tx.t / 0.7
+		var a: float = 1.0 - tx.t / 0.7
 		var s := world_to_screen(tx.pos) - Vector2(0, 30)
 		var size := 26 if tx.big else 18
 		draw_string_outline(font, s, tx.text, HORIZONTAL_ALIGNMENT_CENTER, -1, size, 5, Color(0, 0, 0, a * 0.8))

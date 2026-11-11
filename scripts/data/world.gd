@@ -9,12 +9,12 @@ const LAIR_DIST := 2000.0
 
 ## 六种行为(第 2、3 张图换皮换数值)。hp/dmg 是第 1 张图 0 秒时的基础值。
 const BEHAVIORS := {
-	"swarm": {"hp": 10.0, "speed": 70.0, "dmg": 4.0, "r": 14.0, "xp": 1, "from": 0.0, "weight": 10.0},
-	"bat": {"hp": 6.0, "speed": 125.0, "dmg": 2.5, "r": 11.0, "xp": 1, "from": 30.0, "weight": 6.0},
-	"golem": {"hp": 45.0, "speed": 50.0, "dmg": 8.0, "r": 22.0, "xp": 3, "from": 60.0, "weight": 3.0},
-	"shroom": {"hp": 20.0, "speed": 60.0, "dmg": 6.0, "r": 15.0, "xp": 2, "from": 120.0, "weight": 1.5},
-	"charger": {"hp": 30.0, "speed": 80.0, "dmg": 10.0, "r": 18.0, "xp": 2, "from": 180.0, "weight": 2.0},
-	"assassin": {"hp": 22.0, "speed": 110.0, "dmg": 10.0, "r": 15.0, "xp": 2, "from": 270.0, "weight": 2.0},
+	"swarm": {"hp": 10.0, "speed": 70.0, "dmg": 3.0, "r": 14.0, "xp": 1, "from": 0.0, "weight": 10.0},
+	"bat": {"hp": 6.0, "speed": 125.0, "dmg": 2.0, "r": 11.0, "xp": 1, "from": 30.0, "weight": 6.0},
+	"golem": {"hp": 45.0, "speed": 50.0, "dmg": 6.0, "r": 22.0, "xp": 3, "from": 60.0, "weight": 3.0},
+	"shroom": {"hp": 20.0, "speed": 60.0, "dmg": 4.5, "r": 15.0, "xp": 2, "from": 120.0, "weight": 1.5},
+	"charger": {"hp": 30.0, "speed": 80.0, "dmg": 8.0, "r": 18.0, "xp": 2, "from": 180.0, "weight": 2.0},
+	"assassin": {"hp": 22.0, "speed": 110.0, "dmg": 8.0, "r": 15.0, "xp": 2, "from": 270.0, "weight": 2.0},
 }
 const BEHAVIOR_ORDER := ["swarm", "bat", "golem", "shroom", "charger", "assassin"]
 
@@ -75,9 +75,9 @@ static func affixes_for(day: int, n: int) -> Array:
 		out.append(AFFIX_ORDER[(day + i * 2) % AFFIX_ORDER.size()])
 	return out
 
-## 普通怪生命/伤害随时间的倍率(§4.3;机器人试玩后放缓:8 分钟生命约 ×18、伤害 ×3.7)。
+## 普通怪生命/伤害随时间的倍率(§4.3;机器人试玩后放缓:8 分钟生命约 ×14.5、伤害 ×3.7)。
 static func hp_scale(t: float) -> float:
-	return 1.0 + t / 60.0 + pow(t / 160.0, 2.0)
+	return 1.0 + t / 75.0 + pow(t / 180.0, 2.0)
 
 static func dmg_scale(t: float) -> float:
 	return 1.0 + t / 180.0

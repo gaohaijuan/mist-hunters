@@ -209,7 +209,7 @@ static func _act(sim: Sim, e: Sim.Enemy, a: String, dir: Vector2) -> void:
 			for i in n:
 				sim._bullet(e.pos, Vector2.RIGHT.rotated(TAU * i / n + sim.time) * 210.0, e.dmg * 0.7)
 		"beam":
-			var z := sim._zone("warn", e.pos, 650.0, 1.0, e.dmg * 2.0, 99.0)
+			var z := sim._zone("warn", e.pos, 650.0, 1.0, e.dmg * 1.6, 99.0)
 			z.shape = "cone"
 			z.dir = dir
 			z.arc = 0.5
@@ -224,12 +224,12 @@ static func _act(sim: Sim, e: Sim.Enemy, a: String, dir: Vector2) -> void:
 		"rings":
 			b["ring_flip"] = not b.get("ring_flip", false)
 			if b.ring_flip:
-				var z := sim._zone("warn", e.pos, 340.0, 1.3, e.dmg * 2.0, 99.0)
+				var z := sim._zone("warn", e.pos, 340.0, 1.3, e.dmg * 1.6, 99.0)
 				z.shape = "ring"
 				z.r2 = 110.0
 				z.owner = e
 			else:
-				sim._warn_circle(e.pos, 220.0, 1.3, e, e.dmg * 2.0)
+				sim._warn_circle(e.pos, 220.0, 1.3, e, e.dmg * 1.6)
 			e.state = "wait"
 			e.state_t = 1.3
 		"traps":
@@ -240,7 +240,7 @@ static func _act(sim: Sim, e: Sim.Enemy, a: String, dir: Vector2) -> void:
 			var z := sim._warn_circle(sim.ppos, 170.0, 1.0, e, 0.0)
 			z.data["then"] = "vine"
 		"jump":
-			var z := sim._warn_circle(sim.ppos, 150.0, 1.2, e, e.dmg * 2.0)
+			var z := sim._warn_circle(sim.ppos, 150.0, 1.2, e, e.dmg * 1.6)
 			z.data["then"] = "land"
 			e.state = "wait"
 			e.state_t = 1.2
@@ -252,7 +252,7 @@ static func _act(sim: Sim, e: Sim.Enemy, a: String, dir: Vector2) -> void:
 				sim.spawn_enemy("bat", sim._clamp_map(sim.ppos + Vector2.RIGHT.rotated(TAU * i / 16.0) * 420.0))
 
 static func _cleave(sim: Sim, e: Sim.Enemy) -> void:
-	var z := sim._zone("warn", e.pos, 230.0, 1.2, e.dmg * 2.0, 99.0)
+	var z := sim._zone("warn", e.pos, 230.0, 1.2, e.dmg * 1.6, 99.0)
 	z.shape = "cone"
 	z.dir = (sim.ppos - e.pos).normalized()
 	z.arc = 2.1

@@ -1,0 +1,58 @@
+class_name UIKit
+extends RefCounted
+## 界面小工具:圆角面板、按钮、文字(占位风格:深底、亮边、圆角)。
+
+const BG := Color(0.09, 0.11, 0.16, 0.94)
+const EDGE := Color("6f7f99")
+const GOLD := Color("ffd84a")
+const TEXT := Color("eef2f8")
+const DIM := Color("9aa6b8")
+
+static func sb(bg: Color, border: Color, bw := 2, radius := 14) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = bg
+	s.border_color = border
+	s.set_border_width_all(bw)
+	s.set_corner_radius_all(radius)
+	s.content_margin_left = 12
+	s.content_margin_right = 12
+	s.content_margin_top = 8
+	s.content_margin_bottom = 8
+	return s
+
+static func button(text: String, size := 22, border := EDGE, min_size := Vector2(0, 52)) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = min_size
+	b.add_theme_font_size_override("font_size", size)
+	b.add_theme_stylebox_override("normal", sb(Color(0.16, 0.19, 0.26), border))
+	b.add_theme_stylebox_override("hover", sb(Color(0.22, 0.26, 0.35), border.lightened(0.3)))
+	b.add_theme_stylebox_override("pressed", sb(Color(0.12, 0.14, 0.2), border))
+	b.add_theme_stylebox_override("disabled", sb(Color(0.12, 0.13, 0.16), Color(0.3, 0.32, 0.36)))
+	b.add_theme_color_override("font_color", TEXT)
+	b.add_theme_color_override("font_disabled_color", Color(0.45, 0.48, 0.52))
+	return b
+
+static func label(text: String, size := 20, col := TEXT, center := true) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", col)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	l.add_theme_constant_override("outline_size", 4)
+	if center:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return l
+
+static func panel(border := EDGE) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", sb(BG, border, 2, 18))
+	return p
+
+static func q_color(q: int) -> Color:
+	return SkillData.QUALITY_COLORS[clampi(q, 0, 4)]
+
+static func mmss(t: float) -> String:
+	return "%d:%02d" % [int(t) / 60, int(t) % 60]

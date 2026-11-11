@@ -65,9 +65,9 @@ func _goal(s: Sim) -> Vector2:
 	# 定时首领在场:保持 350 左右的距离输出
 	for e in s.bosses_alive:
 		var d: float = e.pos.distance_to(s.ppos)
-		if d > 420.0:
+		if d > 520.0:
 			return e.pos
-		if d < 280.0:
+		if d < 360.0:
 			return s.ppos + (s.ppos - e.pos).normalized() * 200.0
 		return Vector2.INF
 	if lair_ok and s.php > s.pmax * 0.6 and s.bosses_alive.is_empty():

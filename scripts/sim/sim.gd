@@ -1291,7 +1291,7 @@ func _enemies(dt: float) -> void:
 		e.pos = _clamp_map(_push_out(e.pos, e.r * 0.8))
 		if e.alive and hurt_cd <= 0.0 and e.pos.distance_to(ppos) < e.r + PR and e.touch <= 0.0 and not frozen and not e.boss.get("asleep", false):
 			e.touch = 0.6
-			hurt(e.dmg, e)
+			hurt(e.dmg * (0.6 if e.beh == "boss" else 1.0), e)
 	if enemies.size() > 64:
 		var alive: Array = []
 		for e in enemies:
