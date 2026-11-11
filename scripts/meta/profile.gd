@@ -16,7 +16,17 @@ static func _fresh() -> Dictionary:
 		"keep": [], "equipped": {}, "achievements": {}, "stats": {"kills": 0, "chests": 0, "levels": 0, "lairs": 0, "runs": 0},
 		"maps": {}, "pity": {}, "final_done": {}, "best_endless": 0.0}
 
+## 改名前(雾境猎团 · Mistbound)的存档在引擎默认的 app_userdata 目录里,第一次启动时搬过来。
+## Windows/macOS 是 Godot/,Linux 是 godot/。
+const OLD_DIRS := ["Godot/app_userdata/雾境猎团 · Mistbound", "godot/app_userdata/雾境猎团 · Mistbound"]
+
 func load_file() -> void:
+	if not FileAccess.file_exists(path) and path == "user://mist_save.json":
+		for d in OLD_DIRS:
+			var old := OS.get_data_dir().path_join(d).path_join("mist_save.json")
+			if FileAccess.file_exists(old):
+				DirAccess.copy_absolute(old, ProjectSettings.globalize_path(path))
+				break
 	if not FileAccess.file_exists(path):
 		return
 	var v = JSON.parse_string(FileAccess.get_file_as_string(path))

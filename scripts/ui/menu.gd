@@ -67,8 +67,8 @@ func _header(title: String) -> void:
 
 func _home() -> void:
 	body.add_child(Control.new())
-	body.add_child(UIKit.label("雾境猎团", 56, UIKit.GOLD))
-	body.add_child(UIKit.label("Mistbound · 烬语法师", 22, UIKit.DIM))
+	body.add_child(UIKit.label("兽潮爆发", 56, UIKit.GOLD))
+	body.add_child(UIKit.label("HordeBurst · 烬语法师", 22, UIKit.DIM))
 	var p := profile.talent_progress()
 	body.add_child(UIKit.label("天赋点 %d(未用 %d)  下一点 %d/%d    雾晶 %d" % [int(profile.data.talent_points), profile.points_free(), p.x, p.y, int(profile.data.crystals)], 18, UIKit.TEXT))
 	for item in [["开始战斗", "maps"], ["天赋", "talents"], ["装备", "armory"], ["成就", "ach"]]:

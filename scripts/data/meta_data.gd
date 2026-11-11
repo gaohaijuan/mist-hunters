@@ -111,11 +111,11 @@ const ACHIEVEMENTS := [
 	{"id": "lucky", "name": "幸运星", "desc": "一局拿到 3 张橙卡", "reward": "幸运永久 +5%"},
 	{"id": "endless_25", "name": "无尽 25", "desc": "无尽存活到 25:00", "reward": "天赋经验 +10%"},
 	{"id": "endless_30", "name": "无尽 30", "desc": "无尽存活到 30:00", "reward": "雾晶 +20%"},
-	{"id": "endless_40", "name": "无尽 40", "desc": "无尽存活到 40:00", "reward": "称号:雾境不灭"},
+	{"id": "endless_40", "name": "无尽 40", "desc": "无尽存活到 40:00", "reward": "称号:兽潮不灭"},
 	{"id": "hero_1", "name": "英雄征途 I", "desc": "任意地图通关英雄 I", "reward": "存档装备可升到 2 星"},
 	{"id": "hero_2", "name": "英雄征途 II", "desc": "任意地图通关英雄 II", "reward": "存档装备可升到 3 星"},
 	{"id": "hero_3", "name": "英雄征途 III", "desc": "任意地图通关英雄 III", "reward": "存档装备可升到 4 星"},
 	{"id": "hero_4", "name": "英雄征途 IV", "desc": "任意地图通关英雄 IV", "reward": "存档装备可升到 5 星"},
-	{"id": "hero_5", "name": "英雄征途 V", "desc": "任意地图通关英雄 V", "reward": "称号:雾境英雄"},
+	{"id": "hero_5", "name": "英雄征途 V", "desc": "任意地图通关英雄 V", "reward": "称号:兽潮英雄"},
 	{"id": "collector", "name": "收藏家", "desc": "集齐一套 6 件", "reward": "套装图鉴点亮"},
 ]
