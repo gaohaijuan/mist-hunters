@@ -1,234 +1,796 @@
 class_name Menu
 extends Control
-## 外围页面:主菜单、选图与难度、天赋、装备、成就(玩法文档 §13.10,占位样式)。
+## 外围页面:主菜单、选图与难度、天赋、装备、成就、设置(玩法文档 §13.10)。
+## 正式美术:按批准效果图 U6–U10 的坐标摆在画布上(UIArt),横屏画布 1920×1080 整体缩放;
+## 竖屏主菜单用 1080×1920 画布,其余竖屏页面是 1080 宽、可上下滚动的长画布。
+
+const VERSION := "v0.4"
+const LAND := Vector2(1920, 1080)
+const ACH_TABS := {
+	"all": [],
+	"journey": ["first_win", "hero_1", "hero_2", "hero_3", "hero_4", "hero_5", "endless_25", "endless_30", "endless_40"],
+	"combat": ["kills_1000", "lairs_20", "levels_200"],
+	"collect": ["chests_30", "collector", "lucky"],
+}
 
 var main: Node
 var profile: Profile
 var page := "home"
-var body: VBoxContainer
+var port := false
+var stage: Control                 # 画布:页面元素都按效果图坐标加在它下面
+var sel_map := -1
+var sel_diff := -1
+var sel_talent := ""
+var sel_tree := "fire"             # 竖屏天赋页一次显示一系
+var sel_item := -1                 # 装备页选中的存档装备序号
+var ach_tab := "all"
 
 func _ready() -> void:
-	# 父节点不是 Control,锚点不生效:跟随视口大小
+	# 父节点不是 Control,锚点不生效:跟随视口大小;转屏时按新方向重排
 	_fit()
-	get_viewport().size_changed.connect(_fit)
+	get_viewport().size_changed.connect(func():
+		_fit()
+		if visible:
+			show_page(page))
 
 func _fit() -> void:
-	# 手机上整体放大(UIKit.ui_scale),逻辑尺寸相应缩小
-	var k := UIKit.ui_scale(get_viewport_rect().size)
 	position = Vector2.ZERO
-	scale = Vector2(k, k)
-	size = get_viewport_rect().size / k
+	scale = Vector2.ONE
+	size = get_viewport_rect().size
+
+static func R(x: float, y: float, w: float, h: float) -> Rect2:
+	return Rect2(x, y, w, h)
 
 func show_page(p: String) -> void:
 	page = p
 	for c in get_children():
 		c.queue_free()
-	var bg := ColorRect.new()
-	bg.color = Color("1b2230")
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	port = size.y > size.x
+	var bg := TextureRect.new()
+	bg.texture = UIArt.tex(("bg/bg_menu_port.png" if port else "bg/bg_menu_land.png") if p == "home" else ("bg/bg_pages_port.png" if port else "bg/bg_pages.png"))
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	bg.size = size
 	add_child(bg)
-	var scroll := ScrollContainer.new()
-	scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	add_child(scroll)
-	var margin := MarginContainer.new()
-	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for k in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + k, 24)
-	scroll.add_child(margin)
-	body = VBoxContainer.new()
-	body.add_theme_constant_override("separation", 14)
-	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	margin.add_child(body)
+	stage = Control.new()
+	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var h := 0.0
 	match p:
-		"home": _home()
-		"maps": _maps()
-		"talents": _talents()
-		"armory": _armory()
-		"ach": _ach()
+		"home": h = _home()
+		"maps": h = _maps()
+		"talents": h = _talents()
+		"armory": h = _armory()
+		"ach": h = _ach()
+		"settings": h = _home()
+	_mount(h)
+	if p == "settings":
+		_settings()
 
-func _header(title: String) -> void:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	body.add_child(row)
-	var back := UIKit.button(Lang.t("← 返回"), 20, UIKit.EDGE, Vector2(120, 48))
-	back.pressed.connect(func(): show_page("home"))
-	back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(back)
-	var t := UIKit.label(title, 30, UIKit.GOLD, false)
-	t.autowrap_mode = TextServer.AUTOWRAP_OFF
-	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(t)
-	var c := UIKit.label(Lang.t("雾晶 %d") % int(profile.data.crystals), 20, Color("c9a2ff"), false)
-	c.autowrap_mode = TextServer.AUTOWRAP_OFF
-	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(c)
+## 把画布放进屏幕。横屏和竖屏主菜单整体等比放进屏幕居中;其它竖屏页按宽度放大,超高就上下滚动。
+func _mount(h: float) -> void:
+	var cw := 1080.0 if port else LAND.x
+	var ch := h if port else LAND.y
+	stage.size = Vector2(cw, ch)
+	var k := minf(size.x / cw, size.y / ch)
+	if port and page != "home" and page != "settings":
+		k = size.x / cw
+	stage.scale = Vector2(k, k)
+	if ch * k <= size.y + 1.0:
+		stage.position = (size - stage.size * k) / 2.0
+		add_child(stage)
+		return
+	var sc := ScrollContainer.new()
+	sc.size = size
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	add_child(sc)
+	var holder := Control.new()
+	holder.custom_minimum_size = Vector2(size.x, ch * k)
+	holder.mouse_filter = Control.MOUSE_FILTER_PASS
+	sc.add_child(holder)
+	holder.add_child(stage)
 
-func _home() -> void:
-	body.add_child(Control.new())
-	body.add_child(UIKit.label(Lang.t("兽潮爆发"), 56, UIKit.GOLD))
-	body.add_child(UIKit.label(Lang.t("HordeBurst · 烬语法师"), 22, UIKit.DIM))
+# ------------------------------------------------------------------ 公共小件
+func _back(r: Rect2, to := "home") -> void:
+	var tr := Rect2(r.position + Vector2(r.size.x * 0.42, r.size.y * 0.2), Vector2(r.size.x * 0.5, r.size.y * 0.56))
+	UIArt.button(stage, "menu/btn_back.png", r, Lang.t("返回"), tr, func(): show_page(to), 34)
+
+func _currency(r: Rect2) -> void:
+	UIArt.art(stage, "menu/currency_pill.png", r)
+	UIArt.art(stage, "menu/ico_crystal.png", Rect2(r.position + Vector2(r.size.y * 0.15, -2), Vector2(r.size.y, r.size.y + 4)))
+	UIArt.text(stage, str(int(profile.data.crystals)), Rect2(r.position + Vector2(r.size.y * 1.2, r.size.y * 0.12), Vector2(r.size.x - r.size.y * 1.45, r.size.y * 0.72)), 38, UIArt.TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
+
+## 小片区域的纵向滚动:返回放内容的节点,内容按 (0,0) 起的局部坐标摆,高度 h。
+func _scroll(r: Rect2, h: float) -> Control:
+	var sc := ScrollContainer.new()
+	sc.position = r.position
+	sc.size = r.size
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	stage.add_child(sc)
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(r.size.x, h)
+	c.mouse_filter = Control.MOUSE_FILTER_PASS
+	sc.add_child(c)
+	return c
+
+func _stars(parent: Control, n: int, right_x: float, y: float, s: float) -> void:
+	for i in n:
+		UIArt.art(parent, "menu/ico_star.png", R(right_x - s * (i + 1), y, s, s * 1.05))
+
+# ------------------------------------------------------------------ 主菜单(U6)
+func _home() -> float:
+	var buttons := [[Lang.t("开始战斗"), "menu/ico_play.png", "maps"], [Lang.t("天赋"), "menu/ico_talent.png", "talents"],
+		[Lang.t("装备"), "menu/ico_armory.png", "armory"], [Lang.t("成就"), "menu/ico_achieve.png", "ach"],
+		[Lang.t("设置"), "menu/ico_settings.png", "settings"]]
 	var p := profile.talent_progress()
-	body.add_child(UIKit.label(Lang.t("天赋点 %d(未用 %d)  下一点 %d/%d    雾晶 %d") % [int(profile.data.talent_points), profile.points_free(), p.x, p.y, int(profile.data.crystals)], 18, UIKit.TEXT))
-	for item in [[Lang.t("开始战斗"), "maps"], [Lang.t("天赋"), "talents"], [Lang.t("装备"), "armory"], [Lang.t("成就"), "ach"]]:
-		var b := UIKit.button(item[0], 26, UIKit.GOLD if item[1] == "maps" else UIKit.EDGE, Vector2(320, 64))
-		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		var to: String = item[1]
-		b.pressed.connect(func(): show_page(to))
-		body.add_child(b)
-	var lb := UIKit.button(Lang.t("语言") + ": " + Lang.name_of(Lang.code), 20, UIKit.EDGE, Vector2(320, 52))
-	lb.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	lb.pressed.connect(func():
+	var sub := Lang.t("天赋 %d/%d") % [int(profile.data.talent_points), MetaData.TALENT_MAX_POINTS]
+	if profile.points_free() > 0:
+		sub += Lang.t(" · 未用 %d") % profile.points_free()
+	if not port:
+		UIArt.art(stage, "bg/magic_circle.png", R(552, 710, 620, 137))
+		UIArt.art(stage, "bg/mage_idle.png", R(593, 0, 619, 811))
+		UIArt.art(stage, "logo/logo_en.png", R(30, 18, 520, 190))
+		_currency(R(1631, 23, 266, 79))
+		for i in buttons.size():
+			var y := 234.0 + 139.0 * i
+			_menu_btn(buttons[i], R(46, y, 462, 126), R(94, y + 20, 109, 100), R(218, y + 32, 250, 60), 44)
+		UIArt.art(stage, "menu/name_plate.png", R(630, 803, 467, 117))
+		UIArt.text(stage, Lang.t("烬语法师"), R(722, 847, 299, 55), 44, UIArt.GOLD)
+		UIArt.art(stage, "menu/sub_plate.png", R(653, 922, 427, 75))
+		UIArt.text(stage, sub, R(700, 939, 333, 41), 30)
+		for i in 3:
+			_home_card(i, Vector2(0, 247.0 * i), false)
+		UIArt.text(stage, VERSION, R(25, 1003, 126, 47), 28, UIArt.DIM, HORIZONTAL_ALIGNMENT_LEFT)
+		_progress_hint(p, R(1221, 930, 673, 50))
+		return LAND.y
+	UIArt.art(stage, "bg/magic_circle.png", R(263, 609, 531, 162))
+	UIArt.art(stage, "bg/mage_idle.png", R(301, 173, 401, 553))
+	UIArt.art(stage, "logo/logo_en.png", R(150, 18, 600, 200))
+	_currency(R(815, 38, 248, 73))
+	UIArt.art(stage, "menu/name_plate.png", R(316, 779, 450, 92))
+	UIArt.text(stage, Lang.t("烬语法师"), R(388, 798, 310, 54), 44, UIArt.GOLD)
+	UIArt.art(stage, "menu/sub_plate.png", R(367, 867, 354, 57))
+	UIArt.text(stage, sub, R(400, 878, 288, 36), 28)
+	for i in buttons.size():
+		var y := 963.0 + 162.0 * i
+		_menu_btn(buttons[i], R(21, y, 477, 148), R(65, y + 28, 99, 100), R(181, y + 37, 290, 72), 46)
+	for i in 3:
+		_home_card(i, Vector2(0, 264.0 * i), true)
+	UIArt.text(stage, VERSION, R(18, 1851, 117, 42), 28, UIArt.DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	_progress_hint(p, R(519, 1760, 543, 50))
+	return 1920.0
+
+func _menu_btn(b: Array, r: Rect2, ir: Rect2, tr: Rect2, fs: int) -> void:
+	var nodes := UIArt.button(stage, "menu/menu_btn.png", r, b[0], tr, func(): show_page(b[2]), fs)
+	nodes.append(UIArt.art(stage, b[1], ir))
+
+func _progress_hint(p: Vector2i, r: Rect2) -> void:
+	if p.y > 0:
+		UIArt.text(stage, Lang.t("下一天赋点 %d/%d") % [p.x, p.y], r, 28, UIArt.DIM)
+
+## 主菜单右侧地图卡:点开进选图页并选中这张图。
+func _home_card(i: int, d: Vector2, vertical: bool) -> void:
+	var ids := ["map_mistwood", "map_emberrift", "map_frostbone"]
+	var unlocked := profile.map_unlocked(i)
+	var cleared := profile.map_cleared(i)
+	var img: Rect2
+	var frame: Rect2
+	var title: Rect2
+	var plate: Rect2
+	var plate_t: Rect2
+	var check: Rect2
+	var lock: Rect2
+	if not vertical:
+		img = R(1234, 180, 366, 218)
+		frame = R(1221, 166, 673, 247)
+		title = R(1602, 207, 270, 62)
+		plate = R(1579, 290, 292, 75)
+		plate_t = R(1612, 303, 190, 42)
+		check = R(1804, 293, 68, 68)
+		lock = R(1571, 291, 46, 55)
+	else:
+		img = R(531, 973, 519, 227)
+		frame = R(519, 961, 543, 257)
+		title = R(559, 997, 460, 68)
+		plate = R(606, 1130, 424, 68)
+		plate_t = R(643, 1143, 280, 42)
+		check = R(904, 1120, 79, 82)
+		lock = R(574, 1129, 61, 79)
+	var nodes: Array = []
+	nodes.append(UIArt.art(stage, "bg/%s.png" % ids[i], Rect2(img.position + d, img.size), true))
+	nodes.append(UIArt.art(stage, "menu/map_card_frame_selected.png" if i == _default_map() else "menu/map_card_frame.png", Rect2(frame.position + d, frame.size)))
+	nodes.append(UIArt.text(stage, WorldData.MAPS[i].name, Rect2(title.position + d, title.size), 40, UIArt.TEXT, HORIZONTAL_ALIGNMENT_CENTER if not vertical else HORIZONTAL_ALIGNMENT_LEFT))
+	nodes.append(UIArt.art(stage, "menu/map_title_plate.png", Rect2(plate.position + d, plate.size)))
+	var st: String
+	if not unlocked:
+		st = Lang.t("未解锁")
+		nodes.append(UIArt.art(stage, "menu/ico_lock.png", Rect2(lock.position + d, lock.size)))
+	elif cleared >= 0:
+		st = WorldData.DIFFICULTY[cleared].name + Lang.t(" · 已通关")
+		nodes.append(UIArt.art(stage, "menu/ico_check.png", Rect2(check.position + d, check.size)))
+	else:
+		st = Lang.t("未通关")
+	var pt := Rect2(plate_t.position + d, plate_t.size)
+	if not unlocked:
+		pt = Rect2(pt.position + Vector2(28, 0), pt.size)
+	nodes.append(UIArt.text(stage, st, pt, 26))
+	if unlocked:
+		UIArt.hit(stage, Rect2(frame.position + d, frame.size), func():
+			sel_map = i
+			sel_diff = -1
+			show_page("maps"), nodes)
+
+func _default_map() -> int:
+	var m := 0
+	for i in WorldData.MAPS.size():
+		if profile.map_unlocked(i):
+			m = i
+	return m
+
+# ------------------------------------------------------------------ 设置(盖在主菜单上)
+func _settings() -> void:
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.55)
+	dim.size = size
+	add_child(dim)
+	var box := Control.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.size = Vector2(760, 820)
+	var k := minf(size.x / 900.0, size.y / 900.0)
+	box.scale = Vector2(k, k)
+	box.position = (size - box.size * k) / 2.0
+	add_child(box)
+	var s := stage
+	stage = box
+	UIArt.art(box, "menu/detail_panel.png", R(0, 0, 760, 820))
+	UIArt.art(box, "menu/name_plate.png", R(150, 40, 460, 100))
+	UIArt.text(box, Lang.t("设置"), R(230, 58, 300, 60), 46, UIArt.GOLD)
+	UIArt.button(box, "menu/diff_btn_green.png", R(150, 170, 460, 110), Lang.t("语言") + ": " + Lang.name_of(Lang.code), R(185, 192, 390, 60), func():
 		profile.data.lang = Lang.next_of(Lang.code)
 		profile.save()
 		Lang.use(profile.data.lang)
-		show_page("home"))
-	body.add_child(lb)
-	body.add_child(UIKit.label(Lang.t("电脑:WASD 移动 · 空格闪现 · 1~5 选卡 · R 重掷 · X 放逐 · Esc 暂停\n手机:左半屏拖动摇杆 · 右下闪现"), 16, UIKit.DIM))
+		show_page("settings"), 36)
+	UIArt.art(box, "menu/bag_panel_body.png", R(50, 320, 660, 300))
+	UIArt.text(box, Lang.t("电脑:WASD 移动 · 空格闪现 · 1~5 选卡 · R 重掷 · X 放逐 · Esc 暂停\n手机:左半屏拖动摇杆 · 右下闪现"), R(80, 335, 600, 270), 30, UIArt.TEXT, HORIZONTAL_ALIGNMENT_CENTER, true)
+	UIArt.button(box, "menu/btn_go.png", R(170, 660, 420, 120), Lang.t("关闭"), R(240, 688, 280, 64), func(): show_page("home"), 44)
+	stage = s
 
-func _maps() -> void:
-	_header(Lang.t("选择地图与难度"))
-	var day := int(Time.get_unix_time_from_system() / 86400.0)
-	for i in WorldData.MAPS.size():
-		var m: Dictionary = WorldData.MAPS[i]
-		var pnl := UIKit.panel(m.tint if profile.map_unlocked(i) else Color(0.3, 0.3, 0.35))
-		body.add_child(pnl)
-		var v := VBoxContainer.new()
-		v.add_theme_constant_override("separation", 8)
-		pnl.add_child(v)
-		var cleared := profile.map_cleared(i)
-		var st: String = Lang.t("未解锁(先在上一张图打死终焉首领)") if not profile.map_unlocked(i) else (Lang.t("已通关到 ") + WorldData.DIFFICULTY[cleared].name if cleared >= 0 else Lang.t("未通关"))
-		v.add_child(UIKit.label("%d. %s  ·  %s" % [i + 1, m.name, st], 24, Color.WHITE, false))
-		v.add_child(UIKit.label(Lang.t("定时首领:") + " / ".join(m.timed) + Lang.t("\n巢穴:") + " / ".join(m.lairs), 16, UIKit.DIM, false))
-		var row := HFlowContainer.new()
-		row.add_theme_constant_override("h_separation", 8)
-		row.add_theme_constant_override("v_separation", 8)
-		v.add_child(row)
+# ------------------------------------------------------------------ 选图与难度(U7)
+func _maps() -> float:
+	if sel_map < 0 or not profile.map_unlocked(sel_map):
+		sel_map = _default_map()
+	if sel_diff < 0 or not profile.diff_unlocked(sel_map, sel_diff):
+		sel_diff = clampi(profile.map_cleared(sel_map) + 1, 0, WorldData.DIFFICULTY.size() - 1)
+		while sel_diff > 0 and not profile.diff_unlocked(sel_map, sel_diff):
+			sel_diff -= 1
+	var y := 0.0
+	if not port:
+		_back(R(25, 17, 235, 88))
+		_currency(R(1601, 14, 285, 80))
+		for i in 3:
+			_map_card(i, Vector2([65, 661, 1263][i], 133), 1.0)
 		for d in WorldData.DIFFICULTY.size():
-			var b := UIKit.button(WorldData.DIFFICULTY[d].name, 18, UIKit.GOLD if d == 0 else Color("ff9a6a"), Vector2(118, 46))
-			b.disabled = not profile.diff_unlocked(i, d)
-			var mi := i
-			var dd := d
-			b.pressed.connect(func(): main.start_battle(mi, dd))
-			row.add_child(b)
-		var aff3 := WorldData.affixes_for(day, 1)
-		var aff5 := WorldData.affixes_for(day, 2)
-		v.add_child(UIKit.label(Lang.t("今日词缀:英雄 III~IV %s;英雄 V %s") % [_aff_names(aff3), _aff_names(aff5)], 15, UIKit.DIM, false))
+			_diff_btn(d, R([122, 412, 689, 966, 1245, 1522][d], 617, 281, 115))
+		_map_info(R(108, 782, 1191, 235))
+		UIArt.button(stage, "menu/btn_go.png", R(1337, 807, 521, 165), Lang.t("出发"), R(1440, 846, 316, 85), _go, 60)
+		return LAND.y
+	_back(R(25, 17, 235, 88))
+	_currency(R(780, 20, 270, 80))
+	y = 130.0
+	for i in 3:
+		_map_card(i, Vector2(160, y), 760.0 / 587.0)
+		y += 442.0 * 760.0 / 587.0 + 20.0
+	for d in WorldData.DIFFICULTY.size():
+		_diff_btn(d, R(40 + 340 * (d % 3), y + 130 * (d / 3), 320, 115))
+	y += 270.0
+	_map_info(R(40, y, 1000, 300))
+	y += 320.0
+	UIArt.button(stage, "menu/btn_go.png", R(260, y, 560, 170), Lang.t("出发"), R(380, y + 40, 320, 90), _go, 64)
+	return y + 220.0
 
-func _aff_names(list: Array) -> String:
-	return Lang.t("、").join(list.map(func(a): return WorldData.AFFIXES[a].name))
+func _go() -> void:
+	main.start_battle(sel_map, sel_diff)
 
-func _talents() -> void:
-	_header(Lang.t("天赋"))
+## 一张地图卡(U7):o 是框的左上角,f 是相对效果图的放大倍数。
+func _map_card(i: int, o: Vector2, f: float) -> void:
+	var ids := ["map_mistwood", "map_emberrift", "map_frostbone"]
+	var m: Dictionary = WorldData.MAPS[i]
+	var unlocked := profile.map_unlocked(i)
+	var L := func(x: float, yy: float, w: float, h: float) -> Rect2: return Rect2(o + Vector2(x, yy) * f, Vector2(w, h) * f)
+	var nodes: Array = []
+	nodes.append(UIArt.art(stage, "bg/%s.png" % ids[i], L.call(14, 16, 559, 336), true))
+	if not unlocked:
+		nodes.append(UIArt.art(stage, "menu/lock_overlay.png", L.call(12, 16, 566, 335), true))
+	nodes.append(UIArt.art(stage, "menu/map_card_frame_selected.png" if i == sel_map else "menu/map_card_frame.png", L.call(0, 0, 587, 442)))
+	nodes.append(UIArt.art(stage, "menu/map_title_plate.png", L.call(99, 287, 402, 81)))
+	nodes.append(UIArt.text(stage, m.name, L.call(150, 302, 300, 49), int(40 * f)))
+	nodes.append(UIArt.art(stage, "menu/sub_plate.png", L.call(18, 352, 551, 75)))
+	var cleared := profile.map_cleared(i)
+	var st: String
+	if not unlocked:
+		st = Lang.t("击败%s解锁") % WorldData.MAPS[i - 1].timed[3]
+	elif cleared >= 0:
+		st = Lang.t("已通关到 ") + WorldData.DIFFICULTY[cleared].name
+	else:
+		st = Lang.t("首领 2:00 / 4:00 / 6:00 / 8:00")
+	nodes.append(UIArt.text(stage, st, L.call(55, 371, 477, 39), int(28 * f), UIArt.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, 16))
+	if unlocked:
+		UIArt.hit(stage, L.call(0, 0, 587, 442), func():
+			sel_map = i
+			sel_diff = -1
+			show_page("maps"), nodes)
+
+func _diff_btn(d: int, r: Rect2) -> void:
+	var ok := profile.diff_unlocked(sel_map, d)
+	var name: String = WorldData.DIFFICULTY[d].name
+	var tr := Rect2(r.position + Vector2(r.size.x * 0.17, r.size.y * 0.26), Vector2(r.size.x * 0.66, r.size.y * 0.44))
+	if not ok:
+		UIArt.art(stage, "menu/diff_btn_locked.png", r)
+		UIArt.art(stage, "menu/ico_lock.png", Rect2(r.position + Vector2(r.size.x * 0.14, r.size.y * 0.25), Vector2(r.size.y * 0.45, r.size.y * 0.52)))
+		var lt := UIArt.text(stage, name, Rect2(tr.position + Vector2(r.size.x * 0.13, 0), tr.size - Vector2(r.size.x * 0.1, 0)), 36, UIArt.DIM)
+		lt.modulate = Color(0.85, 0.85, 0.9)
+		return
+	var art := "menu/diff_btn_blue_selected.png" if d == sel_diff else "menu/diff_btn_green.png"
+	UIArt.button(stage, art, r, name, tr, func():
+		sel_diff = d
+		show_page("maps"), 38)
+
+## 下方说明框:难度倍率 + 今日词缀(英雄 III~IV 一个、英雄 V 两个)。
+func _map_info(r: Rect2) -> void:
+	UIArt.art(stage, "menu/info_panel.png", r)
+	var dd: Dictionary = WorldData.DIFFICULTY[sel_diff]
+	var line := "%s: " % dd.name
+	if sel_diff == 0:
+		line += Lang.t("标准难度")
+	else:
+		line += Lang.t("敌人生命 +%d%% · 伤害 +%d%% · 奖励 ×%.1f") % [roundi((float(dd.hp) - 1.0) * 100.0), roundi((float(dd.dmg) - 1.0) * 100.0), float(dd.reward)]
+	var x0 := r.position.x
+	var y0 := r.position.y
+	var w := r.size.x
+	UIArt.text(stage, line, R(x0 + 60, y0 + 30, w - 120, 56), 38, UIArt.GOLD, HORIZONTAL_ALIGNMENT_LEFT)
+	var n := 0 if sel_diff < 3 else (1 if sel_diff < 5 else 2)
+	var day := int(Time.get_unix_time_from_system() / 86400.0)
+	var aff := WorldData.affixes_for(day, n)
+	if aff.is_empty():
+		UIArt.text(stage, Lang.t("巢穴:") + " / ".join(WorldData.MAPS[sel_map].lairs), R(x0 + 60, y0 + 110, w - 120, r.size.y - 140), 30, UIArt.DIM, HORIZONTAL_ALIGNMENT_LEFT, true)
+		return
+	var step := (w - 100) / 2.0
+	for j in aff.size():
+		var a: String = aff[j]
+		var ax := x0 + 48 + step * j
+		UIArt.art(stage, "menu/affix_frame.png", R(ax, y0 + 117, 100, 96))
+		UIArt.art(stage, "menu/affix_%s.png" % a, R(ax + 13, y0 + 131, 74, 68))
+		UIArt.text(stage, WorldData.AFFIXES[a].name, R(ax + 120, y0 + 112, step - 140, 46), 34, UIArt.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+		UIArt.text(stage, WorldData.AFFIXES[a].desc, R(ax + 120, y0 + 156, step - 140, r.size.y - 170), 22, UIArt.DIM, HORIZONTAL_ALIGNMENT_LEFT, true, 16)
+
+# ------------------------------------------------------------------ 天赋(U8)
+func _talents() -> float:
+	if sel_talent == "":
+		sel_talent = MetaData.TALENTS[0].id
 	var p := profile.talent_progress()
-	var info := UIKit.label(Lang.t("天赋点 %d / %d,未用 %d;下一点经验 %d/%d。同系每投 5 点开下一行;洗点免费。") % [int(profile.data.talent_points), MetaData.TALENT_MAX_POINTS, profile.points_free(), p.x, p.y], 17, UIKit.TEXT, false)
-	body.add_child(info)
-	var reset := UIKit.button(Lang.t("洗点"), 18, Color("ff9a6a"), Vector2(120, 44))
-	reset.pressed.connect(func():
+	var info := Lang.t("天赋点 %d / %d · 未用 %d") % [int(profile.data.talent_points), MetaData.TALENT_MAX_POINTS, profile.points_free()]
+	if p.y > 0:
+		info += Lang.t(" · 下一点 %d/%d") % [p.x, p.y]
+	if not port:
+		_back(R(31, 11, 279, 96))
+		UIArt.art(stage, "menu/currency_pill.png", R(400, 16, 1060, 96))
+		UIArt.art(stage, "menu/ico_talent.png", R(440, 22, 84, 84))
+		UIArt.text(stage, info, R(540, 32, 880, 59), 40)
+		_reset_btn(R(1528, 8, 374, 103))
+		var trees: Array = MetaData.TALENT_TREES
+		for t in trees.size():
+			var x := 82.0 + 433.0 * t
+			UIArt.art(stage, "menu/tree_column_%s.png" % trees[t], R(x, 150, 435, 885))
+		var h := _talent_list_height()
+		var sc := _scroll(R(82, 262, 1303, 760), h)
+		for t in trees.size():
+			_talent_list(sc, trees[t], 433.0 * t, 1.0)
+		for t in trees.size():
+			_tree_header(trees[t], R(82.0 + 433.0 * t, 125, 435, 134), false)
+		_tooltip(R(1408, 182, 495, 822), false)
+		return LAND.y
+	_back(R(25, 17, 235, 88))
+	_reset_btn(R(690, 12, 360, 100))
+	UIArt.art(stage, "menu/currency_pill.png", R(20, 130, 1040, 96))
+	UIArt.art(stage, "menu/ico_talent.png", R(50, 136, 84, 84))
+	UIArt.text(stage, info, R(140, 146, 890, 59), 36)
+	var trees2: Array = MetaData.TALENT_TREES
+	for t in trees2.size():
+		_tree_header(trees2[t], R(20 + 350 * t, 250, 340, 110), true)
+	_tooltip(R(40, 380, 1000, 560), true)
+	var f := 1.45
+	var h2 := _talent_list_height() * f
+	UIArt.art(stage, "menu/tree_column_%s.png" % sel_tree, R(70, 960, 940, h2 + 80))
+	var holder := Control.new()
+	holder.position = Vector2(225, 1000)
+	holder.scale = Vector2(f, f)
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage.add_child(holder)
+	_talent_list(holder, sel_tree, 0.0, 1.0)
+	return 1000.0 + h2 + 80.0
+
+func _reset_btn(r: Rect2) -> void:
+	UIArt.button(stage, "menu/diff_btn_green.png", r, Lang.t("洗点"), Rect2(r.position + Vector2(r.size.x * 0.2, r.size.y * 0.13), Vector2(r.size.x * 0.6, r.size.y * 0.5)), func():
 		profile.reset_talents()
 		profile.save()
-		show_page("talents"))
-	body.add_child(reset)
-	var cols: BoxContainer = HBoxContainer.new() if size.x > size.y else VBoxContainer.new()
-	cols.add_theme_constant_override("separation", 14)
-	body.add_child(cols)
-	for tree in MetaData.TALENT_TREES:
-		var pnl := UIKit.panel(SkillData.SCHOOLS[tree].color)
-		pnl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		cols.add_child(pnl)
-		var v := VBoxContainer.new()
-		v.add_theme_constant_override("separation", 6)
-		pnl.add_child(v)
-		v.add_child(UIKit.label(Lang.t("%s · %d 点") % [MetaData.TALENT_TREE_NAMES[tree], profile.tree_points(tree)], 22, SkillData.SCHOOLS[tree].color))
-		for t in MetaData.TALENTS:
-			if t.tree != tree:
-				continue
-			var lv := profile.talent_level(t.id)
-			var open: bool = profile.tree_points(tree) >= MetaData.TALENT_ROWS[int(t.row)]
-			var b := UIKit.button("%s %d/%d" % [t.name, lv, t.max], 17, UIKit.GOLD if t.has("flag") else UIKit.EDGE, Vector2(0, 44))
-			b.tooltip_text = t.desc
-			b.disabled = not profile.can_add_talent(t.id)
-			var tid: String = t.id
-			b.pressed.connect(func():
-				if profile.add_talent(tid):
-					profile.save()
-					show_page("talents"))
-			v.add_child(b)
-			var d := UIKit.label((Lang.t("需本系 %d 点 · ") % MetaData.TALENT_ROWS[int(t.row)] if not open else "") + t.desc, 14, UIKit.DIM if lv == 0 else UIKit.TEXT, false)
-			v.add_child(d)
+		show_page("talents"), 40, profile.points_spent() == 0)
+	UIArt.art(stage, "menu/sub_plate.png", Rect2(r.position + Vector2(r.size.x * 0.25, r.size.y * 0.66), Vector2(r.size.x * 0.5, r.size.y * 0.48)))
+	UIArt.text(stage, Lang.t("免费"), Rect2(r.position + Vector2(r.size.x * 0.3, r.size.y * 0.74), Vector2(r.size.x * 0.4, r.size.y * 0.32)), 26)
 
-func _item_text(it: Dictionary) -> String:
-	var parts: Array = []
+func _tree_header(tree: String, r: Rect2, tab: bool) -> void:
+	var nodes: Array = [UIArt.art(stage, "menu/tree_header_%s.png" % tree, r)]
+	var tr := Rect2(r.position + Vector2(r.size.x * 0.2, r.size.y * 0.52), Vector2(r.size.x * 0.6, r.size.y * 0.36))
+	if tab:
+		tr = Rect2(r.position + Vector2(r.size.x * 0.12, r.size.y * 0.45), Vector2(r.size.x * 0.76, r.size.y * 0.42))
+	nodes.append(UIArt.text(stage, "%s · %d" % [MetaData.TALENT_TREE_NAMES[tree], profile.tree_points(tree)], tr, 36, SkillData.SCHOOLS[tree].color.lightened(0.45)))
+	if tab:
+		if tree != sel_tree:
+			for n in nodes:
+				n.modulate = Color(0.6, 0.6, 0.65)
+		UIArt.hit(stage, r, func():
+			sel_tree = tree
+			show_page("talents"), nodes)
+
+## 一系天赋竖排:节点 + 名字条,行门槛变化处加“需 N 点”分隔。返回总高度。
+const T_STEP := 108.0
+const T_GATE := 44.0
+
+func _talent_list_height() -> float:
+	var h := 20.0
+	var row := 0
+	for t in MetaData.TALENTS:
+		if t.tree != "fire":
+			continue
+		if int(t.row) != row:
+			row = int(t.row)
+			h += T_GATE
+		h += T_STEP
+	return h + 20.0
+
+func _talent_list(parent: Control, tree: String, x0: float, _f: float) -> void:
+	var y := 20.0
+	var row := 0
+	var first := true
+	for t in MetaData.TALENTS:
+		if t.tree != tree:
+			continue
+		if int(t.row) != row:
+			row = int(t.row)
+			UIArt.art(parent, "menu/gate_divider.png", R(x0 + 110, y + 6, 230, 34))
+			UIArt.text(parent, Lang.t("需 %d 点") % MetaData.TALENT_ROWS[row], R(x0 + 150, y + 4, 150, 36), 24, UIArt.DIM)
+			y += T_GATE
+		elif not first:
+			UIArt.art(parent, "menu/talent_link.png", R(x0 + 92, y - 12, 14, 16), true)
+		first = false
+		var lv := profile.talent_level(t.id)
+		var open: bool = profile.tree_points(tree) >= MetaData.TALENT_ROWS[int(t.row)]
+		var node := "menu/talent_node_active.png" if lv > 0 else ("menu/talent_node.png" if open else "menu/talent_node_locked.png")
+		var nodes: Array = []
+		nodes.append(UIArt.art(parent, "icons/talents/%s.png" % t.id, R(x0 + 60, y + 12, 78, 76)))
+		nodes.append(UIArt.art(parent, node, R(x0 + 46, y, 106, 100)))
+		if t.id == sel_talent:
+			nodes.append(UIArt.art(parent, "menu/talent_node_active.png", R(x0 + 40, y - 6, 118, 112)))
+		nodes.append(UIArt.art(parent, "menu/talent_label.png", R(x0 + 150, y + 20, 262, 62)))
+		var col := UIArt.TEXT if open else UIArt.DIM
+		nodes.append(UIArt.text(parent, "%s %d/%d" % [t.name, lv, t.max], R(x0 + 172, y + 29, 226, 44), 30, UIArt.GOLD if lv > 0 else col))
+		if not open:
+			nodes[0].modulate = Color(0.45, 0.45, 0.5)
+		var tid: String = t.id
+		UIArt.hit(parent, R(x0 + 40, y, 380, 100), func():
+			sel_talent = tid
+			show_page("talents"), nodes)
+		y += T_STEP
+
+## 右侧(竖屏为上方)说明面板:选中天赋的图标、名字、说明、学习按钮。
+func _tooltip(r: Rect2, wide: bool) -> void:
+	var t: Dictionary = {}
+	for x in MetaData.TALENTS:
+		if x.id == sel_talent:
+			t = x
+	UIArt.art(stage, "menu/tooltip_panel.png", r)
+	var lv := profile.talent_level(t.id)
+	var open: bool = profile.tree_points(t.tree) >= MetaData.TALENT_ROWS[int(t.row)]
+	var o := r.position
+	var icon: Rect2
+	var title: Rect2
+	var desc: Rect2
+	var stat: Rect2
+	var btn: Rect2
+	if not wide:
+		icon = R(o.x + 150, o.y + 60, 190, 180)
+		title = R(o.x + 29, o.y + 250, 440, 93)
+		desc = R(o.x + 50, o.y + 365, 395, 250)
+		stat = R(o.x + 50, o.y + 610, 395, 60)
+		btn = R(o.x + 45, o.y + 680, 405, 110)
+	else:
+		icon = R(o.x + 50, o.y + 50, 200, 190)
+		title = R(o.x + 270, o.y + 40, 680, 93)
+		desc = R(o.x + 290, o.y + 150, 650, 200)
+		stat = R(o.x + 50, o.y + 280, 230, 80)
+		btn = R(o.x + 290, o.y + 400, 450, 120)
+	UIArt.art(stage, "icons/talents/%s.png" % t.id, icon.grow(-icon.size.x * 0.13))
+	UIArt.art(stage, "menu/talent_node_active.png" if lv > 0 else "menu/talent_node.png", icon)
+	UIArt.art(stage, "menu/name_plate.png", title)
+	UIArt.text(stage, "%s %d/%d" % [t.name, lv, t.max], title.grow_individual(-title.size.x * 0.13, -title.size.y * 0.2, -title.size.x * 0.13, -title.size.y * 0.25), 40, UIArt.GOLD)
+	UIArt.text(stage, t.desc, desc, 34, UIArt.TEXT, HORIZONTAL_ALIGNMENT_CENTER if not wide else HORIZONTAL_ALIGNMENT_LEFT, true, 18)
+	var need := "" if open else Lang.t("需本系 %d 点") % MetaData.TALENT_ROWS[int(t.row)]
+	UIArt.text(stage, need, stat, 28, Color("ff9a6a"), HORIZONTAL_ALIGNMENT_CENTER, true)
+	var can := profile.can_add_talent(t.id)
+	var label := Lang.t("已满") if lv >= int(t.max) else Lang.t("学习")
+	var tid: String = t.id
+	UIArt.button(stage, "menu/btn_go.png", btn, label, btn.grow_individual(-btn.size.x * 0.2, -btn.size.y * 0.24, -btn.size.x * 0.2, -btn.size.y * 0.3), func():
+		if profile.add_talent(tid):
+			profile.save()
+			show_page("talents"), 46, not can)
+
+# ------------------------------------------------------------------ 装备(U9)
+func _armory() -> float:
+	var keep: Array = profile.data.keep
+	if sel_item >= keep.size() or sel_item < 0:
+		sel_item = -1
+		for slot in MetaData.KEEP_SLOTS:
+			var i := int(profile.data.equipped.get(slot, -1))
+			if i >= 0 and sel_item < 0:
+				sel_item = i
+		if sel_item < 0 and not keep.is_empty():
+			sel_item = 0
+	if not port:
+		_back(R(22, 16, 255, 86))
+		_currency(R(1601, 14, 285, 80))
+		UIArt.art(stage, "bg/magic_circle.png", R(204, 723, 341, 56))
+		UIArt.art(stage, "bg/mage_idle.png", R(193, 60, 455, 709))
+		var sx := [57, 557]
+		var sy := [216, 422, 629]
+		var order := [["weapon", 0, 0], ["chest", 0, 1], ["legs", 0, 2], ["head", 1, 0], ["gloves", 1, 1], ["boots", 1, 2]]
+		for o in order:
+			_slot(o[0], Vector2(sx[o[1]], sy[o[2]]), 145.0)
+		_detail(R(718, 70, 485, 757))
+		_bag(R(1214, 121, 704, 689), 5, true)
+		_set_bar(R(23, 841, 1876, 209))
+		return LAND.y
+	_back(R(25, 17, 235, 88))
+	_currency(R(780, 20, 270, 80))
+	UIArt.art(stage, "bg/magic_circle.png", R(320, 790, 440, 72))
+	UIArt.art(stage, "bg/mage_idle.png", R(330, 160, 420, 660))
+	var order2 := [["weapon", 0, 0], ["chest", 0, 1], ["legs", 0, 2], ["head", 1, 0], ["gloves", 1, 1], ["boots", 1, 2]]
+	for o in order2:
+		_slot(o[0], Vector2([60, 860][o[1]], [210, 430, 650][o[2]]), 160.0)
+	_detail(R(40, 900, 1000, 640))
+	var rows := maxi(2, int(ceil(keep.size() / 7.0)))
+	var bh := 140.0 + rows * 138.0
+	_bag(R(20, 1570, 1040, bh), 7, false)
+	_set_bar(R(20, 1590 + bh, 1040, 300))
+	return 1590.0 + bh + 330.0
+
+func _item_name(it: Dictionary) -> String:
+	return "%s %s" % [MetaData.SETS[it.set].name, MetaData.KEEP_SLOT_NAMES[it.slot]]
+
+## 人物两侧的部位格:部位小标题 + 品质框 + 图标 + 星。
+func _slot(slot: String, o: Vector2, s: float) -> void:
+	var i := int(profile.data.equipped.get(slot, -1))
+	UIArt.art(stage, "menu/slot_label.png", R(o.x + 3, o.y - 47, s - 3, 50))
+	UIArt.text(stage, MetaData.KEEP_SLOT_NAMES[slot], R(o.x + 20, o.y - 40, s - 37, 38), 28)
+	if i < 0:
+		UIArt.art(stage, "menu/item_frame_empty.png", R(o.x, o.y, s, s))
+		return
+	var it: Dictionary = profile.data.keep[i]
+	var nodes: Array = []
+	nodes.append(UIArt.art(stage, UIArt.keep_icon(it), R(o.x + s * 0.1, o.y + s * 0.08, s * 0.8, s * 0.8)))
+	nodes.append(UIArt.art(stage, "menu/item_frame_%s.png" % UIArt.q_suffix(int(it.q)), R(o.x, o.y, s, s)))
+	if i == sel_item:
+		nodes.append(UIArt.art(stage, "menu/map_card_frame_selected.png", R(o.x - 6, o.y - 6, s + 12, s + 12), true))
+	_stars(stage, int(it.get("stars", 0)), o.x + s * 0.86, o.y + s * 0.75, s * 0.2)
+	UIArt.hit(stage, R(o.x, o.y, s, s), func():
+		sel_item = i
+		show_page("armory"), nodes)
+
+## 中间详情:图标、名字、星、主属性高亮条、词条、穿上/卸下、升星、分解。
+func _detail(r: Rect2) -> void:
+	UIArt.art(stage, "menu/detail_panel.png", r)
+	var o := r.position
+	var w := r.size.x
+	if sel_item < 0:
+		UIArt.text(stage, Lang.t("还没有存档装备。打定时首领有几率掉落,连续 4 只没掉第 5 只必掉。"), R(o.x + 50, o.y + 120, w - 100, 400), 32, UIArt.TEXT, HORIZONTAL_ALIGNMENT_CENTER, true)
+		return
+	var it: Dictionary = profile.data.keep[sel_item]
+	var q := int(it.q)
+	UIArt.art(stage, UIArt.keep_icon(it), R(o.x + 56, o.y + 82, 130, 130))
+	UIArt.art(stage, "menu/item_frame_%s.png" % UIArt.q_suffix(q), R(o.x + 46, o.y + 73, 149, 149))
+	UIArt.text(stage, _item_name(it), R(o.x + 210, o.y + 80, w - 230, 58), 42, UIKit.q_color(q), HORIZONTAL_ALIGNMENT_LEFT)
+	var stars := int(it.get("stars", 0))
+	UIArt.text(stage, SkillData.QUALITY_NAMES[q] + Lang.t(" · 上限 %d★") % profile.star_cap(), R(o.x + 210, o.y + 182, w - 240, 40), 26, UIArt.DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	for s in stars:
+		UIArt.art(stage, "menu/ico_star.png", R(o.x + 212 + 44 * s, o.y + 140, 40, 42))
 	var ks := MetaData.keep_stats(it)
+	var lines: Array = []
 	for k in ks:
-		parts.append(GearData.stat_text(k, ks[k]))
-	var s := "%s %s · %s · %d★\n%s" % [SkillData.QUALITY_NAMES[int(it.q)], MetaData.KEEP_SLOT_NAMES[it.slot], MetaData.SETS[it.set].name, int(it.get("stars", 0)), "  ".join(parts)]
+		lines.append(GearData.stat_text(k, ks[k]))
 	if it.has("special"):
-		s += Lang.t("\n特效:") + MetaData.KEEP_SPECIALS[it.special]
-	return s
+		lines.append(MetaData.KEEP_SPECIALS[it.special])
+	var y := o.y + 232
+	UIArt.art(stage, "menu/stat_row_highlight.png", R(o.x + 38, y, w - 70, 66))
+	UIArt.text(stage, lines[0] if not lines.is_empty() else "", R(o.x + 70, y + 10, w - 130, 46), 34, UIArt.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+	y += 74
+	for j in range(1, mini(lines.size(), 4)):
+		UIArt.text(stage, lines[j], R(o.x + 70, y, w - 130, 44), 30, UIArt.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+		y += 48
+	var worn: bool = int(profile.data.equipped.get(it.slot, -1)) == sel_item
+	var idx := sel_item
+	var bw := w - 90
+	var by := o.y + r.size.y - 300
+	if port:
+		bw = (w - 120) / 3.0
+		by = o.y + r.size.y - 140
+	var b1 := R(o.x + 45, by, bw, 86)
+	var b2 := R(o.x + 45, by + 96, bw, 86)
+	var b3 := R(o.x + 45, by + 192, bw, 86)
+	if port:
+		b2 = R(o.x + 60 + bw, by, bw, 86)
+		b3 = R(o.x + 75 + bw * 2, by, bw, 86)
+	UIArt.button(stage, "menu/diff_btn_green.png", b1, Lang.t("卸下") if worn else Lang.t("穿上"), b1.grow_individual(-30, -16, -30, -22), func():
+		if worn:
+			profile.unequip(it.slot)
+		else:
+			profile.equip(idx)
+		profile.save()
+		show_page("armory"), 34)
+	var cost := profile.star_cost(idx)
+	var up_ok := cost >= 0 and stars < profile.star_cap() and int(profile.data.crystals) >= cost
+	UIArt.button(stage, "menu/tab_btn_selected.png", b2, Lang.t("升星 %s") % (str(cost) if cost >= 0 else Lang.t("已满")), b2.grow_individual(-30, -16, -30, -22), func():
+		if profile.star_up(idx):
+			profile.save()
+			show_page("armory"), 34, not up_ok)
+	UIArt.button(stage, "menu/btn_go.png", b3, Lang.t("分解 +%d") % MetaData.salvage_value(it), b3.grow_individual(-30, -16, -30, -22), func():
+		profile.salvage(idx)
+		profile.save()
+		sel_item = -1
+		show_page("armory"), 34)
 
-func _armory() -> void:
-	_header(Lang.t("装备(存档)"))
-	body.add_child(UIKit.label(Lang.t("定时首领有几率掉存档装备,带出局永久生效。雾晶升星(当前最高 %d 星,通关英雄难度提高上限);不要的分解成雾晶。") % profile.star_cap(), 16, UIKit.DIM, false))
+## 背包:品质框 + 图标 + 星,穿着的打勾;横屏格子多了在框里滚动,竖屏直接往下排。
+func _bag(r: Rect2, cols: int, scroll: bool) -> void:
+	var keep: Array = profile.data.keep
+	UIArt.art(stage, "menu/bag_panel.png", r)
+	UIArt.text(stage, Lang.t("背包(%d)") % keep.size(), R(r.position.x + r.size.x / 2 - 170, r.position.y + 8, 340, 47), 34, UIArt.GOLD)
+	var cell := 124.0
+	var gap := (r.size.x - 56 - cols * cell) / maxf(1, cols - 1)
+	var rows := maxi(4 if scroll else 2, int(ceil(keep.size() / float(cols))))
+	var area := R(r.position.x + 28, r.position.y + 88, r.size.x - 56, r.size.y - 110)
+	var parent := stage
+	var base := area.position
+	if scroll:
+		parent = _scroll(area, rows * (cell + 12))
+		base = Vector2.ZERO
+	for n in rows * cols:
+		var p := base + Vector2((n % cols) * (cell + gap), (n / cols) * (cell + 12))
+		if n >= keep.size():
+			UIArt.art(parent, "menu/item_frame_empty.png", Rect2(p, Vector2(cell, cell)))
+			continue
+		var it: Dictionary = keep[n]
+		var nodes: Array = []
+		nodes.append(UIArt.art(parent, UIArt.keep_icon(it), Rect2(p + Vector2(12, 10), Vector2(cell - 24, cell - 24))))
+		nodes.append(UIArt.art(parent, "menu/item_frame_%s.png" % UIArt.q_suffix(int(it.q)), Rect2(p, Vector2(cell, cell))))
+		if n == sel_item:
+			nodes.append(UIArt.art(parent, "menu/map_card_frame_selected.png", Rect2(p - Vector2(5, 5), Vector2(cell + 10, cell + 10)), true))
+		_stars(parent, int(it.get("stars", 0)), p.x + cell - 10, p.y + cell - 34, 24)
+		if int(profile.data.equipped.get(it.slot, -1)) == n:
+			UIArt.art(parent, "menu/ico_check.png", Rect2(p + Vector2(4, 4), Vector2(36, 36)))
+		var idx := n
+		UIArt.hit(parent, Rect2(p, Vector2(cell, cell)), func():
+			sel_item = idx
+			show_page("armory"), nodes)
+
+## 底部套装栏:显示穿得最多的那套(没有就显示选中装备的那套)。
+func _set_bar(r: Rect2) -> void:
 	var sets := profile.set_status()
-	for s in MetaData.SETS:
-		var stt: Array = sets.get(s, [0, 0])
-		var set_d: Dictionary = MetaData.SETS[s]
-		body.add_child(UIKit.label(Lang.t("%s:穿 %d/6(最低 %d★)  3 件各≥1★:%s;6 件各≥3★:%s;6 件各 5★:%s") % [set_d.name, stt[0], stt[1] if stt[0] > 0 else 0, set_d.t3, set_d.t6, set_d.t6x], 15, UIKit.TEXT, false))
-	body.add_child(UIKit.label(Lang.t("—— 穿戴中 ——"), 20, UIKit.GOLD))
-	for slot in MetaData.KEEP_SLOTS:
-		var i := int(profile.data.equipped.get(slot, -1))
-		var txt: String = MetaData.KEEP_SLOT_NAMES[slot] + Lang.t(":空") if i < 0 else _item_text(profile.data.keep[i])
-		body.add_child(UIKit.label(txt, 16, UIKit.q_color(int(profile.data.keep[i].q)) if i >= 0 else UIKit.DIM, false))
-	body.add_child(UIKit.label(Lang.t("—— 背包(%d) ——") % profile.data.keep.size(), 20, UIKit.GOLD))
-	if profile.data.keep.is_empty():
-		body.add_child(UIKit.label(Lang.t("还没有存档装备。打定时首领有几率掉落,连续 4 只没掉第 5 只必掉。"), 16, UIKit.DIM))
-	for i in profile.data.keep.size():
-		var it: Dictionary = profile.data.keep[i]
-		var pnl := UIKit.panel(UIKit.q_color(int(it.q)))
-		body.add_child(pnl)
-		var v := VBoxContainer.new()
-		pnl.add_child(v)
-		var worn: bool = int(profile.data.equipped.get(it.slot, -1)) == i
-		v.add_child(UIKit.label((Lang.t("【穿戴中】") if worn else "") + _item_text(it), 16, Color.WHITE, false))
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 8)
-		v.add_child(row)
-		var idx: int = i
-		var eq := UIKit.button(Lang.t("卸下") if worn else Lang.t("穿上"), 16, UIKit.EDGE, Vector2(96, 46))
-		eq.pressed.connect(func():
-			if worn:
-				profile.unequip(it.slot)
-			else:
-				profile.equip(idx)
-			profile.save()
-			show_page("armory"))
-		row.add_child(eq)
-		var cost := profile.star_cost(i)
-		var up := UIKit.button(Lang.t("升星 %s") % (str(cost) + Lang.t(" 雾晶") if cost >= 0 else Lang.t("已满")), 16, Color("c9a2ff"), Vector2(160, 46))
-		up.disabled = cost < 0 or int(it.get("stars", 0)) >= profile.star_cap() or int(profile.data.crystals) < cost
-		up.pressed.connect(func():
-			if profile.star_up(idx):
-				profile.save()
-				show_page("armory"))
-		row.add_child(up)
-		var sv := UIKit.button(Lang.t("分解 +%d") % MetaData.salvage_value(it), 16, Color("ff9a6a"), Vector2(140, 46))
-		sv.pressed.connect(func():
-			profile.salvage(idx)
-			profile.save()
-			show_page("armory"))
-		row.add_child(sv)
+	var sid := ""
+	var best := 0
+	for s in sets:
+		if int(sets[s][0]) > best:
+			best = int(sets[s][0])
+			sid = s
+	if sid == "":
+		sid = profile.data.keep[sel_item].set if sel_item >= 0 else "mistwalker"
+	var stt: Array = sets.get(sid, [0, 0])
+	var sd: Dictionary = MetaData.SETS[sid]
+	var o := r.position
+	UIArt.art(stage, "menu/set_bar.png", r)
+	UIArt.art(stage, "menu/set_emblem_%s.png" % sid, R(o.x + 19, o.y - 7, 218, 215) if not port else R(o.x + 20, o.y + 20, 180, 178))
+	var nx := o.x + 254 if not port else o.x + 220
+	UIArt.text(stage, "%s %d/6" % [sd.name, int(stt[0])], R(nx, o.y + 38, 482, 57), 44, UIArt.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+	var track := R(nx + 4, o.y + 113, 572, 57) if not port else R(nx + 4, o.y + 113, 760, 50)
+	UIArt.art(stage, "menu/progress_track.png", track)
+	if int(stt[0]) > 0:
+		var fw := (track.size.x - 22) * int(stt[0]) / 6.0
+		UIArt.art(stage, "menu/progress_fill_blue.png", R(track.position.x + 11, track.position.y + 9, maxf(fw, 40), track.size.y - 18))
+	var minstar := int(stt[1]) if int(stt[0]) > 0 else 0
+	var b0 := Lang.t("3 件各≥1★:%s") % sd.t3
+	var b1 := Lang.t("6 件各≥3★:%s") % sd.t6
+	var on0 := int(stt[0]) >= 3 and minstar >= 1
+	var on1 := int(stt[0]) >= 6 and minstar >= 3
+	var bx := o.x + 944 if not port else o.x + 40
+	var by := o.y + 46 if not port else o.y + 190
+	var bw := r.size.x - 970 if not port else r.size.x - 80
+	UIArt.text(stage, "◆ " + b0, R(bx, by, bw, 57), 34, UIArt.GOLD if on0 else UIArt.DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	UIArt.text(stage, "◆ " + b1, R(bx, by + 60, bw, 57), 34, UIArt.GOLD if on1 else UIArt.DIM, HORIZONTAL_ALIGNMENT_LEFT)
 
-func _ach() -> void:
-	_header(Lang.t("成就"))
-	var st: Dictionary = profile.data.stats
-	body.add_child(UIKit.label(Lang.t("累计:击杀 %d · 宝箱 %d · 升级 %d · 巢穴首领 %d · 出战 %d 局 · 无尽最长 %s") % [st.kills, st.chests, st.levels, st.lairs, st.runs, UIKit.mmss(float(profile.data.best_endless))], 16, UIKit.DIM, false))
+# ------------------------------------------------------------------ 成就(U10)
+func _ach() -> float:
+	var done := 0
 	for a in MetaData.ACHIEVEMENTS:
-		var done := profile.has_ach(a.id)
-		var prog := ""
-		if a.has("stat") and not done:
-			prog = " (%d/%d)" % [mini(int(st[a.stat]), int(a.need)), a.need]
-		var pnl := UIKit.panel(UIKit.GOLD if done else Color(0.3, 0.33, 0.4))
-		body.add_child(pnl)
-		pnl.add_child(UIKit.label(Lang.t("%s %s%s\n%s → 奖励:%s") % ["✔" if done else "○", a.name, prog, a.desc, a.reward], 17, Color.WHITE if done else UIKit.DIM, false))
+		if profile.has_ach(a.id):
+			done += 1
+	var list: Array = []
+	for a in MetaData.ACHIEVEMENTS:
+		if ach_tab == "all" or ACH_TABS[ach_tab].has(a.id):
+			list.append(a)
+	var tabs := [["all", Lang.t("全部")], ["journey", Lang.t("征途")], ["combat", Lang.t("战斗")], ["collect", Lang.t("收集")]]
+	var title := Lang.t("成就 %d/%d") % [done, MetaData.ACHIEVEMENTS.size()]
+	if not port:
+		UIArt.art(stage, "menu/ach_panel.png", R(40, 5, 1848, 985))
+		UIArt.text(stage, title, R(781, 66, 414, 56), 44, UIArt.GOLD)
+		for i in tabs.size():
+			_ach_tab(tabs[i], R(86, 187 + 129.5 * i, 312, 108))
+		_back(R(85, 873, 307, 103))
+		var sc := _scroll(R(433, 173, 1415, 780), list.size() * 127.0)
+		for i in list.size():
+			_ach_row(sc, list[i], R(0, 127.0 * i, 1407, 117), false)
+		_ach_totals(R(86, 700, 312, 150))
+		return LAND.y
+	_back(R(25, 17, 235, 88))
+	UIArt.art(stage, "menu/name_plate.png", R(300, 120, 480, 100))
+	UIArt.text(stage, title, R(360, 138, 360, 60), 44, UIArt.GOLD)
+	for i in tabs.size():
+		_ach_tab(tabs[i], R(15 + 263 * i, 240, 255, 96))
+	_ach_totals(R(30, 345, 1020, 80))
+	for i in list.size():
+		_ach_row(stage, list[i], R(20, 440 + 200.0 * i, 1040, 188), true)
+	return 440.0 + 200.0 * list.size() + 40.0
+
+func _ach_tab(t: Array, r: Rect2) -> void:
+	var on: bool = ach_tab == t[0]
+	var nodes := UIArt.button(stage, "menu/tab_btn_selected.png" if on else "menu/tab_btn.png", r, t[1],
+		Rect2(r.position + Vector2(r.size.x * 0.42, r.size.y * 0.24), Vector2(r.size.x * 0.5, r.size.y * 0.5)), func():
+		ach_tab = t[0]
+		show_page("ach"), 36)
+	nodes.append(UIArt.art(stage, "menu/ico_tab_%s.png" % t[0], Rect2(r.position + Vector2(r.size.x * 0.12, r.size.y * 0.2), Vector2(r.size.y * 0.62, r.size.y * 0.62))))
+
+func _ach_totals(r: Rect2) -> void:
+	var st: Dictionary = profile.data.stats
+	UIArt.text(stage, Lang.t("累计:击杀 %d · 宝箱 %d · 升级 %d · 巢穴首领 %d · 出战 %d 局 · 无尽最长 %s") % [st.kills, st.chests, st.levels, st.lairs, st.runs, UIKit.mmss(float(profile.data.best_endless))], r, 26, UIArt.DIM, HORIZONTAL_ALIGNMENT_CENTER, true, 16)
+
+func _ach_row(parent: Control, a: Dictionary, r: Rect2, tall: bool) -> void:
+	var done := profile.has_ach(a.id)
+	var st: Dictionary = profile.data.stats
+	var o := r.position
+	UIArt.art(parent, "menu/ach_row_done.png" if done else "menu/ach_row.png", r)
+	var badge := "icons/achievements/%s.png" % a.id if done else "icons/achievements/ach_locked.png"
+	var ok_col := UIArt.TEXT if done else UIArt.DIM
+	if not tall:
+		UIArt.art(parent, badge, R(o.x + 27, o.y + 6, 122, 106))
+		UIArt.text(parent, a.name, R(o.x + 165, o.y + 32, 240, 53), 36, UIArt.GOLD if done else UIArt.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+		UIArt.text(parent, a.desc, R(o.x + 410, o.y + 14, 380, 90), 28, ok_col, HORIZONTAL_ALIGNMENT_LEFT, true, 16)
+		UIArt.art(parent, "icons/common/star.png", R(o.x + 800, o.y + 30, 56, 56))
+		UIArt.text(parent, a.reward, R(o.x + 866, o.y + 14, 300, 90), 28, ok_col, HORIZONTAL_ALIGNMENT_LEFT, true, 16)
+		_ach_status(parent, a, done, st, R(o.x + 1160, o.y + 22, 220, 74))
+		return
+	UIArt.art(parent, badge, R(o.x + 24, o.y + 30, 140, 128))
+	UIArt.text(parent, a.name, R(o.x + 185, o.y + 18, 560, 56), 38, UIArt.GOLD if done else UIArt.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+	UIArt.text(parent, a.desc, R(o.x + 185, o.y + 74, 560, 46), 28, ok_col, HORIZONTAL_ALIGNMENT_LEFT, false, 16)
+	UIArt.art(parent, "icons/common/star.png", R(o.x + 185, o.y + 126, 42, 42))
+	UIArt.text(parent, a.reward, R(o.x + 235, o.y + 124, 520, 46), 28, ok_col, HORIZONTAL_ALIGNMENT_LEFT, false, 16)
+	_ach_status(parent, a, done, st, R(o.x + 770, o.y + 56, 240, 80))
+
+func _ach_status(parent: Control, a: Dictionary, done: bool, st: Dictionary, r: Rect2) -> void:
+	if done:
+		UIArt.art(parent, "menu/ico_check.png", R(r.position.x, r.position.y + 10, 56, 56))
+		UIArt.text(parent, Lang.t("已完成"), R(r.position.x + 62, r.position.y + 10, r.size.x - 62, 56), 34, UIArt.GOLD, HORIZONTAL_ALIGNMENT_LEFT)
+		return
+	if not a.has("stat"):
+		UIArt.text(parent, Lang.t("未完成"), R(r.position.x, r.position.y + 4, r.size.x, 44), 30, UIArt.DIM)
+		UIArt.art(parent, "menu/progress_track.png", R(r.position.x, r.position.y + 48, r.size.x, 30))
+		return
+	var cur := mini(int(st[a.stat]), int(a.need))
+	UIArt.text(parent, "%d/%d" % [cur, int(a.need)], R(r.position.x, r.position.y + 2, r.size.x, 44), 30)
+	var track := R(r.position.x, r.position.y + 48, r.size.x, 30)
+	UIArt.art(parent, "menu/progress_track.png", track)
+	if cur > 0:
+		UIArt.art(parent, "menu/progress_fill_green.png", R(track.position.x + 7, track.position.y + 6, maxf(24, (track.size.x - 14) * cur / float(a.need)), track.size.y - 12))

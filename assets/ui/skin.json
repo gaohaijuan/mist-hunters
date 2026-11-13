@@ -1,0 +1,1666 @@
+{
+"bg/bg_menu_land.png": {
+"align": [
+0,
+0,
+1920,
+1080
+],
+"logical": [
+1920,
+1080
+],
+"nine": null,
+"size": [
+1920,
+1080
+]
+},
+"bg/bg_menu_port.png": {
+"align": [
+0,
+0,
+1080,
+1920
+],
+"logical": [
+1080,
+1920
+],
+"nine": null,
+"size": [
+1080,
+1920
+]
+},
+"bg/bg_pages.png": {
+"align": [
+0,
+0,
+1920,
+1080
+],
+"logical": [
+1920,
+1080
+],
+"nine": null,
+"size": [
+1920,
+1080
+]
+},
+"bg/bg_pages_port.png": {
+"align": [
+0,
+0,
+1080,
+1920
+],
+"logical": [
+1080,
+1920
+],
+"nine": null,
+"size": [
+1080,
+1920
+]
+},
+"bg/mage_idle.png": {
+"align": [
+21,
+31,
+997,
+1458
+],
+"logical": [
+520,
+760
+],
+"nine": null,
+"size": [
+1040,
+1520
+]
+},
+"bg/magic_circle.png": {
+"align": [
+135,
+166,
+920,
+174
+],
+"logical": [
+600,
+200
+],
+"nine": null,
+"size": [
+1200,
+400
+]
+},
+"bg/map_emberrift.png": {
+"align": [
+0,
+0,
+920,
+520
+],
+"logical": [
+460,
+260
+],
+"nine": null,
+"size": [
+920,
+520
+]
+},
+"bg/map_frostbone.png": {
+"align": [
+0,
+0,
+920,
+520
+],
+"logical": [
+460,
+260
+],
+"nine": null,
+"size": [
+920,
+520
+]
+},
+"bg/map_mistwood.png": {
+"align": [
+0,
+0,
+920,
+520
+],
+"logical": [
+460,
+260
+],
+"nine": null,
+"size": [
+920,
+520
+]
+},
+"menu/ach_panel.png": {
+"align": [
+60,
+31,
+2880,
+1457
+],
+"logical": [
+1500,
+760
+],
+"nine": {
+"bottom": 221,
+"left": 578,
+"right": 578,
+"top": 293
+},
+"size": [
+3000,
+1520
+]
+},
+"menu/ach_panel_body.png": {
+"align": [
+60,
+47,
+2880,
+1426
+],
+"logical": [
+1500,
+760
+],
+"nine": {
+"bottom": 232,
+"left": 578,
+"right": 578,
+"top": 304
+},
+"size": [
+3000,
+1520
+]
+},
+"menu/ach_panel_header.png": {
+"align": [
+132,
+6,
+936,
+268
+],
+"logical": [
+600,
+140
+],
+"nine": null,
+"size": [
+1200,
+280
+]
+},
+"menu/ach_row.png": {
+"align": [
+705,
+54,
+3231,
+277
+],
+"logical": [
+1160,
+96
+],
+"nine": {
+"bottom": 159,
+"left": 930,
+"right": 927,
+"top": 157
+},
+"size": [
+4640,
+384
+]
+},
+"menu/ach_row_done.png": {
+"align": [
+708,
+54,
+3224,
+277
+],
+"logical": [
+1160,
+96
+],
+"nine": {
+"bottom": 156,
+"left": 936,
+"right": 935,
+"top": 156
+},
+"size": [
+4640,
+384
+]
+},
+"menu/affix_bolster.png": {
+"align": [
+13,
+3,
+86,
+106
+],
+"logical": [
+56,
+56
+],
+"nine": null,
+"size": [
+112,
+112
+]
+},
+"menu/affix_explosive.png": {
+"align": [
+3,
+3,
+106,
+106
+],
+"logical": [
+56,
+56
+],
+"nine": null,
+"size": [
+112,
+112
+]
+},
+"menu/affix_frame.png": {
+"align": [
+3,
+3,
+137,
+138
+],
+"logical": [
+72,
+72
+],
+"nine": null,
+"size": [
+144,
+144
+]
+},
+"menu/affix_sanguine.png": {
+"align": [
+3,
+5,
+106,
+102
+],
+"logical": [
+56,
+56
+],
+"nine": null,
+"size": [
+112,
+112
+]
+},
+"menu/bag_panel.png": {
+"align": [
+25,
+32,
+1109,
+1056
+],
+"logical": [
+580,
+560
+],
+"nine": {
+"bottom": 169,
+"left": 225,
+"right": 226,
+"top": 222
+},
+"size": [
+1160,
+1120
+]
+},
+"menu/bag_panel_body.png": {
+"align": [
+24,
+24,
+1112,
+1071
+],
+"logical": [
+580,
+560
+],
+"nine": {
+"bottom": 164,
+"left": 224,
+"right": 224,
+"top": 217
+},
+"size": [
+1160,
+1120
+]
+},
+"menu/bag_panel_header.png": {
+"align": [
+12,
+18,
+576,
+84
+],
+"logical": [
+300,
+60
+],
+"nine": null,
+"size": [
+600,
+120
+]
+},
+"menu/btn_back.png": {
+"align": [
+8,
+18,
+384,
+104
+],
+"logical": [
+200,
+70
+],
+"nine": {
+"bottom": 60,
+"left": 162,
+"right": 69,
+"top": 60
+},
+"size": [
+400,
+140
+]
+},
+"menu/btn_go.png": {
+"align": [
+24,
+5,
+752,
+230
+],
+"logical": [
+400,
+120
+],
+"nine": {
+"bottom": 92,
+"left": 189,
+"right": 189,
+"top": 92
+},
+"size": [
+800,
+240
+]
+},
+"menu/currency_pill.png": {
+"align": [
+9,
+6,
+422,
+107
+],
+"logical": [
+220,
+60
+],
+"nine": {
+"bottom": 48,
+"left": 95,
+"right": 95,
+"top": 47
+},
+"size": [
+440,
+120
+]
+},
+"menu/detail_panel.png": {
+"align": [
+44,
+24,
+711,
+1152
+],
+"logical": [
+400,
+600
+],
+"nine": {
+"bottom": 197,
+"left": 172,
+"right": 173,
+"top": 197
+},
+"size": [
+800,
+1200
+]
+},
+"menu/detail_panel_body.png": {
+"align": [
+26,
+24,
+747,
+1152
+],
+"logical": [
+400,
+600
+],
+"nine": {
+"bottom": 197,
+"left": 160,
+"right": 161,
+"top": 197
+},
+"size": [
+800,
+1200
+]
+},
+"menu/diff_btn_blue_selected.png": {
+"align": [
+9,
+13,
+422,
+133
+],
+"logical": [
+220,
+80
+],
+"nine": {
+"bottom": 65,
+"left": 102,
+"right": 102,
+"top": 64
+},
+"size": [
+440,
+160
+]
+},
+"menu/diff_btn_green.png": {
+"align": [
+9,
+11,
+422,
+138
+],
+"logical": [
+220,
+80
+],
+"nine": {
+"bottom": 63,
+"left": 102,
+"right": 102,
+"top": 63
+},
+"size": [
+440,
+160
+]
+},
+"menu/diff_btn_locked.png": {
+"align": [
+9,
+16,
+422,
+127
+],
+"logical": [
+220,
+80
+],
+"nine": {
+"bottom": 68,
+"left": 161,
+"right": 85,
+"top": 67
+},
+"size": [
+440,
+160
+]
+},
+"menu/gate_divider.png": {
+"align": [
+12,
+21,
+576,
+18
+],
+"logical": [
+300,
+30
+],
+"nine": null,
+"size": [
+600,
+60
+]
+},
+"menu/ico_achieve.png": {
+"align": [
+3,
+15,
+122,
+98
+],
+"logical": [
+64,
+64
+],
+"nine": null,
+"size": [
+128,
+128
+]
+},
+"menu/ico_armory.png": {
+"align": [
+3,
+6,
+122,
+116
+],
+"logical": [
+64,
+64
+],
+"nine": null,
+"size": [
+128,
+128
+]
+},
+"menu/ico_check.png": {
+"align": [
+2,
+2,
+91,
+92
+],
+"logical": [
+48,
+48
+],
+"nine": null,
+"size": [
+96,
+96
+]
+},
+"menu/ico_crystal.png": {
+"align": [
+20,
+2,
+56,
+92
+],
+"logical": [
+48,
+48
+],
+"nine": null,
+"size": [
+96,
+96
+]
+},
+"menu/ico_lock.png": {
+"align": [
+9,
+2,
+77,
+92
+],
+"logical": [
+48,
+48
+],
+"nine": null,
+"size": [
+96,
+96
+]
+},
+"menu/ico_play.png": {
+"align": [
+3,
+3,
+122,
+122
+],
+"logical": [
+64,
+64
+],
+"nine": null,
+"size": [
+128,
+128
+]
+},
+"menu/ico_settings.png": {
+"align": [
+3,
+3,
+122,
+122
+],
+"logical": [
+64,
+64
+],
+"nine": null,
+"size": [
+128,
+128
+]
+},
+"menu/ico_star.png": {
+"align": [
+1,
+2,
+46,
+44
+],
+"logical": [
+24,
+24
+],
+"nine": null,
+"size": [
+48,
+48
+]
+},
+"menu/ico_star_empty.png": {
+"align": [
+1,
+2,
+46,
+44
+],
+"logical": [
+24,
+24
+],
+"nine": null,
+"size": [
+48,
+48
+]
+},
+"menu/ico_tab_all.png": {
+"align": [
+3,
+2,
+89,
+92
+],
+"logical": [
+48,
+48
+],
+"nine": null,
+"size": [
+96,
+96
+]
+},
+"menu/ico_tab_collect.png": {
+"align": [
+2,
+12,
+92,
+71
+],
+"logical": [
+48,
+48
+],
+"nine": null,
+"size": [
+96,
+96
+]
+},
+"menu/ico_tab_combat.png": {
+"align": [
+2,
+2,
+92,
+91
+],
+"logical": [
+48,
+48
+],
+"nine": null,
+"size": [
+96,
+96
+]
+},
+"menu/ico_tab_journey.png": {
+"align": [
+2,
+6,
+92,
+83
+],
+"logical": [
+48,
+48
+],
+"nine": null,
+"size": [
+96,
+96
+]
+},
+"menu/ico_talent.png": {
+"align": [
+3,
+12,
+122,
+103
+],
+"logical": [
+64,
+64
+],
+"nine": null,
+"size": [
+128,
+128
+]
+},
+"menu/info_panel.png": {
+"align": [
+88,
+8,
+1823,
+364
+],
+"logical": [
+1000,
+190
+],
+"nine": {
+"bottom": 146,
+"left": 379,
+"right": 380,
+"top": 146
+},
+"size": [
+2000,
+380
+]
+},
+"menu/info_panel_body.png": {
+"align": [
+88,
+8,
+1823,
+364
+],
+"logical": [
+1000,
+190
+],
+"nine": {
+"bottom": 146,
+"left": 379,
+"right": 380,
+"top": 146
+},
+"size": [
+2000,
+380
+]
+},
+"menu/item_frame_blue.png": {
+"align": [
+62,
+66,
+316,
+308
+],
+"logical": [
+110,
+110
+],
+"nine": null,
+"size": [
+440,
+440
+]
+},
+"menu/item_frame_empty.png": {
+"align": [
+62,
+63,
+316,
+315
+],
+"logical": [
+110,
+110
+],
+"nine": null,
+"size": [
+440,
+440
+]
+},
+"menu/item_frame_green.png": {
+"align": [
+62,
+66,
+316,
+308
+],
+"logical": [
+110,
+110
+],
+"nine": null,
+"size": [
+440,
+440
+]
+},
+"menu/item_frame_orange.png": {
+"align": [
+62,
+66,
+316,
+309
+],
+"logical": [
+110,
+110
+],
+"nine": null,
+"size": [
+440,
+440
+]
+},
+"menu/item_frame_purple.png": {
+"align": [
+62,
+66,
+316,
+309
+],
+"logical": [
+110,
+110
+],
+"nine": null,
+"size": [
+440,
+440
+]
+},
+"menu/item_frame_white.png": {
+"align": [
+61,
+66,
+316,
+309
+],
+"logical": [
+110,
+110
+],
+"nine": null,
+"size": [
+440,
+440
+]
+},
+"menu/lock_overlay.png": {
+"align": [
+21,
+31,
+998,
+577
+],
+"logical": [
+520,
+320
+],
+"nine": null,
+"size": [
+1040,
+640
+]
+},
+"menu/logo_plate.png": {
+"align": [
+39,
+6,
+761,
+288
+],
+"logical": [
+420,
+150
+],
+"nine": null,
+"size": [
+840,
+300
+]
+},
+"menu/map_card_frame.png": {
+"align": [
+291,
+191,
+1499,
+896
+],
+"logical": [
+520,
+320
+],
+"nine": {
+"bottom": 533,
+"left": 620,
+"right": 619,
+"top": 531
+},
+"size": [
+2080,
+1280
+]
+},
+"menu/map_card_frame_selected.png": {
+"align": [
+291,
+191,
+1498,
+897
+],
+"logical": [
+520,
+320
+],
+"nine": {
+"bottom": 529,
+"left": 614,
+"right": 615,
+"top": 530
+},
+"size": [
+2080,
+1280
+]
+},
+"menu/map_title_plate.png": {
+"align": [
+15,
+5,
+690,
+102
+],
+"logical": [
+360,
+56
+],
+"nine": {
+"bottom": 44,
+"left": 97,
+"right": 97,
+"top": 44
+},
+"size": [
+720,
+112
+]
+},
+"menu/menu_btn.png": {
+"align": [
+21,
+4,
+877,
+192
+],
+"logical": [
+460,
+100
+],
+"nine": {
+"bottom": 81,
+"left": 267,
+"right": 136,
+"top": 81
+},
+"size": [
+920,
+200
+]
+},
+"menu/name_plate.png": {
+"align": [
+121,
+3,
+518,
+134
+],
+"logical": [
+380,
+70
+],
+"nine": {
+"bottom": 54,
+"left": 228,
+"right": 228,
+"top": 54
+},
+"size": [
+760,
+140
+]
+},
+"menu/name_plate_body.png": {
+"align": [
+16,
+12,
+728,
+116
+],
+"logical": [
+380,
+70
+],
+"nine": {
+"bottom": 56,
+"left": 109,
+"right": 109,
+"top": 56
+},
+"size": [
+760,
+140
+]
+},
+"menu/ornament_gold_diamond.png": {
+"align": [
+2,
+1,
+20,
+22
+],
+"logical": [
+12,
+12
+],
+"nine": null,
+"size": [
+24,
+24
+]
+},
+"menu/ornament_purple_gem.png": {
+"align": [
+3,
+2,
+90,
+92
+],
+"logical": [
+48,
+48
+],
+"nine": null,
+"size": [
+96,
+96
+]
+},
+"menu/progress_fill_blue.png": {
+"align": [
+20,
+7,
+920,
+66
+],
+"logical": [
+480,
+40
+],
+"nine": {
+"bottom": 32,
+"left": 73,
+"right": 73,
+"top": 32
+},
+"size": [
+960,
+80
+]
+},
+"menu/progress_fill_green.png": {
+"align": [
+43,
+2,
+874,
+75
+],
+"logical": [
+480,
+40
+],
+"nine": {
+"bottom": 32,
+"left": 103,
+"right": 103,
+"top": 30
+},
+"size": [
+960,
+80
+]
+},
+"menu/progress_track.png": {
+"align": [
+20,
+7,
+920,
+66
+],
+"logical": [
+480,
+40
+],
+"nine": {
+"bottom": 32,
+"left": 73,
+"right": 73,
+"top": 32
+},
+"size": [
+960,
+80
+]
+},
+"menu/set_bar.png": {
+"align": [
+304,
+6,
+2513,
+288
+],
+"logical": [
+1560,
+150
+],
+"nine": {
+"bottom": 115,
+"left": 534,
+"right": 533,
+"top": 115
+},
+"size": [
+3120,
+300
+]
+},
+"menu/set_emblem_emberheart.png": {
+"align": [
+23,
+6,
+213,
+248
+],
+"logical": [
+130,
+130
+],
+"nine": null,
+"size": [
+260,
+260
+]
+},
+"menu/set_emblem_frostoath.png": {
+"align": [
+24,
+6,
+212,
+248
+],
+"logical": [
+130,
+130
+],
+"nine": null,
+"size": [
+260,
+260
+]
+},
+"menu/set_emblem_mistwalker.png": {
+"align": [
+23,
+6,
+213,
+248
+],
+"logical": [
+130,
+130
+],
+"nine": null,
+"size": [
+260,
+260
+]
+},
+"menu/slot_label.png": {
+"align": [
+5,
+7,
+230,
+58
+],
+"logical": [
+120,
+36
+],
+"nine": null,
+"size": [
+240,
+72
+]
+},
+"menu/stat_row_highlight.png": {
+"align": [
+14,
+24,
+652,
+63
+],
+"logical": [
+340,
+56
+],
+"nine": {
+"bottom": 49,
+"left": 64,
+"right": 64,
+"top": 48
+},
+"size": [
+680,
+112
+]
+},
+"menu/sub_plate.png": {
+"align": [
+12,
+7,
+576,
+89
+],
+"logical": [
+300,
+52
+],
+"nine": {
+"bottom": 42,
+"left": 83,
+"right": 83,
+"top": 41
+},
+"size": [
+600,
+104
+]
+},
+"menu/tab_btn.png": {
+"align": [
+146,
+65,
+748,
+190
+],
+"logical": [
+260,
+80
+],
+"nine": {
+"bottom": 137,
+"left": 299,
+"right": 299,
+"top": 137
+},
+"size": [
+1040,
+320
+]
+},
+"menu/tab_btn_selected.png": {
+"align": [
+146,
+68,
+749,
+183
+],
+"logical": [
+260,
+80
+],
+"nine": {
+"bottom": 137,
+"left": 298,
+"right": 297,
+"top": 135
+},
+"size": [
+1040,
+320
+]
+},
+"menu/talent_label.png": {
+"align": [
+8,
+10,
+384,
+84
+],
+"logical": [
+200,
+52
+],
+"nine": {
+"bottom": 42,
+"left": 75,
+"right": 75,
+"top": 42
+},
+"size": [
+400,
+104
+]
+},
+"menu/talent_link.png": {
+"align": [
+8,
+4,
+8,
+172
+],
+"logical": [
+12,
+90
+],
+"nine": {
+"bottom": 25,
+"left": 11,
+"right": 11,
+"top": 25
+},
+"size": [
+24,
+180
+]
+},
+"menu/talent_node.png": {
+"align": [
+55,
+56,
+275,
+272
+],
+"logical": [
+96,
+96
+],
+"nine": null,
+"size": [
+384,
+384
+]
+},
+"menu/talent_node_active.png": {
+"align": [
+54,
+56,
+276,
+273
+],
+"logical": [
+96,
+96
+],
+"nine": null,
+"size": [
+384,
+384
+]
+},
+"menu/talent_node_locked.png": {
+"align": [
+54,
+54,
+275,
+277
+],
+"logical": [
+96,
+96
+],
+"nine": null,
+"size": [
+384,
+384
+]
+},
+"menu/tooltip_panel.png": {
+"align": [
+33,
+28,
+694,
+1344
+],
+"logical": [
+380,
+700
+],
+"nine": {
+"bottom": 230,
+"left": 158,
+"right": 158,
+"top": 230
+},
+"size": [
+760,
+1400
+]
+},
+"menu/tooltip_panel_body.png": {
+"align": [
+17,
+124,
+727,
+1151
+],
+"logical": [
+380,
+700
+],
+"nine": {
+"bottom": 298,
+"left": 148,
+"right": 147,
+"top": 297
+},
+"size": [
+760,
+1400
+]
+},
+"menu/tree_column_arcane.png": {
+"align": [
+14,
+72,
+652,
+1375
+],
+"logical": [
+340,
+760
+],
+"nine": {
+"bottom": 238,
+"left": 131,
+"right": 131,
+"top": 210
+},
+"size": [
+680,
+1520
+]
+},
+"menu/tree_column_fire.png": {
+"align": [
+23,
+31,
+635,
+1458
+],
+"logical": [
+340,
+760
+],
+"nine": {
+"bottom": 206,
+"left": 137,
+"right": 136,
+"top": 177
+},
+"size": [
+680,
+1520
+]
+},
+"menu/tree_column_frost.png": {
+"align": [
+14,
+31,
+652,
+1457
+],
+"logical": [
+340,
+760
+],
+"nine": {
+"bottom": 207,
+"left": 131,
+"right": 131,
+"top": 177
+},
+"size": [
+680,
+1520
+]
+},
+"menu/tree_header_arcane.png": {
+"align": [
+34,
+4,
+611,
+192
+],
+"logical": [
+340,
+100
+],
+"nine": null,
+"size": [
+680,
+200
+]
+},
+"menu/tree_header_fire.png": {
+"align": [
+38,
+4,
+604,
+192
+],
+"logical": [
+340,
+100
+],
+"nine": null,
+"size": [
+680,
+200
+]
+},
+"menu/tree_header_frost.png": {
+"align": [
+46,
+5,
+588,
+191
+],
+"logical": [
+340,
+100
+],
+"nine": null,
+"size": [
+680,
+200
+]
+}
+}
