@@ -35,7 +35,9 @@ static func art(parent: Control, path: String, r: Rect2, stretch := false) -> Co
 	if m.has("align"):
 		al = Rect2(m.align[0], m.align[1], m.align[2], m.align[3])
 	var c: Control
-	if m.get("nine") != null:
+	if m.has("cells"):
+		c = _cells(t, m, al, r)
+	elif m.get("nine") != null:
 		# 九宫格:整块放大 f 倍画再缩回。f 取两个方向里更紧的那个,
 		# 这样一边正好是原图比例、另一边只拉中段,角上的装饰(箭头、图标位)不变形
 		var f: float = maxf(al.size.x / r.size.x, al.size.y / r.size.y)
@@ -71,34 +73,81 @@ static func art(parent: Control, path: String, r: Rect2, stretch := false) -> Co
 	parent.add_child(c)
 	return c
 
+## 三段九宫格(大面板、统计条):中段 fixed 时宽度不变(保住中央宝石),两侧按原宽比例分剩下的宽度。
+static func _cells(t: Texture2D, m: Dictionary, al: Rect2, r: Rect2) -> Control:
+	var sz := Vector2(t.get_width(), t.get_height())
+	var f: float = maxf(al.size.x / r.size.x, al.size.y / r.size.y)
+	var pad_l := al.position.x
+	var pad_t := al.position.y
+	var w_px := r.size.x * f + pad_l + (sz.x - al.end.x)
+	var h_px := r.size.y * f + pad_t + (sz.y - al.end.y)
+	var fixed := 0.0
+	var flex := 0.0
+	for cell in m.cells:
+		if cell.fixed:
+			fixed += float(cell.src[2])
+		else:
+			flex += float(cell.src[2])
+	var holder := Control.new()
+	holder.position = r.position - Vector2(pad_l, pad_t) / f
+	holder.scale = Vector2.ONE / f
+	var x := 0.0
+	for cell in m.cells:
+		var src := Rect2(cell.src[0], cell.src[1], cell.src[2], cell.src[3])
+		var w: float = src.size.x if cell.fixed else (w_px - fixed) * src.size.x / flex
+		var n := NinePatchRect.new()
+		n.texture = t
+		n.region_rect = src
+		n.patch_margin_left = int(cell.nine.left)
+		n.patch_margin_top = int(cell.nine.top)
+		n.patch_margin_right = int(cell.nine.right)
+		n.patch_margin_bottom = int(cell.nine.bottom)
+		n.position = Vector2(x, 0)
+		n.size = Vector2(w, h_px)
+		n.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		holder.add_child(n)
+		x += w
+	return holder
+
 ## 文字放进矩形 r:字号从 size 起往下缩到放得下(最小 min_size),带深色描边与阴影,与框体融为一体。
-static func text(parent: Control, s: String, r: Rect2, size := 40, col := TEXT, align := HORIZONTAL_ALIGNMENT_CENTER, wrap := false, min_size := 18) -> Label:
+static func text(parent: Control, s: String, r: Rect2, size := 40, col := TEXT, align := HORIZONTAL_ALIGNMENT_CENTER, wrap := false, min_size := 18, outline := true) -> Label:
 	var l := Label.new()
-	l.text = Lang.check(s)
-	l.position = r.position
-	l.size = r.size
+	# 先定换行/裁切再放字:否则 Label 会先按整行字宽把自己撑大
+	if wrap:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	else:
+		l.clip_text = true
 	l.horizontal_alignment = align
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.text = Lang.check(s)
 	l.add_theme_color_override("font_color", col)
-	l.add_theme_color_override("font_outline_color", OUTLINE)
-	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.55))
+	l.add_theme_color_override("font_outline_color", OUTLINE if outline else Color(0, 0, 0, 0))
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.55 if outline else 0.0))
 	l.add_theme_constant_override("shadow_offset_x", 0)
 	l.add_theme_constant_override("shadow_offset_y", 3)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var font: Font = l.get_theme_font("font")
-	var fs := size
-	if wrap:
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		while fs > min_size and font.get_multiline_string_size(l.text, align, r.size.x, fs).y > r.size.y:
-			fs -= 2
-	else:
-		l.clip_text = true
-		while fs > min_size and font.get_string_size(l.text, align, -1, fs).x > r.size.x:
-			fs -= 2
+	var fs := fit_size(l.text, r.size, size, min_size, wrap)
 	l.add_theme_font_size_override("font_size", fs)
-	l.add_theme_constant_override("outline_size", maxi(4, fs / 6))
+	l.add_theme_constant_override("outline_size", maxi(4, fs / 6) if outline else 0)
+	l.position = r.position
+	l.size = r.size
 	parent.add_child(l)
 	return l
+
+static var _font: Font
+
+## 项目字体下,从 size 起往下缩到放得进 box 的字号。
+static func fit_size(s: String, box: Vector2, size: int, min_size: int, wrap: bool) -> int:
+	if _font == null:
+		_font = load(ProjectSettings.get_setting("gui/theme/custom_font"))
+	var fs := size
+	if wrap:
+		while fs > min_size and _font.get_multiline_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, box.x, fs).y > box.y:
+			fs -= 2
+	else:
+		while fs > min_size and _font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > box.x:
+			fs -= 2
+	return fs
 
 ## 透明点击区:按下时整组素材压暗一点,松开触发 cb。
 static func hit(parent: Control, r: Rect2, cb: Callable, dim: Array = []) -> Button:
@@ -142,3 +191,49 @@ static func keep_icon(it: Dictionary) -> String:
 ## 品质 0..4 → 框颜色后缀
 static func q_suffix(q: int) -> String:
 	return ["white", "green", "blue", "purple", "orange"][clampi(q, 0, 4)]
+
+# ------------------------------------------------------------------ 每帧画的(战斗界面的条、图标)
+static var _sb := {}
+
+## 非九宫格素材:主体等比放进 r 居中,返回整张图应画的矩形。
+static func fit_rect(path: String, r: Rect2) -> Rect2:
+	var t := tex(path)
+	var m := meta(path)
+	var sz := Vector2(t.get_width(), t.get_height())
+	var al := Rect2(0, 0, sz.x, sz.y)
+	if m.has("align"):
+		al = Rect2(m.align[0], m.align[1], m.align[2], m.align[3])
+	var k := minf(r.size.x / al.size.x, r.size.y / al.size.y)
+	var origin := r.position + (r.size - al.size * k) / 2.0
+	return Rect2(origin - al.position * k, sz * k)
+
+static func draw(ci: CanvasItem, path: String, r: Rect2, mod := Color.WHITE) -> void:
+	ci.draw_texture_rect(tex(path), fit_rect(path, r), false, mod)
+
+## 九宫格素材每帧画进 r(条的填充等):与 art() 同样的取比例办法。
+static func draw_nine(ci: CanvasItem, path: String, r: Rect2, mod := Color.WHITE) -> void:
+	if r.size.x <= 0.5 or r.size.y <= 0.5:
+		return
+	var t := tex(path)
+	var m := meta(path)
+	if not _sb.has(path):
+		var sb := StyleBoxTexture.new()
+		sb.texture = t
+		sb.texture_margin_left = m.nine.left
+		sb.texture_margin_top = m.nine.top
+		sb.texture_margin_right = m.nine.right
+		sb.texture_margin_bottom = m.nine.bottom
+		_sb[path] = sb
+	var sz := Vector2(t.get_width(), t.get_height())
+	var al := Rect2(m.align[0], m.align[1], m.align[2], m.align[3])
+	var f: float = maxf(al.size.x / r.size.x, al.size.y / r.size.y)
+	# 太短时九宫格两端会重叠:按两端边距的最小宽度截住
+	var min_w: float = float(m.nine.left + m.nine.right) / f - (al.position.x + sz.x - al.end.x) / f
+	if r.size.x < min_w:
+		r.size.x = min_w
+	var pad := al.position
+	var full := r.size * f + Vector2(pad.x + sz.x - al.end.x, pad.y + sz.y - al.end.y)
+	ci.draw_set_transform(r.position - pad / f, 0.0, Vector2.ONE / f)
+	_sb[path].modulate_color = mod
+	ci.draw_style_box(_sb[path], Rect2(Vector2.ZERO, full))
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

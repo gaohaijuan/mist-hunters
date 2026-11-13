@@ -161,22 +161,25 @@ func _unhandled_input(ev: InputEvent) -> void:
 	elif ev is InputEventScreenTouch:
 		var p := hud.to_ui(ev.position)
 		if ev.pressed:
-			if p.distance_to(hud.dash_center()) < 60.0:
+			if p.distance_to(hud.dash_center()) < hud.dash_radius():
 				sim.want_dash = true
+			elif hud.tap_stats(p):
+				pass
 			elif hud.pause_rect().has_point(p) and sim.state == "play":
 				hud.show_pause()
 			elif p.x < hud.size.x * 0.6 and hud.joy_id < 0 and sim.state == "play" and not hud.paused:
 				hud.joy_id = ev.index
 				hud.joy_on = true
 				# 摇杆圈不压技能栏/装备栏:贴底按下时圆心抬到栏上方
-				hud.joy_origin = Vector2(maxf(p.x, 80.0), minf(p.y, hud.bars_top() - 76.0))
+				var jr := hud.joy_radius()
+				hud.joy_origin = Vector2(maxf(p.x, jr + 10.0), minf(p.y, hud.bars_top() - jr - 6.0))
 				hud.joy_vec = Vector2.ZERO
 		elif ev.index == hud.joy_id:
 			hud.joy_id = -1
 			hud.joy_on = false
 			hud.joy_vec = Vector2.ZERO
 	elif ev is InputEventScreenDrag and ev.index == hud.joy_id:
-		hud.joy_vec = ((hud.to_ui(ev.position) - hud.joy_origin) / 70.0).limit_length(1.0)
+		hud.joy_vec = ((hud.to_ui(ev.position) - hud.joy_origin) / hud.joy_radius()).limit_length(1.0)
 
 # ------------------------------------------------------------------ 调试截图
 func _debug_shots() -> void:

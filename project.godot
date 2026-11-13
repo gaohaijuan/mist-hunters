@@ -4,6 +4,7 @@ config_version=5
 [application]
 
 config/name="HordeBurst"
+config/icon="res://assets/logo/app_icon.png"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="HordeBurst"
 run/main_scene="res://scenes/main.tscn"
