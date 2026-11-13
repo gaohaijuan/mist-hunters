@@ -558,8 +558,8 @@ func _armory() -> float:
 	var rows := maxi(2, int(ceil(keep.size() / 7.0)))
 	var bh := 140.0 + rows * 138.0
 	_bag(R(20, 1570, 1040, bh), 7, false)
-	_set_bar(R(20, 1590 + bh, 1040, 300))
-	return 1590.0 + bh + 330.0
+	_set_bar(R(20, 1590 + bh, 1040, 390))
+	return 1590.0 + bh + 420.0
 
 func _item_name(it: Dictionary) -> String:
 	return "%s %s" % [MetaData.SETS[it.set].name, MetaData.KEEP_SLOT_NAMES[it.slot]]
@@ -707,10 +707,10 @@ func _set_bar(r: Rect2) -> void:
 	var on0 := int(stt[0]) >= 3 and minstar >= 1
 	var on1 := int(stt[0]) >= 6 and minstar >= 3
 	var bx := o.x + 944 if not port else o.x + 40
-	var by := o.y + 46 if not port else o.y + 190
+	var by := o.y + 46 if not port else o.y + 196
 	var bw := r.size.x - 970 if not port else r.size.x - 80
 	UIArt.text(stage, "◆ " + b0, R(bx, by, bw, 57), 34, UIArt.GOLD if on0 else UIArt.DIM, HORIZONTAL_ALIGNMENT_LEFT)
-	UIArt.text(stage, "◆ " + b1, R(bx, by + 60, bw, 57), 34, UIArt.GOLD if on1 else UIArt.DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	UIArt.text(stage, "◆ " + b1, R(bx, by + 64, bw, 57), 34, UIArt.GOLD if on1 else UIArt.DIM, HORIZONTAL_ALIGNMENT_LEFT)
 
 # ------------------------------------------------------------------ 成就(U10)
 func _ach() -> float:
@@ -769,8 +769,8 @@ func _ach_row(parent: Control, a: Dictionary, r: Rect2, tall: bool) -> void:
 		UIArt.text(parent, a.name, R(o.x + 165, o.y + 32, 240, 53), 36, UIArt.GOLD if done else UIArt.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
 		UIArt.text(parent, a.desc, R(o.x + 410, o.y + 14, 380, 90), 28, ok_col, HORIZONTAL_ALIGNMENT_LEFT, true, 16)
 		UIArt.art(parent, "icons/common/star.png", R(o.x + 800, o.y + 30, 56, 56))
-		UIArt.text(parent, a.reward, R(o.x + 866, o.y + 14, 300, 90), 28, ok_col, HORIZONTAL_ALIGNMENT_LEFT, true, 16)
-		_ach_status(parent, a, done, st, R(o.x + 1160, o.y + 22, 220, 74))
+		UIArt.text(parent, a.reward, R(o.x + 866, o.y + 14, 270, 90), 28, ok_col, HORIZONTAL_ALIGNMENT_LEFT, true, 16)
+		_ach_status(parent, a, done, st, R(o.x + 1170, o.y + 22, 210, 74))
 		return
 	UIArt.art(parent, badge, R(o.x + 24, o.y + 30, 140, 128))
 	UIArt.text(parent, a.name, R(o.x + 185, o.y + 18, 560, 56), 38, UIArt.GOLD if done else UIArt.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
