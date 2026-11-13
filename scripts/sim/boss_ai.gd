@@ -51,7 +51,7 @@ static func spawn_timed(sim: Sim, i: int) -> void:
 	if sim.diff >= 2:
 		e.boss.enraged = true
 	sim.bosses_alive.append(e)
-	sim.announce.append("首领降临:%s" % e.name)
+	sim.announce.append(Lang.t("首领降临:%s") % e.name)
 	if k == 3 and sim.diff >= 5 and i == 3:
 		var c := _make(sim, "knight", m.timed[1], sim._ring_pos(), WorldData.TIMED_HP[1] * m.scale * d.hp, WorldData.TIMED_DMG[1] * m.scale * d.dmg)
 		c.boss["kind"] = "timed"
@@ -87,7 +87,7 @@ static func tick(sim: Sim, e: Sim.Enemy, dt: float) -> void:
 		return
 	if not b.enraged and e.hp < e.maxhp * 0.3:
 		b.enraged = true
-		sim.announce.append("%s 狂暴了!" % e.name)
+		sim.announce.append(Lang.t("%s 狂暴了!") % e.name)
 	var cdk := 0.67 if b.enraged else 1.0
 	var spd := e.speed * (1.2 if b.enraged else 1.0) * (1.0 - e.slow * 0.5)
 	if e.freeze_t > 0.0 or e.stun_t > 0.0:
@@ -160,18 +160,18 @@ static func _phases(sim: Sim, e: Sim.Enemy) -> void:
 			if f < 0.5 and not b.done.has("split"):
 				b.done["split"] = true
 				for s in [-1.0, 1.0]:
-					var m := _make(sim, "minieye", "小魔眼", e.pos + Vector2(s * 80.0, 0), e.maxhp * 0.15, e.dmg * 0.6)
+					var m := _make(sim, "minieye", Lang.t("小魔眼"), e.pos + Vector2(s * 80.0, 0), e.maxhp * 0.15, e.dmg * 0.6)
 					m.boss["kind"] = "minion"
 		"final":
 			if f < 0.66 and not b.done.has("p2"):
 				b.done["p2"] = true
 				b.acts["rings"] = 2.0
-				sim.announce.append("%s 进入第二阶段" % e.name)
+				sim.announce.append(Lang.t("%s 进入第二阶段") % e.name)
 			if f < 0.33 and not b.done.has("p3"):
 				b.done["p3"] = true
 				b.acts["summon12"] = 1.0
 				b.acts["traps"] = 3.0
-				sim.announce.append("%s 进入最终阶段" % e.name)
+				sim.announce.append(Lang.t("%s 进入最终阶段") % e.name)
 
 static func _act_cd(tpl: String, a: String, b: Dictionary) -> float:
 	if TEMPLATES[tpl].acts.has(a):

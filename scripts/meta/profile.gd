@@ -14,7 +14,7 @@ func _init(p := "") -> void:
 static func _fresh() -> Dictionary:
 	return {"version": 1, "talent_xp": 0, "talent_points": 0, "talents": {}, "crystals": 0,
 		"keep": [], "equipped": {}, "achievements": {}, "stats": {"kills": 0, "chests": 0, "levels": 0, "lairs": 0, "runs": 0},
-		"maps": {}, "pity": {}, "final_done": {}, "best_endless": 0.0}
+		"maps": {}, "pity": {}, "final_done": {}, "best_endless": 0.0, "lang": ""}
 
 ## 改名前(雾境猎团 · Mistbound)的存档在引擎默认的 app_userdata 目录里,第一次启动时搬过来。
 ## Windows/macOS 是 Godot/,Linux 是 godot/。

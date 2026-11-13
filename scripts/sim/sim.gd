@@ -533,7 +533,7 @@ func hurt(amount: float, src: Enemy = null, mech := false) -> void:
 	if pinv > 0.0 or phoenix_t > 0.0 or state != "play":
 		return
 	if rng.randf() < stat("dodge"):
-		_text(ppos + Vector2(0, -30), "闪避", Color("cfe8ff"))
+		_text(ppos + Vector2(0, -30), Lang.t("闪避"), Color("cfe8ff"))
 		return
 	var d := amount * (1.0 - minf(0.6, stat("armor")))
 	if mech and diff >= 4:
@@ -558,7 +558,7 @@ func hurt(amount: float, src: Enemy = null, mech := false) -> void:
 		return
 	php -= d
 	dmg_taken += d
-	var why := "首领技能" if mech else (src.beh if src != null else "子弹")
+	var why := Lang.t("首领技能") if mech else (src.beh if src != null else Lang.t("子弹"))
 	taken_by[why] = taken_by.get(why, 0.0) + d
 	hurt_cd = 0.3 if src != null else hurt_cd   # 接触伤害之间 0.3 秒间隔
 	if php <= 0.0:
@@ -571,13 +571,13 @@ func _die() -> void:
 		php = pmax * 0.5
 		pinv = 2.0
 		_area(ppos, 400.0, 0.0, "", "", {"knock": 400.0})
-		announce.append("复活十字:复活!")
+		announce.append(Lang.t("复活十字:复活!"))
 		return
 	if necklace_is("lg_phoenix") and not phoenix_used:
 		phoenix_used = true
 		php = pmax * 0.5
 		phoenix_t = 3.0
-		announce.append("不死鸟:浴火重生!")
+		announce.append(Lang.t("不死鸟:浴火重生!"))
 		return
 	php = 0.0
 	state = "lost"
@@ -1076,7 +1076,7 @@ func _kill(e: Enemy, school: String, src: String) -> void:
 		_drop("gold", e.pos, rng.randi_range(15, 30))
 		_drop("magnet", e.pos + Vector2(20, 0), 1)
 		offer_queue.append(1)
-		announce.append("精英倒下:免费宝箱!")
+		announce.append(Lang.t("精英倒下:免费宝箱!"))
 		if "sanguine" in affixes:
 			var z := _zone("blood", e.pos, 120.0, 6.0, 0.0, 0.5)
 			z.data["enemy_heal"] = 0.05
@@ -1166,7 +1166,7 @@ func spawn_enemy(beh: String, p: Vector2, elite := false) -> Enemy:
 	e.elite = elite
 	e.atk = rng.randf_range(1.0, 3.0)
 	if elite:
-		e.name = "精英 · " + e.name
+		e.name = Lang.t("精英 · ") + e.name
 	enemies.append(e)
 	return e
 
@@ -1196,7 +1196,7 @@ func _spawning(dt: float) -> void:
 		for i in mini(n, cap - normal):
 			var p := _clamp_map(ppos + Vector2.RIGHT.rotated(TAU * i / n) * rr)
 			spawn_enemy("bat" if time >= 30.0 else "swarm", p)
-		announce.append("雾潮合围!")
+		announce.append(Lang.t("雾潮合围!"))
 	if time >= next_elite:
 		next_elite += 40.0
 		for i in (2 if diff >= 1 else 1):
@@ -1210,7 +1210,7 @@ func _spawning(dt: float) -> void:
 		for i in 3:
 			var o := spawn_enemy("swarm", _clamp_map(ppos + Vector2.RIGHT.rotated(rng.randf() * TAU) * rng.randf_range(150, 300)))
 			o.orb = true
-			o.name = "爆裂球"
+			o.name = Lang.t("爆裂球")
 			o.maxhp = 12.0 * WorldData.hp_scale(time) * 0.3
 			o.hp = o.maxhp
 			o.speed = 0.0
@@ -1222,7 +1222,7 @@ func _spawning(dt: float) -> void:
 	if timed_open and time >= next_timed - 10.0 and warned_timed != timed_i:
 		warned_timed = timed_i
 		var nm: String = WorldData.MAPS[map_i].timed[timed_i % 4]
-		announce.append("10 秒后降临:%s" % nm)
+		announce.append(Lang.t("10 秒后降临:%s") % nm)
 	if timed_open and time >= next_timed:
 		BossAI.spawn_timed(self, timed_i)
 		timed_i += 1
@@ -1251,7 +1251,7 @@ func _spawn_chest() -> void:
 		if diff >= 3:
 			c.price = int(c.price * 1.25)
 		chests.append(c)
-		announce.append("宝箱出现了")
+		announce.append(Lang.t("宝箱出现了"))
 		return
 
 # ------------------------------------------------------------------ 敌人
@@ -1602,7 +1602,7 @@ func _collect(g: Pickup) -> void:
 			for o in pickups:
 				if o.kind == "xp":
 					o.flying = true
-			announce.append("磁铁:经验全部吸过来!")
+			announce.append(Lang.t("磁铁:经验全部吸过来!"))
 		"fruit":
 			heal(pmax * 0.15)
 
@@ -1672,14 +1672,14 @@ func _lairs(dt: float) -> void:
 			for b in l.boss:
 				b.boss.asleep = false
 			any_awake = true
-			announce.append("%s 苏醒了!" % l.boss[0].name)
+			announce.append(Lang.t("%s 苏醒了!") % l.boss[0].name)
 		if any_awake and d > 900.0:
 			for b in l.boss:
 				if b.alive:
 					b.boss.asleep = true
 					b.hp = b.maxhp
 					b.pos = l.pos + Vector2(b.boss.get("side", 0.0) * 70.0, 0)
-			announce.append("首领回巢,生命回满")
+			announce.append(Lang.t("首领回巢,生命回满"))
 
 func lair_rec_level(l: Lair) -> int:
 	return WorldData.LAIR_LEVEL[l.idx] + 12 * (l.level - 1)
@@ -1973,8 +1973,8 @@ func card_text(c: Dictionary) -> Dictionary:
 		"new":
 			var s: Dictionary = sk(c.skill)
 			var bonus: float = SkillData.NEW_SKILL_BONUS[q]
-			return {"title": s.name, "sub": "新技能 · %s · 占用技能栏 %d/6" % [SkillData.SCHOOLS[s.school].name, slots.size() + 1],
-				"lines": [s.desc] + (["初始伤害 +%d%%" % int(bonus * 100.0)] if bonus > 0.0 else [])}
+			return {"title": s.name, "sub": Lang.t("新技能 · %s · 占用技能栏 %d/6") % [SkillData.SCHOOLS[s.school].name, slots.size() + 1],
+				"lines": [s.desc] + ([Lang.t("初始伤害 +%d%%") % int(bonus * 100.0)] if bonus > 0.0 else [])}
 		"branch":
 			var b := SkillData.branch(c.skill, c.branch)
 			var t := int(skills[c.skill].tiers.get(c.branch, 0))
@@ -1982,13 +1982,13 @@ func card_text(c: Dictionary) -> Dictionary:
 			var lines: Array = [SkillData.branch_text(b, v)]
 			if c.branch == "haste":
 				var now := sk_cd(c.skill)
-				lines.append("冷却 %.1f → %.1f 秒" % [now, now * (1.0 - v)])
+				lines.append(Lang.t("冷却 %.1f → %.1f 秒") % [now, now * (1.0 - v)])
 			if b.kind == "int" and q >= 2:
-				lines.append("附带 伤害 +%d%%" % int(round(0.05 * SkillData.QUALITY_MULT[q] * 100.0)))
-			return {"title": sk(c.skill).name, "sub": "%s · 第 %d 阶" % [b.name, t + 1], "lines": lines}
+				lines.append(Lang.t("附带 伤害 +%d%%") % int(round(0.05 * SkillData.QUALITY_MULT[q] * 100.0)))
+			return {"title": sk(c.skill).name, "sub": Lang.t("%s · 第 %d 阶") % [b.name, t + 1], "lines": lines}
 		"legend":
 			var lg: Dictionary = sk(c.skill).legend
-			return {"title": sk(c.skill).name, "sub": "传说质变 · " + lg.name, "lines": [lg.desc]}
+			return {"title": sk(c.skill).name, "sub": Lang.t("传说质变 · ") + lg.name, "lines": [lg.desc]}
 		"gear":
 			var name := GearData.name_of(c.type)
 			var lines: Array = []
@@ -2000,16 +2000,16 @@ func card_text(c: Dictionary) -> Dictionary:
 					lines.append(GearData.stat_text(k, gs[k]))
 			var sub: String = GearData.SLOT_NAMES[c.slot]
 			if int(c.rank) > 1:
-				sub += " · 升到 %d 阶" % int(c.rank)
+				sub += Lang.t(" · 升到 %d 阶") % int(c.rank)
 			elif c.get("replace", "") != "":
-				sub += " · 替换:" + GearData.name_of(c.replace)
+				sub += Lang.t(" · 替换:") + GearData.name_of(c.replace)
 			else:
-				sub += " · 新装备"
+				sub += Lang.t(" · 新装备")
 			return {"title": name, "sub": sub, "lines": lines}
 		"heal":
-			return {"title": "急救", "sub": "回复", "lines": ["回复 %d%% 生命" % int(float(c.get("amount", 0.3)) * 100.0)]}
+			return {"title": Lang.t("急救"), "sub": Lang.t("回复"), "lines": [Lang.t("回复 %d%% 生命") % int(float(c.get("amount", 0.3)) * 100.0)]}
 		_:
-			return {"title": "金币", "sub": "补给", "lines": ["金币 +%d" % int(c.get("amount", 50))]}
+			return {"title": Lang.t("金币"), "sub": Lang.t("补给"), "lines": [Lang.t("金币 +%d") % int(c.get("amount", 50))]}
 
 # ------------------------------------------------------------------ 结束
 ## 一局结束后断开内部互相引用(计时器里的 Callable 持有自己、首领字典互指),否则对象泄漏。
@@ -2039,7 +2039,7 @@ func finish() -> void:
 func results() -> Dictionary:
 	var won := final_dead
 	var mult: float = WorldData.DIFFICULTY[diff].reward * (1.0 + stat("talent_xp"))
-	var parts := {"存活": time * 0.4, "击杀": kills * 0.1, "定时首领": timed_kills * 30.0, "巢穴首领": lair_kills * 15.0, "胜利": 60.0 if won else 0.0}
+	var parts := {Lang.t("存活"): time * 0.4, Lang.t("击杀"): kills * 0.1, Lang.t("定时首领"): timed_kills * 30.0, Lang.t("巢穴首领"): lair_kills * 15.0, Lang.t("胜利"): 60.0 if won else 0.0}
 	var txp := 0.0
 	for k in parts:
 		parts[k] = int(round(parts[k] * mult))
@@ -2063,7 +2063,7 @@ func _boss_dead(e: Enemy) -> void:
 				if o.alive:
 					o.boss.enraged = true
 					o.speed *= 1.5
-					announce.append("%s 失去了同伴,狂暴了!" % o.name)
+					announce.append(Lang.t("%s 失去了同伴,狂暴了!") % o.name)
 					return
 			l.boss = []
 			l.respawn_t = 50.0 if diff >= 2 else WorldData.LAIR_RESPAWN
@@ -2071,7 +2071,7 @@ func _boss_dead(e: Enemy) -> void:
 			_drop("xp", e.pos, xp_need * 3)
 			_drop("gold", e.pos + Vector2(30, 0), WorldData.LAIR_GOLD[l.idx] + 40 * (l.level - 1))
 			offer_queue.append(WorldData.LAIR_FLOOR_Q[l.idx] if l.level == 1 else mini(4, WorldData.LAIR_FLOOR_Q[l.idx] + 1))
-			announce.append("击败巢穴首领!%d 秒后更强的首领归来" % int(l.respawn_t))
+			announce.append(Lang.t("击败巢穴首领!%d 秒后更强的首领归来") % int(l.respawn_t))
 		"timed":
 			bosses_alive.erase(e)
 			if b.get("escort", false):
@@ -2087,7 +2087,7 @@ func _boss_dead(e: Enemy) -> void:
 			if i == 3 and not endless:
 				final_dead = true
 				state = "won"
-				announce.append("胜利!")
+				announce.append(Lang.t("胜利!"))
 
 ## 存档装备掉落:几率 × 难度倍率;收集保护优先未收集部位;连续 4 只没掉,第 5 只必掉。
 func _keep_roll(i: int) -> void:
@@ -2113,6 +2113,6 @@ func _keep_roll(i: int) -> void:
 			var sp: Array = MetaData.KEEP_SPECIALS.keys()
 			item["special"] = sp[rng.randi() % sp.size()]
 		keep_drops.append(item)
-		announce.append("获得存档装备:%s %s" % [SkillData.QUALITY_NAMES[q], MetaData.KEEP_SLOT_NAMES[slot]])
+		announce.append(Lang.t("获得存档装备:%s %s") % [SkillData.QUALITY_NAMES[q], MetaData.KEEP_SLOT_NAMES[slot]])
 	else:
 		keep_pity += 1

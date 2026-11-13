@@ -28,6 +28,8 @@ func _ready() -> void:
 	profile = Profile.new(args.get("profile", ""))
 	if not args.has("fresh"):
 		profile.load_file()
+	Lang.scan = args.has("i18n-scan")
+	Lang.use(args.get("lang", String(profile.data.lang)))
 	speed = maxi(1, int(args.get("speed", "1")))
 	if args.has("shots"):
 		DirAccess.make_dir_recursive_absolute(args.shots)

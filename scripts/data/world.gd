@@ -33,7 +33,7 @@ const LAIR_GOLD := [40, 70, 100, 140]
 const LAIR_FLOOR_Q := [1, 2, 2, 3]
 const LAIR_RESPAWN := 75.0
 
-const MAPS := [
+static var MAPS := [
 	{"id": "mist", "name": "雾林废墟", "scale": 1.0, "ground": Color("4b5d4f"), "ground2": Color("506454"),
 		"enemies": {"swarm": "雾灵", "bat": "雾蝠", "golem": "石躯傀儡", "shroom": "孢雾菇", "charger": "冲角兽", "assassin": "雾影刺客"},
 		"timed": ["腐沼巨像", "寒骨骑士", "雾裂魔眼", "雾潮之主"],
@@ -52,7 +52,7 @@ const MAPS := [
 ]
 
 ## 难度 0 = 普通,1..5 = 英雄 I..V(§13.3)。
-const DIFFICULTY := [
+static var DIFFICULTY := [
 	{"name": "普通", "hp": 1.0, "dmg": 1.0, "reward": 1.0},
 	{"name": "英雄 I", "hp": 1.79, "dmg": 1.65, "reward": 1.3},
 	{"name": "英雄 II", "hp": 1.97, "dmg": 1.77, "reward": 1.4},
@@ -61,7 +61,7 @@ const DIFFICULTY := [
 	{"name": "英雄 V", "hp": 2.72, "dmg": 2.16, "reward": 1.7},
 ]
 
-const AFFIXES := {
+static var AFFIXES := {
 	"bolster": {"name": "激励", "desc": "普通怪死亡时,附近的怪生命与伤害 +8%(最多 5 层)"},
 	"sanguine": {"name": "血池", "desc": "精英死亡留下血池,站在里面的怪每秒回复 5% 生命"},
 	"explosive": {"name": "爆裂", "desc": "每 20 秒出现 3 颗爆裂球,4 秒后爆炸,只能被直接命中打掉"},

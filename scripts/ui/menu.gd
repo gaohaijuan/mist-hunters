@@ -51,7 +51,7 @@ func _header(title: String) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	body.add_child(row)
-	var back := UIKit.button("← 返回", 20, UIKit.EDGE, Vector2(120, 48))
+	var back := UIKit.button(Lang.t("← 返回"), 20, UIKit.EDGE, Vector2(120, 48))
 	back.pressed.connect(func(): show_page("home"))
 	back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(back)
@@ -60,27 +60,35 @@ func _header(title: String) -> void:
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(t)
-	var c := UIKit.label("雾晶 %d" % int(profile.data.crystals), 20, Color("c9a2ff"), false)
+	var c := UIKit.label(Lang.t("雾晶 %d") % int(profile.data.crystals), 20, Color("c9a2ff"), false)
 	c.autowrap_mode = TextServer.AUTOWRAP_OFF
 	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(c)
 
 func _home() -> void:
 	body.add_child(Control.new())
-	body.add_child(UIKit.label("兽潮爆发", 56, UIKit.GOLD))
-	body.add_child(UIKit.label("HordeBurst · 烬语法师", 22, UIKit.DIM))
+	body.add_child(UIKit.label(Lang.t("兽潮爆发"), 56, UIKit.GOLD))
+	body.add_child(UIKit.label(Lang.t("HordeBurst · 烬语法师"), 22, UIKit.DIM))
 	var p := profile.talent_progress()
-	body.add_child(UIKit.label("天赋点 %d(未用 %d)  下一点 %d/%d    雾晶 %d" % [int(profile.data.talent_points), profile.points_free(), p.x, p.y, int(profile.data.crystals)], 18, UIKit.TEXT))
-	for item in [["开始战斗", "maps"], ["天赋", "talents"], ["装备", "armory"], ["成就", "ach"]]:
+	body.add_child(UIKit.label(Lang.t("天赋点 %d(未用 %d)  下一点 %d/%d    雾晶 %d") % [int(profile.data.talent_points), profile.points_free(), p.x, p.y, int(profile.data.crystals)], 18, UIKit.TEXT))
+	for item in [[Lang.t("开始战斗"), "maps"], [Lang.t("天赋"), "talents"], [Lang.t("装备"), "armory"], [Lang.t("成就"), "ach"]]:
 		var b := UIKit.button(item[0], 26, UIKit.GOLD if item[1] == "maps" else UIKit.EDGE, Vector2(320, 64))
 		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		var to: String = item[1]
 		b.pressed.connect(func(): show_page(to))
 		body.add_child(b)
-	body.add_child(UIKit.label("电脑:WASD 移动 · 空格闪现 · 1~5 选卡 · R 重掷 · X 放逐 · Esc 暂停\n手机:左半屏拖动摇杆 · 右下闪现", 16, UIKit.DIM))
+	var lb := UIKit.button(Lang.t("语言") + ": " + Lang.name_of(Lang.code), 20, UIKit.EDGE, Vector2(320, 52))
+	lb.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	lb.pressed.connect(func():
+		profile.data.lang = Lang.next_of(Lang.code)
+		profile.save()
+		Lang.use(profile.data.lang)
+		show_page("home"))
+	body.add_child(lb)
+	body.add_child(UIKit.label(Lang.t("电脑:WASD 移动 · 空格闪现 · 1~5 选卡 · R 重掷 · X 放逐 · Esc 暂停\n手机:左半屏拖动摇杆 · 右下闪现"), 16, UIKit.DIM))
 
 func _maps() -> void:
-	_header("选择地图与难度")
+	_header(Lang.t("选择地图与难度"))
 	var day := int(Time.get_unix_time_from_system() / 86400.0)
 	for i in WorldData.MAPS.size():
 		var m: Dictionary = WorldData.MAPS[i]
@@ -90,9 +98,9 @@ func _maps() -> void:
 		v.add_theme_constant_override("separation", 8)
 		pnl.add_child(v)
 		var cleared := profile.map_cleared(i)
-		var st: String = "未解锁(先在上一张图打死终焉首领)" if not profile.map_unlocked(i) else ("已通关到 " + WorldData.DIFFICULTY[cleared].name if cleared >= 0 else "未通关")
+		var st: String = Lang.t("未解锁(先在上一张图打死终焉首领)") if not profile.map_unlocked(i) else (Lang.t("已通关到 ") + WorldData.DIFFICULTY[cleared].name if cleared >= 0 else Lang.t("未通关"))
 		v.add_child(UIKit.label("%d. %s  ·  %s" % [i + 1, m.name, st], 24, Color.WHITE, false))
-		v.add_child(UIKit.label("定时首领:" + " / ".join(m.timed) + "\n巢穴:" + " / ".join(m.lairs), 16, UIKit.DIM, false))
+		v.add_child(UIKit.label(Lang.t("定时首领:") + " / ".join(m.timed) + Lang.t("\n巢穴:") + " / ".join(m.lairs), 16, UIKit.DIM, false))
 		var row := HFlowContainer.new()
 		row.add_theme_constant_override("h_separation", 8)
 		row.add_theme_constant_override("v_separation", 8)
@@ -106,17 +114,17 @@ func _maps() -> void:
 			row.add_child(b)
 		var aff3 := WorldData.affixes_for(day, 1)
 		var aff5 := WorldData.affixes_for(day, 2)
-		v.add_child(UIKit.label("今日词缀:英雄 III~IV %s;英雄 V %s" % [_aff_names(aff3), _aff_names(aff5)], 15, UIKit.DIM, false))
+		v.add_child(UIKit.label(Lang.t("今日词缀:英雄 III~IV %s;英雄 V %s") % [_aff_names(aff3), _aff_names(aff5)], 15, UIKit.DIM, false))
 
 func _aff_names(list: Array) -> String:
-	return "、".join(list.map(func(a): return WorldData.AFFIXES[a].name))
+	return Lang.t("、").join(list.map(func(a): return WorldData.AFFIXES[a].name))
 
 func _talents() -> void:
-	_header("天赋")
+	_header(Lang.t("天赋"))
 	var p := profile.talent_progress()
-	var info := UIKit.label("天赋点 %d / %d,未用 %d;下一点经验 %d/%d。同系每投 5 点开下一行;洗点免费。" % [int(profile.data.talent_points), MetaData.TALENT_MAX_POINTS, profile.points_free(), p.x, p.y], 17, UIKit.TEXT, false)
+	var info := UIKit.label(Lang.t("天赋点 %d / %d,未用 %d;下一点经验 %d/%d。同系每投 5 点开下一行;洗点免费。") % [int(profile.data.talent_points), MetaData.TALENT_MAX_POINTS, profile.points_free(), p.x, p.y], 17, UIKit.TEXT, false)
 	body.add_child(info)
-	var reset := UIKit.button("洗点", 18, Color("ff9a6a"), Vector2(120, 44))
+	var reset := UIKit.button(Lang.t("洗点"), 18, Color("ff9a6a"), Vector2(120, 44))
 	reset.pressed.connect(func():
 		profile.reset_talents()
 		profile.save()
@@ -132,7 +140,7 @@ func _talents() -> void:
 		var v := VBoxContainer.new()
 		v.add_theme_constant_override("separation", 6)
 		pnl.add_child(v)
-		v.add_child(UIKit.label("%s · %d 点" % [MetaData.TALENT_TREE_NAMES[tree], profile.tree_points(tree)], 22, SkillData.SCHOOLS[tree].color))
+		v.add_child(UIKit.label(Lang.t("%s · %d 点") % [MetaData.TALENT_TREE_NAMES[tree], profile.tree_points(tree)], 22, SkillData.SCHOOLS[tree].color))
 		for t in MetaData.TALENTS:
 			if t.tree != tree:
 				continue
@@ -147,7 +155,7 @@ func _talents() -> void:
 					profile.save()
 					show_page("talents"))
 			v.add_child(b)
-			var d := UIKit.label(("需本系 %d 点 · " % MetaData.TALENT_ROWS[int(t.row)] if not open else "") + t.desc, 14, UIKit.DIM if lv == 0 else UIKit.TEXT, false)
+			var d := UIKit.label((Lang.t("需本系 %d 点 · ") % MetaData.TALENT_ROWS[int(t.row)] if not open else "") + t.desc, 14, UIKit.DIM if lv == 0 else UIKit.TEXT, false)
 			v.add_child(d)
 
 func _item_text(it: Dictionary) -> String:
@@ -157,25 +165,25 @@ func _item_text(it: Dictionary) -> String:
 		parts.append(GearData.stat_text(k, ks[k]))
 	var s := "%s %s · %s · %d★\n%s" % [SkillData.QUALITY_NAMES[int(it.q)], MetaData.KEEP_SLOT_NAMES[it.slot], MetaData.SETS[it.set].name, int(it.get("stars", 0)), "  ".join(parts)]
 	if it.has("special"):
-		s += "\n特效:" + MetaData.KEEP_SPECIALS[it.special]
+		s += Lang.t("\n特效:") + MetaData.KEEP_SPECIALS[it.special]
 	return s
 
 func _armory() -> void:
-	_header("装备(存档)")
-	body.add_child(UIKit.label("定时首领有几率掉存档装备,带出局永久生效。雾晶升星(当前最高 %d 星,通关英雄难度提高上限);不要的分解成雾晶。" % profile.star_cap(), 16, UIKit.DIM, false))
+	_header(Lang.t("装备(存档)"))
+	body.add_child(UIKit.label(Lang.t("定时首领有几率掉存档装备,带出局永久生效。雾晶升星(当前最高 %d 星,通关英雄难度提高上限);不要的分解成雾晶。") % profile.star_cap(), 16, UIKit.DIM, false))
 	var sets := profile.set_status()
 	for s in MetaData.SETS:
 		var stt: Array = sets.get(s, [0, 0])
 		var set_d: Dictionary = MetaData.SETS[s]
-		body.add_child(UIKit.label("%s:穿 %d/6(最低 %d★)  3 件各≥1★:%s;6 件各≥3★:%s;6 件各 5★:%s" % [set_d.name, stt[0], stt[1] if stt[0] > 0 else 0, set_d.t3, set_d.t6, set_d.t6x], 15, UIKit.TEXT, false))
-	body.add_child(UIKit.label("—— 穿戴中 ——", 20, UIKit.GOLD))
+		body.add_child(UIKit.label(Lang.t("%s:穿 %d/6(最低 %d★)  3 件各≥1★:%s;6 件各≥3★:%s;6 件各 5★:%s") % [set_d.name, stt[0], stt[1] if stt[0] > 0 else 0, set_d.t3, set_d.t6, set_d.t6x], 15, UIKit.TEXT, false))
+	body.add_child(UIKit.label(Lang.t("—— 穿戴中 ——"), 20, UIKit.GOLD))
 	for slot in MetaData.KEEP_SLOTS:
 		var i := int(profile.data.equipped.get(slot, -1))
-		var txt: String = MetaData.KEEP_SLOT_NAMES[slot] + ":空" if i < 0 else _item_text(profile.data.keep[i])
+		var txt: String = MetaData.KEEP_SLOT_NAMES[slot] + Lang.t(":空") if i < 0 else _item_text(profile.data.keep[i])
 		body.add_child(UIKit.label(txt, 16, UIKit.q_color(int(profile.data.keep[i].q)) if i >= 0 else UIKit.DIM, false))
-	body.add_child(UIKit.label("—— 背包(%d) ——" % profile.data.keep.size(), 20, UIKit.GOLD))
+	body.add_child(UIKit.label(Lang.t("—— 背包(%d) ——") % profile.data.keep.size(), 20, UIKit.GOLD))
 	if profile.data.keep.is_empty():
-		body.add_child(UIKit.label("还没有存档装备。打定时首领有几率掉落,连续 4 只没掉第 5 只必掉。", 16, UIKit.DIM))
+		body.add_child(UIKit.label(Lang.t("还没有存档装备。打定时首领有几率掉落,连续 4 只没掉第 5 只必掉。"), 16, UIKit.DIM))
 	for i in profile.data.keep.size():
 		var it: Dictionary = profile.data.keep[i]
 		var pnl := UIKit.panel(UIKit.q_color(int(it.q)))
@@ -183,12 +191,12 @@ func _armory() -> void:
 		var v := VBoxContainer.new()
 		pnl.add_child(v)
 		var worn: bool = int(profile.data.equipped.get(it.slot, -1)) == i
-		v.add_child(UIKit.label(("【穿戴中】" if worn else "") + _item_text(it), 16, Color.WHITE, false))
+		v.add_child(UIKit.label((Lang.t("【穿戴中】") if worn else "") + _item_text(it), 16, Color.WHITE, false))
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
 		v.add_child(row)
 		var idx: int = i
-		var eq := UIKit.button("卸下" if worn else "穿上", 16, UIKit.EDGE, Vector2(96, 46))
+		var eq := UIKit.button(Lang.t("卸下") if worn else Lang.t("穿上"), 16, UIKit.EDGE, Vector2(96, 46))
 		eq.pressed.connect(func():
 			if worn:
 				profile.unequip(it.slot)
@@ -198,14 +206,14 @@ func _armory() -> void:
 			show_page("armory"))
 		row.add_child(eq)
 		var cost := profile.star_cost(i)
-		var up := UIKit.button("升星 %s" % (str(cost) + " 雾晶" if cost >= 0 else "已满"), 16, Color("c9a2ff"), Vector2(160, 46))
+		var up := UIKit.button(Lang.t("升星 %s") % (str(cost) + Lang.t(" 雾晶") if cost >= 0 else Lang.t("已满")), 16, Color("c9a2ff"), Vector2(160, 46))
 		up.disabled = cost < 0 or int(it.get("stars", 0)) >= profile.star_cap() or int(profile.data.crystals) < cost
 		up.pressed.connect(func():
 			if profile.star_up(idx):
 				profile.save()
 				show_page("armory"))
 		row.add_child(up)
-		var sv := UIKit.button("分解 +%d" % MetaData.salvage_value(it), 16, Color("ff9a6a"), Vector2(140, 46))
+		var sv := UIKit.button(Lang.t("分解 +%d") % MetaData.salvage_value(it), 16, Color("ff9a6a"), Vector2(140, 46))
 		sv.pressed.connect(func():
 			profile.salvage(idx)
 			profile.save()
@@ -213,14 +221,14 @@ func _armory() -> void:
 		row.add_child(sv)
 
 func _ach() -> void:
-	_header("成就")
+	_header(Lang.t("成就"))
 	var st: Dictionary = profile.data.stats
-	body.add_child(UIKit.label("累计:击杀 %d · 宝箱 %d · 升级 %d · 巢穴首领 %d · 出战 %d 局 · 无尽最长 %s" % [st.kills, st.chests, st.levels, st.lairs, st.runs, UIKit.mmss(float(profile.data.best_endless))], 16, UIKit.DIM, false))
+	body.add_child(UIKit.label(Lang.t("累计:击杀 %d · 宝箱 %d · 升级 %d · 巢穴首领 %d · 出战 %d 局 · 无尽最长 %s") % [st.kills, st.chests, st.levels, st.lairs, st.runs, UIKit.mmss(float(profile.data.best_endless))], 16, UIKit.DIM, false))
 	for a in MetaData.ACHIEVEMENTS:
 		var done := profile.has_ach(a.id)
 		var prog := ""
 		if a.has("stat") and not done:
-			prog = "(%d/%d)" % [mini(int(st[a.stat]), int(a.need)), a.need]
+			prog = " (%d/%d)" % [mini(int(st[a.stat]), int(a.need)), a.need]
 		var pnl := UIKit.panel(UIKit.GOLD if done else Color(0.3, 0.33, 0.4))
 		body.add_child(pnl)
-		pnl.add_child(UIKit.label("%s %s%s\n%s → 奖励:%s" % ["✔" if done else "○", a.name, prog, a.desc, a.reward], 17, Color.WHITE if done else UIKit.DIM, false))
+		pnl.add_child(UIKit.label(Lang.t("%s %s%s\n%s → 奖励:%s") % ["✔" if done else "○", a.name, prog, a.desc, a.reward], 17, Color.WHITE if done else UIKit.DIM, false))

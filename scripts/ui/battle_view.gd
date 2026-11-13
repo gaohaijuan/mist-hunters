@@ -95,7 +95,7 @@ func _draw() -> void:
 		var a: float = 1.0 - tx.t / 0.7
 		var s := world_to_screen(tx.pos) - Vector2(0, 30)
 		var size := 26 if tx.big else 18
-		draw_string_outline(font, s, tx.text, HORIZONTAL_ALIGNMENT_CENTER, -1, size, 5, Color(0, 0, 0, a * 0.8))
+		draw_string_outline(font, s, Lang.check(tx.text), HORIZONTAL_ALIGNMENT_CENTER, -1, size, 5, Color(0, 0, 0, a * 0.8))
 		draw_string(font, s, tx.text, HORIZONTAL_ALIGNMENT_CENTER, -1, size, Color(tx.color, a))
 
 func _draw_ground(view: Rect2) -> void:
@@ -227,9 +227,9 @@ func _draw_chest(c: Sim.Chest) -> void:
 	draw_rect(Rect2(s - Vector2(22, 32), Vector2(44, 28)), col)
 	draw_rect(Rect2(s - Vector2(22, 32), Vector2(44, 9)), col.lightened(0.3))
 	draw_rect(Rect2(s - Vector2(4, 26), Vector2(8, 10)), Color("ffd84a"))
-	var label := "免费" if c.free else str(c.price)
+	var label := Lang.t("免费") if c.free else str(c.price)
 	var ok := c.free or sim.gold >= c.price
-	draw_string_outline(font, s - Vector2(0, 44), label, HORIZONTAL_ALIGNMENT_CENTER, -1, 20, 5, OUTLINE)
+	draw_string_outline(font, s - Vector2(0, 44), Lang.check(label), HORIZONTAL_ALIGNMENT_CENTER, -1, 20, 5, OUTLINE)
 	draw_string(font, s - Vector2(0, 44), label, HORIZONTAL_ALIGNMENT_CENTER, -1, 20, Color("ffd84a") if ok else Color("ff6060"))
 	if c.stand > 0.0:
 		draw_arc(s - Vector2(0, 18), 30.0, -PI / 2, -PI / 2 + TAU * minf(1.0, c.stand / 0.5), 24, Color.WHITE, 4.0)
@@ -240,9 +240,9 @@ func _draw_lair(l: Sim.Lair) -> void:
 	_ellipse(s, 450.0, Color(0.8, 0.5, 1.0, 0.5), false, 3.0)
 	_ellipse(s, 120.0, Color(0.25, 0.2, 0.3, 0.6))
 	var rec := sim.lair_rec_level(l)
-	var txt := "巢穴 · 推荐 Lv%d" % rec if not l.boss.is_empty() else "重生 %d 秒" % int(ceil(l.respawn_t))
+	var txt := Lang.t("巢穴 · 推荐 Lv%d") % rec if not l.boss.is_empty() else Lang.t("重生 %d 秒") % int(ceil(l.respawn_t))
 	var col := Color("8fe388") if sim.level >= rec else Color("ff8a8a")
-	draw_string_outline(font, s - Vector2(0, 150), txt, HORIZONTAL_ALIGNMENT_CENTER, -1, 24, 6, OUTLINE)
+	draw_string_outline(font, s - Vector2(0, 150), Lang.check(txt), HORIZONTAL_ALIGNMENT_CENTER, -1, 24, 6, OUTLINE)
 	draw_string(font, s - Vector2(0, 150), txt, HORIZONTAL_ALIGNMENT_CENTER, -1, 24, col)
 
 func _draw_zone(z: Sim.Zone) -> void:

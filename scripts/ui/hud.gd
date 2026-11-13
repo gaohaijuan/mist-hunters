@@ -66,8 +66,18 @@ func sync(delta: float) -> void:
 	queue_redraw()
 
 ## p 是锚点:左对齐时为起点,居中时为中点,右对齐时为右端(基线高度)。
+## Two-letter stand-in for a skill icon until the art lands (Chinese keeps
+## the first two characters of the name).
+const SHORT := {"fireball": "FB", "pyroblast": "PY", "flameshock": "FS", "firerain": "FR",
+	"frostbolt": "FT", "nova": "FN", "blizzard": "BZ", "barrier": "IB", "missiles": "AM",
+	"arcblast": "AB", "starfall": "SF", "mirror": "MI", "starwell": "SW"}
+
+func _short(id: String, name: String) -> String:
+	return name.substr(0, 2) if Lang.is_zh() else SHORT.get(id, name.substr(0, 2))
+
 func _text(p: Vector2, s: String, size: int, col: Color, align := HORIZONTAL_ALIGNMENT_LEFT) -> void:
 	size = maxi(size, UIKit.MIN_FONT)
+	Lang.check(s)
 	if align != HORIZONTAL_ALIGNMENT_LEFT:
 		var tw := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 		p.x -= tw / 2.0 if align == HORIZONTAL_ALIGNMENT_CENTER else tw
@@ -113,7 +123,7 @@ func _draw() -> void:
 	if sim.shield > 0.0:
 		draw_rect(Rect2(hb.position, Vector2(hb.size.x * minf(1.0, sim.shield / sim.pmax), 6)), Color(0.85, 0.95, 1.0))
 	_text(hb.position + Vector2(8, 16), "%d / %d" % [int(sim.php), int(sim.pmax)], 15, Color.WHITE)
-	_text(Vector2(12, 92), "金币 %d" % sim.gold, 20, UIKit.GOLD)
+	_text(Vector2(12, 92), Lang.t("金币 %d") % sim.gold, 20, UIKit.GOLD)
 	# 计时与下一首领
 	var cx := w / 2.0
 	_text(Vector2(cx, 44), UIKit.mmss(sim.time), 30, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
@@ -123,11 +133,11 @@ func _draw() -> void:
 		var r := Rect2(cx - bw / 2.0, 54 if not portrait() else 118, bw, 14)
 		draw_rect(r.grow(2), Color(0, 0, 0, 0.7))
 		draw_rect(Rect2(r.position, Vector2(bw * e.hp / e.maxhp, 14)), Color("ffb347") if not e.boss.enraged else Color("ff5a3d"))
-		_text(Vector2(cx, r.end.y + 22), e.name + (" · 狂暴" if e.boss.enraged else ""), 18, Color("ffd0a0"), HORIZONTAL_ALIGNMENT_CENTER)
+		_text(Vector2(cx, r.end.y + 22), e.name + (Lang.t(" · 狂暴") if e.boss.enraged else ""), 18, Color("ffd0a0"), HORIZONTAL_ALIGNMENT_CENTER)
 	elif sim.timed_i < 4 or sim.endless:
-		_text(Vector2(cx, 70), "首领 %s" % UIKit.mmss(maxf(0.0, sim.next_timed - sim.time)), 17, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
+		_text(Vector2(cx, 70), Lang.t("首领 %s") % UIKit.mmss(maxf(0.0, sim.next_timed - sim.time)), 17, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
 	if sim.endless:
-		_text(Vector2(cx, 112), "无尽模式", 16, Color("c9a2ff"), HORIZONTAL_ALIGNMENT_CENTER)
+		_text(Vector2(cx, 112), Lang.t("无尽模式"), 16, Color("c9a2ff"), HORIZONTAL_ALIGNMENT_CENTER)
 	_draw_minimap()
 	_draw_arrows()
 	_draw_skills()
@@ -216,7 +226,7 @@ func _draw_skills() -> void:
 		var s: Dictionary = SkillData.SKILLS[id]
 		var col: Color = SkillData.SCHOOLS[s.school].color
 		draw_rect(r.grow(-3), col.darkened(0.45))
-		_text(r.position + Vector2(r.size.x / 2.0, r.size.y / 2.0 + 8), String(s.name).substr(0, 2), 20, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+		_text(r.position + Vector2(r.size.x / 2.0, r.size.y / 2.0 + 8), _short(id, s.name), 20, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 		var cd: float = sim.skills[id].cd
 		var full := sim.sk_cd(id)
 		if cd > 0.0 and full > 0.0:
@@ -239,7 +249,7 @@ func _draw_gear() -> void:
 		if sim.gear.has(slot):
 			var g: Dictionary = sim.gear[slot]
 			draw_rect(r, UIKit.q_color(int(g.q)), false, 3.0)
-			_text(r.position + Vector2(sz / 2.0, 23), GearData.SLOT_NAMES[slot].substr(0, 1), 16, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+			_text(r.position + Vector2(sz / 2.0, 23), GearData.SLOT_NAMES[slot].substr(0, 1 if Lang.is_zh() else 2), 16, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 			if int(g.rank) > 1:
 				_text(r.position + Vector2(sz - 2, sz - 2), str(g.rank), 14, UIKit.GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
 		else:
@@ -252,7 +262,7 @@ func _draw_dash() -> void:
 	if sim.dash_cd > 0.0:
 		var k := sim.dash_cd / sim.dash_max
 		draw_arc(c, 43.0, -PI / 2, -PI / 2 + TAU * (1.0 - k), 40, Color.WHITE, 4.0)
-	_text(c + Vector2(0, 8), "闪现", 18, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	_text(c + Vector2(0, 8), Lang.t("闪现"), 18, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 
 # ------------------------------------------------------------------ 弹层
 func close_modal() -> void:
@@ -329,9 +339,9 @@ func _card(c: Dictionary, idx: int) -> Button:
 func show_offer() -> void:
 	var box := _open("offer")
 	shown_ver = sim.offer_ver
-	var title := "升级!选择一项强化" if sim.offer_kind == "level" else "宝箱:选择一件装备"
+	var title := Lang.t("升级!选择一项强化") if sim.offer_kind == "level" else Lang.t("宝箱:选择一件装备")
 	if banish_mode:
-		title = "放逐:点一张卡把它移出本局"
+		title = Lang.t("放逐:点一张卡把它移出本局")
 	box.add_child(UIKit.label(title, 28, UIKit.GOLD))
 	var row: BoxContainer = HBoxContainer.new() if not portrait() else VBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
@@ -344,18 +354,18 @@ func show_offer() -> void:
 	tools.add_theme_constant_override("separation", 12)
 	box.add_child(tools)
 	var price := sim.reroll_price()
-	var rr := UIKit.button("重掷 (R) · %s" % ("免费 %d" % sim.rerolls if price == 0 else "%d 金币" % price), 18)
+	var rr := UIKit.button(Lang.t("重掷 (R) · %s") % (Lang.t("免费 %d") % sim.rerolls if price == 0 else Lang.t("%d 金币") % price), 18)
 	rr.disabled = price > sim.gold
 	rr.pressed.connect(do_reroll)
 	tools.add_child(rr)
 	if sim.offer_kind == "level" and sim.banishes > 0:
-		var bn := UIKit.button("放逐 (X) · 剩 %d" % sim.banishes, 18)
+		var bn := UIKit.button(Lang.t("放逐 (X) · 剩 %d") % sim.banishes, 18)
 		bn.pressed.connect(func():
 			banish_mode = not banish_mode
 			show_offer())
 		tools.add_child(bn)
 	if sim.offer_kind == "level" and sim.can_skip:
-		var sk := UIKit.button("跳过 · +%d 金币" % (10 + sim.level), 18)
+		var sk := UIKit.button(Lang.t("跳过 · +%d 金币") % (10 + sim.level), 18)
 		sk.pressed.connect(func(): sim.skip())
 		tools.add_child(sk)
 
@@ -376,29 +386,29 @@ func do_reroll() -> void:
 func show_pause() -> void:
 	paused = true
 	var box := _open("pause", 0.75)
-	box.add_child(UIKit.label("暂停 · 技能树", 30, UIKit.GOLD))
+	box.add_child(UIKit.label(Lang.t("暂停 · 技能树"), 30, UIKit.GOLD))
 	for id in sim.slots:
 		var s: Dictionary = sim.skills[id]
 		var parts: Array = []
 		for b in SkillData.branches_of(id):
 			var t := int(s.tiers.get(b.id, 0))
 			parts.append("%s %d/%d" % [b.name, t, b.max])
-		var line := "%s Lv%d%s:%s" % [SkillData.SKILLS[id].name, sim.skill_level(id), " · 质变" if s.legend else "", " · ".join(parts)]
+		var line := "%s Lv%d%s:%s" % [SkillData.SKILLS[id].name, sim.skill_level(id), Lang.t(" · 质变") if s.legend else "", " · ".join(parts)]
 		box.add_child(UIKit.label(line, 17, UIKit.TEXT))
 	var gl: Array = []
 	for slot in GearData.SLOTS:
 		if sim.gear.has(slot):
-			gl.append("%s:%s %d 阶" % [GearData.SLOT_NAMES[slot], GearData.name_of(sim.gear[slot].type), sim.gear[slot].rank])
-	box.add_child(UIKit.label("装备:" + ("、".join(gl) if not gl.is_empty() else "无"), 17, UIKit.DIM))
-	box.add_child(UIKit.label("难度:%s%s" % [WorldData.DIFFICULTY[sim.diff].name, ("  词缀:" + "、".join(sim.affixes.map(func(a): return WorldData.AFFIXES[a].name))) if not sim.affixes.is_empty() else ""], 17, UIKit.DIM))
+			gl.append(Lang.t("%s:%s %d 阶") % [GearData.SLOT_NAMES[slot], GearData.name_of(sim.gear[slot].type), sim.gear[slot].rank])
+	box.add_child(UIKit.label(Lang.t("装备:") + (Lang.t("、").join(gl) if not gl.is_empty() else Lang.t("无")), 17, UIKit.DIM))
+	box.add_child(UIKit.label(Lang.t("难度:%s%s") % [WorldData.DIFFICULTY[sim.diff].name, (Lang.t("  词缀:") + Lang.t("、").join(sim.affixes.map(func(a): return WorldData.AFFIXES[a].name))) if not sim.affixes.is_empty() else ""], 17, UIKit.DIM))
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 16)
 	box.add_child(row)
-	var go := UIKit.button("继续 (Esc)", 22, UIKit.GOLD, Vector2(200, 56))
+	var go := UIKit.button(Lang.t("继续 (Esc)"), 22, UIKit.GOLD, Vector2(200, 56))
 	go.pressed.connect(resume)
 	row.add_child(go)
-	var quit := UIKit.button("放弃本局", 22, Color("ff7a7a"), Vector2(200, 56))
+	var quit := UIKit.button(Lang.t("放弃本局"), 22, Color("ff7a7a"), Vector2(200, 56))
 	quit.pressed.connect(func():
 		resume()
 		sim.finish())
@@ -410,18 +420,18 @@ func resume() -> void:
 
 func show_won() -> void:
 	var box := _open("won", 0.7)
-	box.add_child(UIKit.label("胜利!终焉首领倒下了", 32, UIKit.GOLD))
-	box.add_child(UIKit.label("可以继续无尽模式(首领每分钟一只,越来越强),也可以现在结算。", 18, UIKit.TEXT))
+	box.add_child(UIKit.label(Lang.t("胜利!终焉首领倒下了"), 32, UIKit.GOLD))
+	box.add_child(UIKit.label(Lang.t("可以继续无尽模式(首领每分钟一只,越来越强),也可以现在结算。"), 18, UIKit.TEXT))
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 16)
 	box.add_child(row)
-	var go := UIKit.button("继续无尽", 22, Color("c9a2ff"), Vector2(200, 56))
+	var go := UIKit.button(Lang.t("继续无尽"), 22, Color("c9a2ff"), Vector2(200, 56))
 	go.pressed.connect(func():
 		sim.continue_endless()
 		close_modal())
 	row.add_child(go)
-	var end := UIKit.button("结算", 22, UIKit.GOLD, Vector2(200, 56))
+	var end := UIKit.button(Lang.t("结算"), 22, UIKit.GOLD, Vector2(200, 56))
 	end.pressed.connect(func(): sim.finish())
 	row.add_child(end)
 
@@ -429,12 +439,12 @@ func show_result() -> void:
 	var res := sim.results()
 	var box := _open("result", 0.8)
 	var won: bool = res.won
-	box.add_child(UIKit.label("胜利" if won else "倒下了", 34, UIKit.GOLD if won else Color("ff8a8a")))
+	box.add_child(UIKit.label(Lang.t("胜利") if won else Lang.t("倒下了"), 34, UIKit.GOLD if won else Color("ff8a8a")))
 	box.add_child(UIKit.label("%s · %s" % [WorldData.MAPS[res.map].name, WorldData.DIFFICULTY[res.diff].name], 18, UIKit.DIM))
 	var lines := [
-		"存活 %s    等级 %d    击杀 %d" % [UIKit.mmss(res.time), res.level, res.kills],
-		"精英 %d    巢穴首领 %d    定时首领 %d" % [res.elites, res.lairs, res.timed],
-		"获得金币 %d    开启宝箱 %d    承受伤害 %d" % [res.gold, res.chests, int(res.taken)],
+		Lang.t("存活 %s    等级 %d    击杀 %d") % [UIKit.mmss(res.time), res.level, res.kills],
+		Lang.t("精英 %d    巢穴首领 %d    定时首领 %d") % [res.elites, res.lairs, res.timed],
+		Lang.t("获得金币 %d    开启宝箱 %d    承受伤害 %d") % [res.gold, res.chests, int(res.taken)],
 	]
 	for l in lines:
 		box.add_child(UIKit.label(l, 19, UIKit.TEXT))
@@ -446,26 +456,26 @@ func show_result() -> void:
 	for p in top.slice(0, 5):
 		var nm: String = SkillData.SKILLS[p[0]].name if SkillData.SKILLS.has(p[0]) else String(p[0])
 		dl.append("%s %d" % [nm, p[1]])
-	box.add_child(UIKit.label("伤害构成:" + "  ".join(dl), 17, UIKit.DIM))
+	box.add_child(UIKit.label(Lang.t("伤害构成:") + "  ".join(dl), 17, UIKit.DIM))
 	var tp: Array = []
 	for k in res.talent_parts:
 		if int(res.talent_parts[k]) > 0:
 			tp.append("%s +%d" % [k, res.talent_parts[k]])
-	box.add_child(UIKit.label("天赋经验 +%d(%s)    雾晶 +%d" % [res.talent_xp, "、".join(tp), res.crystals], 18, Color("c9a2ff")))
+	box.add_child(UIKit.label(Lang.t("天赋经验 +%d(%s)    雾晶 +%d") % [res.talent_xp, Lang.t("、").join(tp), res.crystals], 18, Color("c9a2ff")))
 	for it in res.keep:
-		box.add_child(UIKit.label("获得存档装备:%s %s(%s)" % [SkillData.QUALITY_NAMES[it.q], MetaData.KEEP_SLOT_NAMES[it.slot], MetaData.SETS[it.set].name], 18, UIKit.q_color(it.q)))
+		box.add_child(UIKit.label(Lang.t("获得存档装备:%s %s(%s)") % [SkillData.QUALITY_NAMES[it.q], MetaData.KEEP_SLOT_NAMES[it.slot], MetaData.SETS[it.set].name], 18, UIKit.q_color(it.q)))
 	var summary: Dictionary = main.record_results(res)
 	if int(summary.points) > 0:
-		box.add_child(UIKit.label("获得天赋点 %d!" % summary.points, 20, UIKit.GOLD))
+		box.add_child(UIKit.label(Lang.t("获得天赋点 %d!") % summary.points, 20, UIKit.GOLD))
 	for a in summary.achievements:
-		box.add_child(UIKit.label("新成就:" + a, 20, UIKit.GOLD))
+		box.add_child(UIKit.label(Lang.t("新成就:") + a, 20, UIKit.GOLD))
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 16)
 	box.add_child(row)
-	var again := UIKit.button("再来一次", 22, UIKit.GOLD, Vector2(200, 56))
+	var again := UIKit.button(Lang.t("再来一次"), 22, UIKit.GOLD, Vector2(200, 56))
 	again.pressed.connect(func(): main.start_battle(res.map, res.diff))
 	row.add_child(again)
-	var menu := UIKit.button("主菜单", 22, UIKit.EDGE, Vector2(200, 56))
+	var menu := UIKit.button(Lang.t("主菜单"), 22, UIKit.EDGE, Vector2(200, 56))
 	menu.pressed.connect(func(): main.show_menu("home"))
 	row.add_child(menu)

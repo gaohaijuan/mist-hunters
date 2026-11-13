@@ -4,12 +4,12 @@ extends RefCounted
 
 # ------------------------------------------------------------------ 天赋
 const TALENT_TREES := ["fire", "frost", "arcane"]
-const TALENT_TREE_NAMES := {"fire": "烈焰", "frost": "霜华", "arcane": "星辉"}
+static var TALENT_TREE_NAMES := {"fire": "烈焰", "frost": "霜华", "arcane": "星辉"}
 const TALENT_MAX_POINTS := 51
 const TALENT_ROWS := [0, 5, 10, 15, 20, 25, 30]
 
 ## stats:每级给的属性(键与 GearData.STAT_NAMES 及规则层的特殊键一致);flag:1 级的开关。
-const TALENTS := [
+static var TALENTS := [
 	{"id": "f_heat", "tree": "fire", "row": 0, "max": 5, "name": "炽热", "desc": "烈焰系伤害 +4%/级", "stats": {"dmg_fire": 0.04}},
 	{"id": "f_kindle", "tree": "fire", "row": 0, "max": 5, "name": "引燃", "desc": "火球术命中点燃几率 +6%/级", "stats": {"fb_ignite": 0.06}},
 	{"id": "f_heart", "tree": "fire", "row": 1, "max": 3, "name": "燃烧之心", "desc": "生命上限 +4%/级", "stats": {"hp_pct": 0.04}},
@@ -54,14 +54,14 @@ static func talent_cost(n: int) -> int:
 
 # ------------------------------------------------------------------ 存档装备
 const KEEP_SLOTS := ["weapon", "head", "chest", "gloves", "legs", "boots"]
-const KEEP_SLOT_NAMES := {"weapon": "武器", "head": "头部", "chest": "胸甲", "gloves": "手套", "legs": "护腿", "boots": "靴子"}
+static var KEEP_SLOT_NAMES := {"weapon": "武器", "head": "头部", "chest": "胸甲", "gloves": "手套", "legs": "护腿", "boots": "靴子"}
 ## 主属性:白色 0 星的值;每星 +20%,品质倍率同技能卡。
 const KEEP_MAIN := {"weapon": {"dmg": 0.055}, "head": {"crit": 0.016}, "chest": {"hp_pct": 0.078},
 	"gloves": {"cdr": 0.019}, "legs": {"armor": 0.019}, "boots": {"speed": 0.019}}
 const KEEP_AFFIXES := {"luck": 0.03, "xp": 0.04, "gold": 0.06, "pickup": 0.08, "regen": 0.001, "dash_cd": 0.04,
 	"dmg_fire": 0.04, "dmg_frost": 0.04, "dmg_arcane": 0.04, "boss_dmg": 0.05}
 ## 橙色特效。
-const KEEP_SPECIALS := {
+static var KEEP_SPECIALS := {
 	"sp_reroll": "每局 +1 次免费重掷",
 	"sp_gold": "每局开局 +50 金币",
 	"sp_chest": "宝箱起价 −5",
@@ -69,7 +69,7 @@ const KEEP_SPECIALS := {
 const STAR_COST := [[10, 20, 30, 40, 300], [20, 40, 60, 80, 300], [30, 60, 90, 120, 300], [40, 80, 120, 160, 300], [60, 120, 180, 240, 300]]
 const STAR_STEP := 0.20
 
-const SETS := {
+static var SETS := {
 	"mistwalker": {"name": "雾行者套", "map": 0,
 		"t3": "金币 +25%、拾取 +30%", "t3_stats": {"gold": 0.25, "pickup": 0.30},
 		"t6": "火球术 +1 发、爆炸半径 +30%", "t6x": "火球术 +2 发、爆炸半径 +45%"},
@@ -102,7 +102,7 @@ static func salvage_value(item: Dictionary) -> int:
 	return v
 
 # ------------------------------------------------------------------ 成就
-const ACHIEVEMENTS := [
+static var ACHIEVEMENTS := [
 	{"id": "first_win", "name": "初次胜利", "desc": "任意地图打死终焉首领", "reward": "首次升级 4 选一"},
 	{"id": "kills_1000", "name": "千人斩", "desc": "累计击杀 1000", "reward": "每局 +1 次免费重掷", "stat": "kills", "need": 1000},
 	{"id": "chests_30", "name": "寻宝人", "desc": "累计开宝箱 30 个", "reward": "解锁放逐(每局 3 次)", "stat": "chests", "need": 30},

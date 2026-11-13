@@ -37,7 +37,7 @@ static func ui_scale(vs: Vector2) -> float:
 
 static func button(text: String, size := 22, border := EDGE, min_size := Vector2(0, 52)) -> Button:
 	var b := Button.new()
-	b.text = text
+	b.text = Lang.check(text)
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = min_size
 	b.add_theme_font_size_override("font_size", maxi(size, MIN_FONT))
@@ -51,7 +51,7 @@ static func button(text: String, size := 22, border := EDGE, min_size := Vector2
 
 static func label(text: String, size := 20, col := TEXT, center := true) -> Label:
 	var l := Label.new()
-	l.text = text
+	l.text = Lang.check(text)
 	l.add_theme_font_size_override("font_size", maxi(size, MIN_FONT))
 	l.add_theme_color_override("font_color", col)
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))

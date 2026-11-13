@@ -4,14 +4,14 @@ extends RefCounted
 ## 分支 kind:pct = 百分比(吃品质倍率) / sec = 秒数(吃品质倍率) / int = 整数(不吃倍率,只在蓝及以上出现)。
 ## per 是每阶基础值;min_q 是最低品质(0 白 … 4 橙)。
 
-const SCHOOLS := {
+static var SCHOOLS := {
 	"fire": {"name": "烈焰", "color": Color("ff7a2f")},
 	"frost": {"name": "霜华", "color": Color("6fd3ff")},
 	"arcane": {"name": "星辉", "color": Color("c9a2ff")},
 }
 
 ## 每个技能都有的两条通用分支。
-const COMMON := [
+static var COMMON := [
 	{"id": "power", "name": "威力", "kind": "pct", "per": 0.10, "max": 8, "desc": "伤害 +%s"},
 	{"id": "haste", "name": "急速", "kind": "pct", "per": 0.06, "max": 8, "desc": "冷却 −%s"},
 ]
@@ -19,7 +19,7 @@ const COMMON := [
 const ORDER := ["fireball", "pyroblast", "flameshock", "firerain", "frostbolt", "nova", "blizzard", "barrier",
 	"missiles", "arcblast", "starfall", "mirror", "starwell"]
 
-const SKILLS := {
+static var SKILLS := {
 	"fireball": {"name": "火球术", "school": "fire", "cd": 1.2, "dmg": 26.0, "radius": 50.0,
 		"desc": "向最近的敌人射火球,命中爆炸",
 		"branches": [
@@ -127,7 +127,7 @@ const SKILLS := {
 }
 
 ## 品质(玩法文档 §2.4)。
-const QUALITY_NAMES := ["普通", "优秀", "稀有", "史诗", "传说"]
+static var QUALITY_NAMES := ["普通", "优秀", "稀有", "史诗", "传说"]
 const QUALITY_COLORS := [Color("d8dde3"), Color("5fd16b"), Color("4d9cff"), Color("b26bff"), Color("ff9f2e")]
 const QUALITY_MULT := [1.0, 1.4, 1.8, 2.4, 3.2]
 const QUALITY_WEIGHT := [55.0, 27.0, 12.0, 5.0, 1.0]
@@ -160,7 +160,7 @@ static func value_text(b: Dictionary, v: float) -> String:
 		"int":
 			return str(int(round(v)))
 		"sec":
-			return "%.1f 秒" % v
+			return Lang.t("%.1f 秒") % v
 		_:
 			if b.id == "surge":
 				return "%.2f" % v

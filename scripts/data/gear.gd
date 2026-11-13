@@ -4,11 +4,11 @@ extends RefCounted
 ## 升阶按 M(r) = 3 − 2 × 0.9^(r−1) 递减成长。
 
 const SLOTS := ["staff", "crown", "robe", "ring", "trinket", "necklace"]
-const SLOT_NAMES := {"staff": "法杖", "crown": "头冠", "robe": "法袍", "ring": "戒指", "trinket": "饰品", "necklace": "项链"}
+static var SLOT_NAMES := {"staff": "法杖", "crown": "头冠", "robe": "法袍", "ring": "戒指", "trinket": "饰品", "necklace": "项链"}
 const MAX_RANK := 5
 
 ## 属性键的显示名(百分比属性以小数存)。
-const STAT_NAMES := {
+static var STAT_NAMES := {
 	"dmg": "全伤害", "dmg_fire": "烈焰系伤害", "dmg_frost": "霜华系伤害", "dmg_arcane": "星辉系伤害",
 	"slow": "减速", "cdr": "冷却缩减", "double": "连放几率", "xp": "经验", "luck": "幸运", "crit": "暴击率",
 	"area": "范围", "armor": "减伤", "hp_pct": "生命上限", "regen": "每秒回复", "speed": "移速", "dodge": "闪避",
@@ -16,7 +16,7 @@ const STAT_NAMES := {
 	"dash_cd": "闪现冷却缩减", "dash_inv": "闪现无敌", "revive": "复活", "boss_dmg": "首领伤害",
 }
 
-const TYPES := {
+static var TYPES := {
 	# 法杖
 	"st_fire": {"slot": "staff", "name": "烈焰法杖", "stats": {"dmg_fire": 0.15}},
 	"st_frost": {"slot": "staff", "name": "霜心法杖", "stats": {"dmg_frost": 0.12, "slow": 0.08}},
@@ -54,7 +54,7 @@ const TYPES := {
 }
 
 ## 传说项链(只在橙色出现;skill 为空表示不依赖技能)。效果在规则层按 id 判断。
-const LEGENDS := {
+static var LEGENDS := {
 	"lg_fireball": {"name": "燃心项链", "skill": "fireball", "desc": "火球术改为穿透的火矛,沿途灼烧"},
 	"lg_pyroblast": {"name": "陨星坠饰", "skill": "pyroblast", "desc": "炎爆术多砸一颗,落点留 2 秒熔岩"},
 	"lg_flameshock": {"name": "环焰项链", "skill": "flameshock", "desc": "烈焰冲击额外推出第二道火环"},
@@ -99,17 +99,17 @@ static func name_of(id: String) -> String:
 static func stat_text(s: String, v: float) -> String:
 	match s:
 		"revive":
-			return "死亡时复活 1 次"
+			return Lang.t("死亡时复活 1 次")
 		"regen":
-			return "%s +%.1f%%/秒" % [STAT_NAMES[s], v * 100.0]
+			return Lang.t("%s +%.1f%%/秒") % [STAT_NAMES[s], v * 100.0]
 		"lifesteal":
 			return "%s %.1f%%" % [STAT_NAMES[s], v * 100.0]
 		"dash_inv":
-			return "%s +%.1f 秒" % [STAT_NAMES[s], v]
+			return Lang.t("%s +%.1f 秒") % [STAT_NAMES[s], v]
 		"thorns":
 			return "%s %d%%" % [STAT_NAMES[s], int(round(v * 100.0))]
 		"shield_core":
-			return "每 20 秒获得 %d%% 生命护盾" % int(round(v * 100.0))
+			return Lang.t("每 20 秒获得 %d%% 生命护盾") % int(round(v * 100.0))
 		"cdr", "dash_cd":
 			return "%s %d%%" % [STAT_NAMES[s], int(round(v * 100.0))]
 		_:
