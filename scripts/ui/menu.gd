@@ -90,14 +90,29 @@ func _mount(h: float) -> void:
 	holder.add_child(stage)
 
 # ------------------------------------------------------------------ 公共小件
-func _back(r: Rect2, to := "home") -> void:
-	var tr := Rect2(r.position + Vector2(r.size.x * 0.42, r.size.y * 0.2), Vector2(r.size.x * 0.5, r.size.y * 0.56))
-	UIArt.button(stage, "menu/btn_back.png", r, Lang.t("返回"), tr, func(): show_page(to), 34)
+## 返回按钮在每一页都固定在左上角同一处;货币框在右上角,和它同高同宽、左右对称。
+func _top_left() -> Rect2:
+	return R(24, 14, 264, 88)
 
-func _currency(r: Rect2) -> void:
-	UIArt.art(stage, "menu/currency_pill.png", r)
-	UIArt.art(stage, "menu/ico_crystal.png", Rect2(r.position + Vector2(r.size.y * 0.15, -2), Vector2(r.size.y, r.size.y + 4)))
-	UIArt.text(stage, str(int(profile.data.crystals)), Rect2(r.position + Vector2(r.size.y * 1.2, r.size.y * 0.12), Vector2(r.size.x - r.size.y * 1.45, r.size.y * 0.72)), 38, UIArt.TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
+func _top_right() -> Rect2:
+	return R((1080.0 if port else LAND.x) - 24 - 264, 14, 264, 88)
+
+## 胶囊框 + 左边的图标 + 右边剩余空间里居中的文字(返回按钮与货币框共用)。
+func _pill(r: Rect2, icon: String, label: String, fs: int) -> Array:
+	var pad := r.size.y * 0.22
+	var s := r.size.y * 0.74
+	var nodes: Array = [UIArt.art(stage, "menu/currency_pill.png", r)]
+	nodes.append(UIArt.art(stage, icon, Rect2(r.position + Vector2(pad, (r.size.y - s) / 2.0), Vector2(s, s))))
+	var x0 := pad + s
+	nodes.append(UIArt.text(stage, label, Rect2(r.position + Vector2(x0, r.size.y * 0.16), Vector2(r.size.x - x0 - pad, r.size.y * 0.68)), fs))
+	return nodes
+
+func _back(to := "home") -> void:
+	var r := _top_left()
+	UIArt.hit(stage, r, func(): show_page(to), _pill(r, "menu/ico_back.png", Lang.t("返回"), 38))
+
+func _currency() -> void:
+	_pill(_top_right(), "menu/ico_crystal.png", str(int(profile.data.crystals)), 38)
 
 ## 小片区域的纵向滚动:返回放内容的节点,内容按 (0,0) 起的局部坐标摆,高度 h。
 func _scroll(r: Rect2, h: float) -> Control:
@@ -129,7 +144,7 @@ func _home() -> float:
 		UIArt.art(stage, "bg/magic_circle.png", R(552, 710, 620, 137))
 		UIArt.art(stage, "bg/mage_idle.png", R(593, 0, 619, 811))
 		UIArt.art(stage, "logo/logo_en.png", R(30, 18, 520, 190))
-		_currency(R(1631, 23, 266, 79))
+		_currency()
 		for i in buttons.size():
 			var y := 234.0 + 139.0 * i
 			_menu_btn(buttons[i], R(46, y, 462, 126), R(94, y + 20, 109, 100), R(218, y + 32, 250, 60), 44)
@@ -145,7 +160,7 @@ func _home() -> float:
 	UIArt.art(stage, "bg/magic_circle.png", R(263, 609, 531, 162))
 	UIArt.art(stage, "bg/mage_idle.png", R(301, 173, 401, 553))
 	UIArt.art(stage, "logo/logo_en.png", R(150, 18, 600, 200))
-	_currency(R(815, 38, 248, 73))
+	_currency()
 	UIArt.art(stage, "menu/name_plate.png", R(316, 779, 450, 92))
 	UIArt.text(stage, Lang.t("烬语法师"), R(388, 798, 310, 54), 44, UIArt.GOLD)
 	UIArt.art(stage, "menu/sub_plate.png", R(367, 867, 354, 57))
@@ -264,8 +279,8 @@ func _maps() -> float:
 			sel_diff -= 1
 	var y := 0.0
 	if not port:
-		_back(R(25, 17, 235, 88))
-		_currency(R(1601, 14, 285, 80))
+		_back()
+		_currency()
 		for i in 3:
 			_map_card(i, Vector2([65, 661, 1263][i], 133), 1.0)
 		for d in WorldData.DIFFICULTY.size():
@@ -273,8 +288,8 @@ func _maps() -> float:
 		_map_info(R(108, 782, 1191, 235))
 		UIArt.button(stage, "menu/btn_go.png", R(1337, 807, 521, 165), Lang.t("出发"), R(1440, 846, 316, 85), _go, 60)
 		return LAND.y
-	_back(R(25, 17, 235, 88))
-	_currency(R(780, 20, 270, 80))
+	_back()
+	_currency()
 	y = 130.0
 	for i in 3:
 		_map_card(i, Vector2(160, y), 760.0 / 587.0)
@@ -324,10 +339,13 @@ func _diff_btn(d: int, r: Rect2) -> void:
 	var name: String = WorldData.DIFFICULTY[d].name
 	var tr := Rect2(r.position + Vector2(r.size.x * 0.17, r.size.y * 0.26), Vector2(r.size.x * 0.66, r.size.y * 0.44))
 	if not ok:
-		UIArt.art(stage, "menu/diff_btn_locked.png", r)
-		UIArt.art(stage, "menu/ico_lock.png", Rect2(r.position + Vector2(r.size.x * 0.14, r.size.y * 0.25), Vector2(r.size.y * 0.45, r.size.y * 0.52)))
-		var lt := UIArt.text(stage, name, Rect2(tr.position + Vector2(r.size.x * 0.13, 0), tr.size - Vector2(r.size.x * 0.1, 0)), 36, UIArt.DIM)
-		lt.modulate = Color(0.85, 0.85, 0.9)
+		# 未解锁:和已解锁同一张按钮压暗,文字前一把小锁
+		UIArt.art(stage, "menu/diff_btn_green.png", r).modulate = Color(0.36, 0.4, 0.45)
+		var ls := r.size.y * 0.4
+		var tw := UIArt.text_width(name, 36)
+		var x := r.position.x + (r.size.x - ls - 8.0 - tw) / 2.0
+		UIArt.art(stage, "menu/ico_lock.png", Rect2(x, r.position.y + (r.size.y - ls) / 2.0, ls, ls))
+		UIArt.text(stage, name, Rect2(x + ls + 8.0, tr.position.y, tw + 4.0, tr.size.y), 36, UIArt.DIM, HORIZONTAL_ALIGNMENT_LEFT)
 		return
 	var art := "menu/diff_btn_blue_selected.png" if d == sel_diff else "menu/diff_btn_green.png"
 	UIArt.button(stage, art, r, name, tr, func():
@@ -371,7 +389,7 @@ func _talents() -> float:
 	if p.y > 0:
 		info += Lang.t(" · 下一点 %d/%d") % [p.x, p.y]
 	if not port:
-		_back(R(31, 11, 279, 96))
+		_back()
 		UIArt.art(stage, "menu/currency_pill.png", R(400, 16, 1060, 96))
 		UIArt.art(stage, "menu/ico_talent.png", R(440, 22, 84, 84))
 		UIArt.text(stage, info, R(540, 32, 880, 59), 40)
@@ -388,7 +406,7 @@ func _talents() -> float:
 			_tree_header(trees[t], R(82.0 + 433.0 * t, 125, 435, 134), false)
 		_tooltip(R(1408, 182, 495, 822), false)
 		return LAND.y
-	_back(R(25, 17, 235, 88))
+	_back()
 	_reset_btn(R(690, 12, 360, 100))
 	UIArt.art(stage, "menu/currency_pill.png", R(20, 130, 1040, 96))
 	UIArt.art(stage, "menu/ico_talent.png", R(50, 136, 84, 84))
@@ -534,8 +552,8 @@ func _armory() -> float:
 		if sel_item < 0 and not keep.is_empty():
 			sel_item = 0
 	if not port:
-		_back(R(22, 16, 255, 86))
-		_currency(R(1601, 14, 285, 80))
+		_back()
+		_currency()
 		UIArt.art(stage, "bg/magic_circle.png", R(204, 723, 341, 56))
 		UIArt.art(stage, "bg/mage_idle.png", R(193, 60, 455, 709))
 		var sx := [57, 557]
@@ -547,8 +565,8 @@ func _armory() -> float:
 		_bag(R(1214, 121, 704, 689), 5, true)
 		_set_bar(R(23, 841, 1876, 209))
 		return LAND.y
-	_back(R(25, 17, 235, 88))
-	_currency(R(780, 20, 270, 80))
+	_back()
+	_currency()
 	UIArt.art(stage, "bg/magic_circle.png", R(320, 790, 440, 72))
 	UIArt.art(stage, "bg/mage_idle.png", R(330, 160, 420, 660))
 	var order2 := [["weapon", 0, 0], ["chest", 0, 1], ["legs", 0, 2], ["head", 1, 0], ["gloves", 1, 1], ["boots", 1, 2]]
@@ -725,17 +743,17 @@ func _ach() -> float:
 	var tabs := [["all", Lang.t("全部")], ["journey", Lang.t("征途")], ["combat", Lang.t("战斗")], ["collect", Lang.t("收集")]]
 	var title := Lang.t("成就 %d/%d") % [done, MetaData.ACHIEVEMENTS.size()]
 	if not port:
-		UIArt.art(stage, "menu/ach_panel.png", R(40, 5, 1848, 985))
-		UIArt.text(stage, title, R(781, 66, 414, 56), 44, UIArt.GOLD)
+		_back()
+		UIArt.art(stage, "menu/ach_panel.png", R(40, 118, 1848, 940))
+		UIArt.text(stage, title, R(781, 179, 414, 56), 44, UIArt.GOLD)
 		for i in tabs.size():
-			_ach_tab(tabs[i], R(86, 187 + 129.5 * i, 312, 108))
-		_back(R(85, 873, 307, 103))
-		var sc := _scroll(R(433, 173, 1415, 780), list.size() * 127.0)
+			_ach_tab(tabs[i], R(86, 300 + 129.5 * i, 312, 108))
+		var sc := _scroll(R(433, 286, 1415, 735), list.size() * 127.0)
 		for i in list.size():
 			_ach_row(sc, list[i], R(0, 127.0 * i, 1407, 117), false)
-		_ach_totals(R(86, 700, 312, 150))
+		_ach_totals(R(86, 830, 312, 180))
 		return LAND.y
-	_back(R(25, 17, 235, 88))
+	_back()
 	UIArt.art(stage, "menu/name_plate.png", R(300, 120, 480, 100))
 	UIArt.text(stage, title, R(360, 138, 360, 60), 44, UIArt.GOLD)
 	for i in tabs.size():

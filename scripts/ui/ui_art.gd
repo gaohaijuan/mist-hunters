@@ -149,6 +149,12 @@ static func fit_size(s: String, box: Vector2, size: int, min_size: int, wrap: bo
 			fs -= 2
 	return fs
 
+## 项目字体下一行字的宽度。
+static func text_width(s: String, size: int) -> float:
+	if _font == null:
+		_font = load(ProjectSettings.get_setting("gui/theme/custom_font"))
+	return _font.get_string_size(Lang.check(s), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+
 ## 透明点击区:按下时整组素材压暗一点,松开触发 cb。
 static func hit(parent: Control, r: Rect2, cb: Callable, dim: Array = []) -> Button:
 	var b := Button.new()
