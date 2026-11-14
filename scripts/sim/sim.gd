@@ -16,7 +16,6 @@ const MAX_TEXTS := 60
 const AREA_PER_RANK := 0.08
 ## 经验与金币改为击杀即到账后(以前有不少没捡到),普通怪的经验按这个比例压回原来的升级节奏。
 const KILL_XP := 0.55
-const BLIZZARD_SCREEN_R := 900.0      # 永冬:比手机竖屏的可视范围还大
 
 class Enemy:
 	var id := 0
@@ -368,6 +367,10 @@ func luck() -> float:
 
 func area_mult() -> float:
 	return 1.0 + stat("area")
+
+## 技能持续时间倍率(时之沙、永冬天赋)。
+func dur_mult() -> float:
+	return 1.0 + stat("dur")
 
 func cdr_mult(school: String) -> float:
 	return maxf(0.5, 1.0 - stat("cdr") - stat("cdr_" + school))
@@ -802,7 +805,7 @@ func _flameshock(origin: Vector2, k: float, opt: Dictionary) -> void:
 func _firerain(k: float) -> void:
 	var n := 1 + int(sv("firerain", "twin")) + _per_lv("firerain", 6)
 	var r := sk_r("firerain", 130.0) * (1.5 if necklace_is("lg_firerain") else 1.0)
-	var dur := 4.0 + sv("firerain", "last")
+	var dur := (4.0 + sv("firerain", "last")) * dur_mult()
 	for i in n:
 		var at := _densest(700.0)
 		if i > 0:
@@ -843,22 +846,34 @@ func _nova(origin: Vector2, k: float, from_skill: bool, extra_freeze: float) -> 
 			_area(ppos, r, dmg, "frost", "nova", {"freeze": fr * 0.5})
 			_fx("ring", ppos, r, 0.35, Color("bfefff")))
 
+## 暴风雪落在敌人身上;变强靠持续、范围、冷却三条线:持续比冷却长时同时存在好几场,
+## 新的一场优先落在还没被暴风雪罩住的敌群上,叠满了就铺满整个屏幕。
 func _blizzard(k: float) -> void:
 	var n := 2 if necklace_is("lg_blizzard") else 1
+	var r := sk_r("blizzard", 160.0)
+	var dur := 5.0 * (1.0 + sv("blizzard", "last")) * dur_mult() * (2.0 if has_legend("blizzard") else 1.0)
 	for i in n:
-		var at := _densest(700.0)
-		if i > 0:
-			at = ppos + (at - ppos).rotated(PI)
-		var legend := has_legend("blizzard")
-		# 传说「永冬」:暴风雪罩住整个屏幕并跟着角色走
-		var r := BLIZZARD_SCREEN_R if legend else sk_r("blizzard", 160.0)
-		var z := _zone("blizzard", ppos if legend else at, r, 5.0 + sv("blizzard", "last") + (3.0 if legend else 0.0), sk_dmg("blizzard") * k, 0.5)
+		var z := _zone("blizzard", _blizzard_spot(r), r, dur, sk_dmg("blizzard") * k, 0.5)
 		z.slow = slow_amt(0.40 + sv("blizzard", "chill"))
 		z.data["school"] = "frost"
-		if legend:
-			z.follow = "player"
-		if legend and i == 0:
-			break
+
+## 750 内的敌人里,挑周围敌人最多、又不在已有暴风雪中心区的那个;都罩住了就落在最密处。
+func _blizzard_spot(r: float) -> Vector2:
+	var best := Vector2.INF
+	var score := 0
+	for e in _near_list(ppos, 750.0, 40):
+		var covered := false
+		for z in zones:
+			if z.kind == "blizzard" and z.pos.distance_to(e.pos) < z.r * 0.7:
+				covered = true
+				break
+		if covered:
+			continue
+		var c := near(e.pos, r * 0.6).size()
+		if c > score:
+			score = c
+			best = e.pos
+	return best if best != Vector2.INF else _densest(700.0)
 
 func _barrier() -> void:
 	var v := pmax * (0.20 + sv("barrier", "thick")) * (1.0 + stat("shield_amp")) * (2.0 if necklace_is("lg_barrier") else 1.0)
@@ -945,7 +960,7 @@ func _mirror() -> void:
 			c.t = c.dur
 	for i in n:
 		var c := Clone.new()
-		c.dur = 10.0 + sv("mirror", "last")
+		c.dur = (10.0 + sv("mirror", "last")) * dur_mult()
 		c.ang = TAU * i / n
 		c.cd = 0.3 + 0.2 * i
 		c.pos = ppos
@@ -954,7 +969,7 @@ func _mirror() -> void:
 
 func _starwell() -> void:
 	var legend := has_legend("starwell")
-	var z := _zone("well", ppos, sk_r("starwell", 100.0), 4.0 + (2.0 if legend else 0.0), 0.0, 0.25)
+	var z := _zone("well", ppos, sk_r("starwell", 100.0), (4.0 + (2.0 if legend else 0.0)) * dur_mult(), 0.0, 0.25)
 	z.data["heal"] = (0.04 + sv("starwell", "spring")) * (1.3 if flags.has("well_haven") else 1.0)
 	z.data["sanctum"] = sv("starwell", "sanctum")
 	z.data["overheal"] = legend

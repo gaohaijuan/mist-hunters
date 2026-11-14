@@ -160,7 +160,7 @@
  "冰霜之心": "Heart of Frost",
  "里程碑:被冻结的敌人受伤 +20%": "Milestone: frozen enemies take 20% more damage",
  "永冬": "Eternal Winter",
- "暴风雪与冰霜新星范围 +6%/级": "Blizzard and Frost Nova radius +6% per rank",
+ "暴风雪与冰霜新星范围 +6%/级,技能持续时间 +6%/级": "Blizzard and Frost Nova area +6% per rank, skill duration +6% per rank",
  "霜灵": "Frost Spirit",
  "终极:开局用寒冰箭替代火球术;常驻霜灵发射寒冰箭;每 8 秒自动冰霜新星": "Capstone: start with Frostbolt instead of Fireball; a Frost Spirit fights beside you casting Frostbolt; free Frost Nova every 8 s",
  "奥能": "Arcane Focus",
@@ -359,7 +359,7 @@
  "余波": "Echo",
  "冻结结束时再爆一次新星": "Bursts again when the freeze ends",
  "暴风雪": "Blizzard",
- "敌群处暴风雪,持续伤害并减速": "Calls a blizzard on a group of enemies that damages and slows",
+ "在敌人处降下暴风雪,持续伤害并减速;持续比冷却长时,会同时下好几场": "Calls a blizzard down on enemies that damages and slows; when it lasts longer than its cooldown, several rage at once",
  "寒彻": "Bitter Cold",
  "减速 +%s": "Slow +%s",
  "寒冰护盾": "Ice Barrier",
@@ -570,6 +570,8 @@
  "经验 +4%/级": "XP +4% per rank",
  "金币 +25%、经验 +10%": "Gold +25%, XP +10%",
  "智识之戒": "Ring of Insight",
- "暴风雪覆盖整个屏幕并跟随你,持续 +3 秒": "The blizzard covers the whole screen and follows you, +3 s duration",
- "伤害 %s": "Damage %s"
+ "暴风雪持续时间翻倍": "Blizzard lasts twice as long",
+ "伤害 %s": "Damage %s",
+ "无尽寒冬": "Endless Winter",
+ "技能持续时间": "Skill duration"
 }

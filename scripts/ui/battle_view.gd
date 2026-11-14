@@ -91,6 +91,10 @@ func _draw() -> void:
 	var vs := get_viewport_rect().size
 	var view := Rect2(screen_to_world(Vector2.ZERO) - Vector2(200, 200), Vector2(vs.x, vs.y / TILT) + Vector2(400, 400))
 	_draw_ground(view)
+	_bliz_count = 0
+	for z in sim.zones:
+		if z.kind == "blizzard":
+			_bliz_count += 1
 	for z in sim.zones:
 		_draw_zone(z)
 	for l in sim.lairs:
@@ -464,22 +468,17 @@ func _draw_zone(z: Sim.Zone) -> void:
 			_ellipse(s, z.r, Color(0.2, 0.55, 0.2, 0.3))
 			_ellipse(s, z.r, Color(0.3, 0.8, 0.3, 0.9), false, 6.0)
 
-## 暴风雪:淡蓝霜面 + 斜着落下的冰屑与雪片,数量随面积增加;罩住全屏时(永冬)再压一层冷色。
+## 暴风雪:霜面 + 旋转的风雪漩涡 + 斜着落下的冰屑与雪片,数量随面积增加。
+var _bliz_count := 0
 func _draw_blizzard(z: Sim.Zone, s: Vector2) -> void:
 	var fade := clampf(minf(z.t / 0.3, (z.dur - z.t) / 0.5), 0.0, 1.0)
-	var full := z.r >= Sim.BLIZZARD_SCREEN_R
-	if full:
-		var vs := get_viewport_rect().size
-		draw_rect(Rect2(Vector2.ZERO, vs), Color(0.75, 0.9, 1.0, 0.1 * fade))
-		# 全屏:几团大风雪漩涡绕着角色转
-		for i in 3:
-			var off := Vector2.RIGHT.rotated(t * 0.25 + TAU * i / 3.0) * 330.0
-			_vfx("blizzard_swirl", world_to_screen(z.pos + off), 380.0, Color(1, 1, 1, 0.13 * fade), -t * 1.3 - i, true)
-		_vfx("blizzard_swirl", s, 300.0, Color(1, 1, 1, 0.1 * fade), -t * 1.6, true)
-	else:
-		_vfx("frost_ground", s, z.r * 1.05, Color(1, 1, 1, 0.3 * fade), 0.0, true)
-		_vfx("blizzard_swirl", s, z.r * 1.05, Color(1, 1, 1, 0.35 * fade), -t * 1.5, true)
-	var n := clampi(int(z.r * z.r / 1800.0), 24, 260)
+	# 同时下好几场时每场画淡一些、少画些雪片,叠起来不糊成一片
+	var k := 1.0 / sqrt(maxf(1.0, _bliz_count))
+	if z.r < 400.0:
+		_vfx("frost_ground", s, z.r * 1.05, Color(1, 1, 1, 0.3 * fade * k), 0.0, true)
+	_vfx("blizzard_swirl", s, z.r * 1.05, Color(1, 1, 1, maxf(0.12, 0.35 * k) * fade), -t * 1.5 + z.pos.x, true)
+	_ellipse(s, z.r, Color(0.85, 0.97, 1.0, 0.35 * fade), false, 2.0)
+	var n := clampi(int(z.r * z.r / 1800.0 / sqrt(maxf(1.0, _bliz_count))), 16, 260)
 	var fall := Vector2(-0.45, 1.0).normalized()
 	var zid := float(z.get_instance_id() % 997)
 	for i in n:

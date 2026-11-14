@@ -13,7 +13,7 @@ static var STAT_NAMES := {
 	"slow": "减速", "cdr": "冷却缩减", "double": "连放几率", "xp": "经验", "luck": "幸运", "crit": "暴击率",
 	"area": "范围", "armor": "减伤", "hp_pct": "生命上限", "regen": "每秒回复", "speed": "移速", "dodge": "闪避",
 	"thorns": "反伤", "lifesteal": "吸血", "gold": "金币", "pickup": "拾取范围", "shield_core": "每 20 秒护盾",
-	"dash_cd": "闪现冷却缩减", "dash_inv": "闪现无敌", "revive": "复活", "boss_dmg": "首领伤害",
+	"dash_cd": "闪现冷却缩减", "dash_inv": "闪现无敌", "revive": "复活", "boss_dmg": "首领伤害", "dur": "技能持续时间",
 }
 
 static var TYPES := {
@@ -42,7 +42,7 @@ static var TYPES := {
 	# 饰品
 	"tk_double": {"slot": "trinket", "name": "双重咒符", "stats": {"double": 0.05}},
 	"tk_core": {"slot": "trinket", "name": "护盾核心", "stats": {"shield_core": 0.08}},
-	"tk_sand": {"slot": "trinket", "name": "时之沙", "stats": {"dash_cd": 0.15, "dash_inv": 0.2}},
+	"tk_sand": {"slot": "trinket", "name": "时之沙", "stats": {"dur": 0.15, "dash_cd": 0.10}},
 	"tk_cross": {"slot": "trinket", "name": "复活十字", "stats": {"revive": 1.0}, "no_rank": true},
 	# 普通项链(数值型,可替换)
 	"nk_power": {"slot": "necklace", "name": "力量项链", "stats": {"dmg": 0.10}},

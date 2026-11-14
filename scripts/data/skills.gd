@@ -69,13 +69,13 @@ static var SKILLS := {
 		],
 		"legend": {"name": "余波", "desc": "冻结结束时再爆一次新星"}},
 	"blizzard": {"name": "暴风雪", "school": "frost", "cd": 10.0, "dmg": 8.0, "radius": 160.0, "dur": 5.0, "slow": 0.40,
-		"desc": "敌群处暴风雪,持续伤害并减速",
+		"desc": "在敌人处降下暴风雪,持续伤害并减速;持续比冷却长时,会同时下好几场",
 		"branches": [
-			{"id": "last", "name": "持久", "kind": "sec", "per": 1.0, "max": 4, "desc": "持续 +%s"},
+			{"id": "last", "name": "持久", "kind": "pct", "per": 0.25, "max": 5, "desc": "持续 +%s"},
 			{"id": "chill", "name": "寒彻", "kind": "pct", "per": 0.08, "max": 4, "desc": "减速 +%s"},
-			{"id": "wide", "name": "广域", "kind": "pct", "per": 0.20, "max": 5, "desc": "半径 +%s"},
+			{"id": "wide", "name": "广域", "kind": "pct", "per": 0.12, "max": 5, "desc": "半径 +%s"},
 		],
-		"legend": {"name": "永冬", "desc": "暴风雪覆盖整个屏幕并跟随你,持续 +3 秒"}},
+		"legend": {"name": "无尽寒冬", "desc": "暴风雪持续时间翻倍"}},
 	"barrier": {"name": "寒冰护盾", "school": "frost", "cd": 14.0, "dmg": 30.0, "radius": 120.0, "shield": 0.20, "dur": 8.0,
 		"desc": "护盾吸收 20% 最大生命;破碎时冰爆",
 		"branches": [

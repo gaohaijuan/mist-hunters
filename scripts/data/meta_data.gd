@@ -28,7 +28,7 @@ static var TALENTS := [
 	{"id": "i_bite", "tree": "frost", "row": 3, "max": 3, "name": "霜噬", "desc": "减速效果 +5%/级", "stats": {"slow": 0.05}},
 	{"id": "i_glacier", "tree": "frost", "row": 3, "max": 3, "name": "冰川", "desc": "护盾吸收量 +8%/级", "stats": {"shield_amp": 0.08}},
 	{"id": "i_heart", "tree": "frost", "row": 4, "max": 1, "name": "冰霜之心", "desc": "里程碑:被冻结的敌人受伤 +20%", "flag": "frost_heart"},
-	{"id": "i_winter", "tree": "frost", "row": 5, "max": 5, "name": "永冬", "desc": "暴风雪与冰霜新星范围 +6%/级", "stats": {"frost_area": 0.06}},
+	{"id": "i_winter", "tree": "frost", "row": 5, "max": 5, "name": "永冬", "desc": "暴风雪与冰霜新星范围 +6%/级,技能持续时间 +6%/级", "stats": {"frost_area": 0.06, "dur": 0.06}},
 	{"id": "i_ult", "tree": "frost", "row": 6, "max": 1, "name": "霜灵", "desc": "终极:开局用寒冰箭替代火球术;常驻霜灵发射寒冰箭;每 8 秒自动冰霜新星", "flag": "ult_frost"},
 	{"id": "a_power", "tree": "arcane", "row": 0, "max": 5, "name": "奥能", "desc": "星辉系伤害 +4%/级", "stats": {"dmg_arcane": 0.04}},
 	{"id": "a_wise", "tree": "arcane", "row": 0, "max": 5, "name": "奥术智慧", "desc": "经验 +3%/级", "stats": {"xp": 0.03}},
