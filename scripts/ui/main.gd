@@ -2,6 +2,7 @@ extends Node
 ## 入口:菜单 ↔ 战斗 ↔ 结算的流程、输入、存档。
 ## 调试参数(放在 -- 之后):--page=home|maps|talents|armory|ach|battle --map=N --diff=N --seed=N
 ##   --autoplay --speed=N --nolair --profile=<路径> --fresh --shots=<目录> --shot-at=30,120 --offer-shot --quit
+##   --loadout=fireball:12:L,mirror:8(开局直接带技能,见 Sim.debug_loadout)
 
 const STEP := 1.0 / 60.0
 
@@ -78,6 +79,8 @@ func start_battle(map_i: int, diff: int) -> void:
 	cfg["view"] = get_viewport().get_visible_rect().size
 	cfg["cap"] = 300 if OS.has_feature("mobile") else 400
 	sim.start(cfg)
+	if args.has("loadout"):
+		sim.debug_loadout(args.loadout)
 	view = BattleView.new()
 	view.sim = sim
 	view.cam = sim.ppos

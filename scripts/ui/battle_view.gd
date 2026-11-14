@@ -49,6 +49,42 @@ func _blob(foot: Vector2, r: float, h: float, col: Color, flash := 0.0) -> void:
 	draw_circle(c - Vector2(r * 0.18, r * 0.22), r * 0.72, base)
 	draw_circle(c - Vector2(r * 0.35, r * 0.42), r * 0.25, base.lightened(0.45))
 
+## 特效贴图(assets/vfx,黑底转成了透明底,发光部分按亮度透明):主体约占整张的 81%。
+var _vfx_tex := {}
+const VFX_FILL := 0.404
+
+func _vt(id: String) -> Texture2D:
+	if not _vfx_tex.has(id):
+		_vfx_tex[id] = load("res://assets/vfx/%s.png" % id)
+	return _vfx_tex[id]
+
+## 以 c 为中心贴一张特效,主体半径 r;ground 时贴在地面上(先转再纵向压扁)。
+func _vfx(id: String, c: Vector2, r: float, col := Color.WHITE, rot := 0.0, ground := false) -> void:
+	var d := r / VFX_FILL
+	var m := Transform2D(rot, Vector2.ONE, 0.0, Vector2.ZERO)
+	if ground:
+		m = Transform2D(0.0, Vector2(1.0, TILT), 0.0, Vector2.ZERO) * m
+	draw_set_transform_matrix(Transform2D(0.0, c) * m)
+	draw_texture_rect(_vt(id), Rect2(-d / 2.0, -d / 2.0, d, d), false, col)
+	draw_set_transform(Vector2.ZERO)
+
+## 带拖尾的飞行物(图里朝右、头在 head 处):头对准 c,长 len,朝 v 方向。
+func _vfx_bolt(id: String, c: Vector2, v: Vector2, length: float, head := 0.78, col := Color.WHITE) -> void:
+	var sv := Vector2(v.x, v.y * TILT)
+	draw_set_transform(c, sv.angle())
+	draw_texture_rect(_vt(id), Rect2(-length * head, -length / 2.0, length, length), false, col)
+	draw_set_transform(Vector2.ZERO)
+
+## 特效颜色归到流派:冰 / 奥术 / 星 / 火。
+func _fx_school(c: Color) -> String:
+	if c.b > c.r and c.g > c.r * 1.05:
+		return "frost"
+	if c.b > c.g:
+		return "arcane"
+	if c.g > 0.9 and c.b > 0.6:
+		return "star"
+	return "fire"
+
 func _draw() -> void:
 	if sim == null:
 		return
@@ -180,6 +216,8 @@ func _draw_enemy(e: Sim.Enemy) -> void:
 		_draw_enemy_art(e, art, foot)
 		return
 	_blob(foot, e.r, h, col, e.flash * 8.0)
+	if e.freeze_t > 0.0:
+		_vfx("freeze_crystal", foot - Vector2(0, h), e.r * 1.4, Color(1, 1, 1, minf(0.85, e.freeze_t * 3.0)))
 	# 眼睛
 	var c := foot - Vector2(0, h)
 	var dir := (sim.ppos - e.pos).normalized()
@@ -224,6 +262,8 @@ func _draw_enemy_art(e: Sim.Enemy, id: String, foot: Vector2) -> void:
 	if e.hidden:
 		mod.a = 0.25
 	var h := UnitArt.draw(self, id, act, d, time, foot - Vector2(0, bob), k, mod)
+	if e.freeze_t > 0.0:
+		_vfx("freeze_crystal", foot - Vector2(0, h * 0.42), maxf(e.r * 1.3, h * 0.5), Color(1, 1, 1, minf(0.85, e.freeze_t * 3.0)))
 	if not e.boss.is_empty() and e.boss.get("asleep", false):
 		draw_string(font, foot + Vector2(e.r, -h), "Zz", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("e8ecff"))
 	if (e.elite or not e.boss.is_empty()) and e.hp < e.maxhp:
@@ -272,7 +312,7 @@ func _draw_player() -> void:
 		var h := UnitArt.draw(self, "mage", _p_act, UnitArt.dir_of(v, TILT), _p_act_t, foot)
 		var mid := foot - Vector2(0, h * 0.5)
 		if sim.shield > 0.0:
-			draw_arc(mid, 46.0, 0.0, TAU, 40, Color(0.7, 0.92, 1.0, 0.8), 4.0)
+			_vfx("shield_bubble", mid, h * 0.62, Color(1, 1, 1, 0.75 + 0.1 * sin(t * 3.0)))
 		if sim.phoenix_t > 0.0:
 			draw_circle(mid, 48.0, Color(1.0, 0.5, 0.1, 0.35))
 		return
@@ -295,8 +335,18 @@ func _draw_player() -> void:
 	if sim.phoenix_t > 0.0:
 		draw_circle(c, 40.0, Color(1.0, 0.5, 0.1, 0.35))
 
+## 镜像分身:法师本体的半透明紫色镜像(出现时淡入、消失前闪烁);霜灵是小冰团。
 func _draw_clone(cl: Sim.Clone) -> void:
 	var foot := world_to_screen(cl.pos)
+	if not cl.spirit and UnitArt.has("mage", "idle"):
+		var a := minf(1.0, cl.t / 0.25) * (0.45 + 0.35 * absf(sin(t * 14.0)) if cl.dur - cl.t < 1.5 else 1.0)
+		_vfx("arcane_ring", foot, 30.0, Color(1, 1, 1, 0.9 * a), t * 2.0 + cl.ang, true)
+		var v := sim.ppos - cl.pos
+		var act := "cast" if fmod(cl.t, 1.0) < UnitArt.length("mage", "cast") * 0.5 else "idle"
+		var h := UnitArt.draw(self, "mage", act, UnitArt.dir_of(-v if v.length() > 1.0 else sim.pface, TILT), cl.t, foot, 0.95,
+			Color(1.35, 1.1, 1.9, 0.82 * a))
+		_vfx("spark", foot - Vector2(0, h * 0.85), 10.0 + 3.0 * sin(t * 9.0 + cl.ang), Color(1, 0.8, 1, a))
+		return
 	_ellipse(foot, 12.0, Color(0, 0, 0, 0.2))
 	var col := Color(0.6, 0.85, 1.0, 0.75) if cl.spirit else Color(0.85, 0.7, 1.0, 0.6)
 	_blob(foot, 11.0, 28.0, col)
@@ -381,20 +431,22 @@ func _draw_zone(z: Sim.Zone) -> void:
 						var ang2 := z.dir.angle() - z.arc / 2.0 + z.arc * i / 12.0
 						pts3.append(world_to_screen(z.pos + Vector2.RIGHT.rotated(ang2) * z.r * k))
 					draw_colored_polygon(pts3, Color(1.0, 0.3, 0.25, 0.3))
-		"rain", "lava", "embers":
-			_ellipse(s, z.r, Color(1.0, 0.45, 0.15, 0.25))
-			_ellipse(s, z.r, Color(1.0, 0.6, 0.2, 0.6), false, 2.0)
-			if z.kind == "rain":
-				for i in 4:
-					var off := Vector2.RIGHT.rotated(t * 3.0 + i * 1.7) * z.r * 0.6 * fmod(t + i * 0.3, 1.0)
-					draw_circle(world_to_screen(z.pos + off) - Vector2(0, 40.0 * (1.0 - fmod(t * 2.0 + i * 0.25, 1.0))), 7.0, Color("ffb347"))
+		"rain":
+			_draw_firerain(z, s)
+		"lava", "embers":
+			var fade := clampf(minf(z.t / 0.2, (z.dur - z.t) / 0.4), 0.0, 1.0)
+			_vfx("lava_pool", s, z.r * 1.05, Color(1, 1, 1, 0.85 * fade), z.pos.x * 0.01, true)
+			if z.kind == "embers":
+				_vfx("ember", s - Vector2(0, 10.0 + 14.0 * fmod(t * 1.5 + z.pos.y * 0.01, 1.0)), 12.0, Color(1, 1, 1, fade))
 		"blizzard":
 			_draw_blizzard(z, s)
 		"well":
-			_ellipse(s, z.r, Color(0.9, 0.85, 0.3, 0.22))
-			_ellipse(s, z.r, Color(1.0, 0.95, 0.5, 0.8), false, 3.0)
+			var fade := clampf(minf(z.t / 0.3, (z.dur - z.t) / 0.4), 0.0, 1.0)
+			_vfx("heal_well", s, z.r, Color(1, 1, 1, 0.6 * fade), 0.0, true)
+			_vfx("magic_circle", s, z.r * 0.95, Color(1, 1, 1, 0.8 * fade), t * 0.4, true)
 		"ice":
-			_ellipse(s, z.r, Color(0.75, 0.95, 1.0, 0.3))
+			var fade := clampf((z.dur - z.t) / 0.5, 0.0, 1.0)
+			_vfx("frost_ground", s, z.r * 1.1, Color(1, 1, 1, 0.7 * fade), z.pos.x * 0.01, true)
 		"blood":
 			_ellipse(s, z.r, Color(0.7, 0.05, 0.1, 0.35))
 		"vine":
@@ -407,11 +459,15 @@ func _draw_blizzard(z: Sim.Zone, s: Vector2) -> void:
 	var full := z.r >= Sim.BLIZZARD_SCREEN_R
 	if full:
 		var vs := get_viewport_rect().size
-		draw_rect(Rect2(Vector2.ZERO, vs), Color(0.75, 0.9, 1.0, 0.13 * fade))
+		draw_rect(Rect2(Vector2.ZERO, vs), Color(0.75, 0.9, 1.0, 0.1 * fade))
+		# 全屏:几团大风雪漩涡绕着角色转
+		for i in 3:
+			var off := Vector2.RIGHT.rotated(t * 0.25 + TAU * i / 3.0) * 330.0
+			_vfx("blizzard_swirl", world_to_screen(z.pos + off), 380.0, Color(1, 1, 1, 0.13 * fade), -t * 1.3 - i, true)
+		_vfx("blizzard_swirl", s, 300.0, Color(1, 1, 1, 0.1 * fade), -t * 1.6, true)
 	else:
-		_ellipse(s, z.r, Color(0.75, 0.92, 1.0, 0.2 * fade))
-		_ellipse(s, z.r, Color(0.85, 0.97, 1.0, 0.55 * fade), false, 3.0)
-		_ellipse(s, z.r * (0.55 + 0.1 * sin(t * 2.0)), Color(0.9, 0.98, 1.0, 0.1 * fade))
+		_vfx("frost_ground", s, z.r * 1.05, Color(1, 1, 1, 0.3 * fade), 0.0, true)
+		_vfx("blizzard_swirl", s, z.r * 1.05, Color(1, 1, 1, 0.35 * fade), -t * 1.5, true)
 	var n := clampi(int(z.r * z.r / 1800.0), 24, 260)
 	var fall := Vector2(-0.45, 1.0).normalized()
 	var zid := float(z.get_instance_id() % 997)
@@ -427,13 +483,40 @@ func _draw_blizzard(z: Sim.Zone, s: Vector2) -> void:
 		var a := fade * minf(1.0, (1.0 - ph) * 4.0) * 0.9
 		if i % 3 == 0:
 			draw_line(p, p + fall * 16.0, Color(0.85, 0.96, 1.0, a), 2.5)
+		elif i % 3 == 1:
+			_vfx("snowflake", p, 5.0 + h * 5.0, Color(1, 1, 1, a), t * 2.0 + h * 6.0)
 		else:
 			draw_circle(p, 2.0 + h * 2.0, Color(1, 1, 1, a))
 		if ph > 0.92:
 			draw_circle(ground, 5.0, Color(0.8, 0.95, 1.0, (1.0 - ph) * 8.0 * 0.5 * fade))
 
+## 流星火雨:淡淡的火光地面 + 细边 + 一直往下落的火滴(范围大、常有几处叠在一起,地面不能画重),落地溅起小火星。
+func _draw_firerain(z: Sim.Zone, s: Vector2) -> void:
+	var fade := clampf(minf(z.t / 0.3, (z.dur - z.t) / 0.5), 0.0, 1.0)
+	_ellipse(s, z.r, Color(1.0, 0.45, 0.15, 0.05 * fade))
+	_ellipse(s, z.r, Color(1.0, 0.6, 0.2, 0.45 * fade), false, 2.0)
+	var n := clampi(int(z.r * z.r / 1500.0), 10, 60)
+	var zid := float(z.get_instance_id() % 997)
+	for i in n:
+		var h := fposmod(sin(i * 12.9898 + zid * 7.1) * 43758.5453, 1.0)
+		var h2 := fposmod(sin(i * 78.233 + zid * 3.3) * 12543.123, 1.0)
+		var ground := world_to_screen(z.pos + Vector2.RIGHT.rotated(h * TAU) * sqrt(h2) * z.r)
+		var ph := fposmod(t * (1.4 + h2) + h, 1.0)
+		var p := ground - Vector2(-0.25, 1.0) * (1.0 - ph) * 220.0
+		_vfx("fire_drop", p - Vector2(0, 18), 26.0, Color(1, 1, 1, fade * minf(1.0, ph * 5.0)), 0.24)
+		if ph > 0.85:
+			_vfx("ember", ground, 10.0 + (ph - 0.85) * 120.0, Color(1, 1, 1, (1.0 - ph) * 6.0 * fade))
+
+const PROJ_ART := {"fireball": ["fire_orb", 9.0], "frostbolt": ["frost_bolt", 10.0], "missiles": ["arcane_orb", 9.0]}
+
 func _draw_proj(p: Sim.Proj) -> void:
 	var s := world_to_screen(p.pos) - Vector2(0, 22)
+	if PROJ_ART.has(p.skill):
+		var art: Array = PROJ_ART[p.skill]
+		var id: String = "ice_lance" if p.big and p.skill == "frostbolt" else art[0]
+		var v := p.vel if p.orbit_t <= 0.0 else (p.pos - sim.ppos).orthogonal()
+		_vfx_bolt(id, s, v, p.r * float(art[1]) * (1.4 if p.big else 1.0))
+		return
 	var col: Color = SkillData.SCHOOLS.get(p.school, {"color": Color.WHITE}).color
 	draw_circle(s, p.r + 5.0, Color(col, 0.3))
 	draw_circle(s, p.r, col)
@@ -442,14 +525,25 @@ func _draw_proj(p: Sim.Proj) -> void:
 func _draw_fx(f: Sim.Fx) -> void:
 	var k := f.t / f.dur
 	var s := world_to_screen(f.pos)
+	var school := _fx_school(f.color)
 	match f.kind:
 		"ring":
-			_ellipse(s, f.r * (0.6 + 0.4 * k), Color(f.color, 0.8 * (1.0 - k)), false, 6.0)
-		"boom", "slam":
+			var id: String = {"fire": "fire_ring", "frost": "frost_ring", "arcane": "arcane_ring"}.get(school, "shockwave")
+			_vfx(id, s, f.r * (0.55 + 0.5 * k), Color(1, 1, 1, 1.0 - k * k), k * 0.6, true)
+		"boom":
+			var id: String = {"fire": "fire_burst", "frost": "frost_ring", "arcane": "star_burst", "star": "star_burst"}.get(school)
+			_vfx(id, s - Vector2(0, f.r * 0.25), f.r * (0.6 + 0.55 * k), Color(1, 1, 1, 1.0 - k * k), k * 0.8)
+			_vfx("shockwave", s, f.r * (0.7 + 0.5 * k), Color(f.color, 0.6 * (1.0 - k)), 0.0, true)
+		"slam":
 			_ellipse(s, f.r * (0.5 + 0.5 * k), Color(f.color, 0.45 * (1.0 - k)))
-		"charge", "star":
-			_ellipse(s, f.r * (1.0 - k * 0.5), Color(f.color, 0.4), false, 3.0)
+		"charge":
+			# 炎爆:地上红色法阵,陨石从右上方砸下来
+			_vfx("magic_circle", s, f.r, Color(1.0, 0.45, 0.25, 0.4 + 0.5 * k), t * 1.5, true)
+			_vfx("meteor", s + Vector2(260, -460) * (1.0 - k) - Vector2(0, 30), minf(f.r * 0.55, 60.0))
+		"star":
+			_vfx("magic_circle", s, f.r, Color(1.0, 0.95, 0.6, 0.35 + 0.5 * k), -t, true)
+			_vfx("star", s - Vector2(0, 420.0 * (1.0 - k) + 20.0), f.r * 0.7, Color.WHITE, t * 4.0)
 		"dash":
 			draw_circle(s - Vector2(0, 26), 20.0 * (1.0 - k), Color(f.color, 0.5))
 		"shield":
-			draw_arc(s - Vector2(0, 26), 40.0 + 10.0 * k, 0.0, TAU, 40, Color(f.color, 1.0 - k), 4.0)
+			_vfx("shield_bubble", s - Vector2(0, 40), 40.0 + 14.0 * k, Color(1, 1, 1, 1.0 - k))

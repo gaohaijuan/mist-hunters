@@ -13,7 +13,7 @@ const BASE_PICKUP := 90.0
 const DASH_DIST := 220.0
 const DASH_CD := 8.0
 const MAX_TEXTS := 60
-const AREA_PER_RANK := 0.06
+const AREA_PER_RANK := 0.08
 ## 经验与金币改为击杀即到账后(以前有不少没捡到),普通怪的经验按这个比例压回原来的升级节奏。
 const KILL_XP := 0.55
 const BLIZZARD_SCREEN_R := 900.0      # 永冬:比手机竖屏的可视范围还大
@@ -414,7 +414,7 @@ func sk_cd(id: String) -> float:
 		v *= 1.3
 	return v
 
-## 范围技能每强化一阶范围再 +6%,升得越多越看得出变大。
+## 范围技能每强化一阶范围再 +8%,升得越多越看得出变大。
 func sk_r(id: String, base: float) -> float:
 	var v := base * area_mult() * (1.0 + sv(id, "wide")) * (1.0 + AREA_PER_RANK * (skill_level(id) - 1))
 	if id == "nova" or id == "blizzard":
@@ -651,6 +651,30 @@ func _mirror_echo(id: String) -> void:
 		if not c.spirit:
 			cast(id, c.pos, 0.4 if all else 0.5)
 
+## 分身施放的主攻技能:优先火球、冰箭、飞弹里先学的那个,否则冷却最短的伤害技能。
+func _main_attack() -> String:
+	for id in slots:
+		if id in ["fireball", "frostbolt", "missiles"]:
+			return id
+	var best := ""
+	for id in slots:
+		if id in ["mirror", "starwell", "barrier"]:
+			continue
+		if best == "" or float(sk(id).cd) < float(sk(best).cd):
+			best = id
+	return best
+
+## 技能每升 every 级多 1 个(发、支、颗、处、个)。
+func _per_lv(id: String, every: int) -> int:
+	return (skill_level(id) - 1) / every
+
+## n 发的出射角度:7 发以内按 step 摆成扇形,8 发起均匀环射一圈。
+func _spread(n: int, step: float) -> Array:
+	var out: Array = []
+	for i in n:
+		out.append(TAU * i / n if n >= 8 else (i - (n - 1) / 2.0) * step)
+	return out
+
 func _longest_cd_skill() -> String:
 	var best := ""
 	var bcd := -1.0
@@ -703,16 +727,23 @@ func _new_proj(id: String, origin: Vector2, dir: Vector2, spd: float, dmg: float
 
 func _fireball(origin: Vector2, k: float, opt: Dictionary) -> void:
 	var setlv := int(flags.get("set_mist", 0))
-	var n := 1 + int(sv("fireball", "multi")) + setlv
-	if has_legend("fireball") and int(skills.fireball.casts) % 4 == 0:
-		n = 6
+	var n := 1 + int(sv("fireball", "multi")) + setlv + _per_lv("fireball", 3)
 	var dir := _aim(origin)
-	var spread := 0.16
 	var lance := necklace_is("lg_fireball")
 	var blast: float = 50.0 * area_mult() * (1.0 + sv("fireball", "blast")) * (1.0 + stat("blast")) \
 		* (1.0 + [0.0, 0.30, 0.45][setlv])
-	for i in n:
-		var a := (i - (n - 1) / 2.0) * spread
+	# 传说「炽焰连珠」:每第 4 次向四周连射 3 圈
+	var waves := 3 if has_legend("fireball") and int(skills.fireball.casts) % 4 == 0 and k >= 1.0 else 1
+	if waves > 1:
+		n = maxi(n, 12)
+	for w in waves:
+		if w == 0:
+			_fireball_volley(origin, dir.rotated(0.13 * w), n, k, opt, lance, blast)
+		else:
+			after(0.15 * w, func(): _fireball_volley(ppos, dir.rotated(0.13 * w), n, k, opt, lance, blast))
+
+func _fireball_volley(origin: Vector2, dir: Vector2, n: int, k: float, opt: Dictionary, lance: bool, blast: float) -> void:
+	for a in _spread(n, 0.16):
 		var p := _new_proj("fireball", origin, dir.rotated(a), 600.0 if lance else 520.0, sk_dmg("fireball") * k * (1.5 if opt.crit else 1.0))
 		p.r = 10.0
 		p.life = 1.5
@@ -728,7 +759,7 @@ func _fireball(origin: Vector2, k: float, opt: Dictionary) -> void:
 			p.blast = blast
 
 func _pyroblast(k: float, opt: Dictionary) -> void:
-	var n := 1 + int(sv("pyroblast", "chain")) + (1 if necklace_is("lg_pyroblast") else 0)
+	var n := 1 + int(sv("pyroblast", "chain")) + (1 if necklace_is("lg_pyroblast") else 0) + _per_lv("pyroblast", 4)
 	var targets := _highest(n, 800.0)
 	if targets.is_empty():
 		return
@@ -769,13 +800,13 @@ func _flameshock(origin: Vector2, k: float, opt: Dictionary) -> void:
 			_fx("ring", ppos, r * 1.6, 0.3, Color("ff9a4d")))
 
 func _firerain(k: float) -> void:
-	var n := 1 + int(sv("firerain", "twin"))
+	var n := 1 + int(sv("firerain", "twin")) + _per_lv("firerain", 6)
 	var r := sk_r("firerain", 130.0) * (1.5 if necklace_is("lg_firerain") else 1.0)
 	var dur := 4.0 + sv("firerain", "last")
 	for i in n:
 		var at := _densest(700.0)
 		if i > 0:
-			at += Vector2(rng.randf_range(-200, 200), rng.randf_range(-200, 200))
+			at = ppos + Vector2.RIGHT.rotated(TAU * i / n + rng.randf() * 0.5) * rng.randf_range(200.0, 420.0)
 		var z := _zone("rain", at, r, dur, sk_dmg("firerain") * k, 0.5)
 		z.data["school"] = "fire"
 		if has_legend("firerain") and i == 0:
@@ -784,11 +815,10 @@ func _firerain(k: float) -> void:
 			z.data["end_boom"] = sk_dmg("firerain") * k * 4.0
 
 func _frostbolt(origin: Vector2, k: float, opt: Dictionary) -> void:
-	var n := 1 + int(sv("frostbolt", "multi"))
+	var n := 1 + int(sv("frostbolt", "multi")) + _per_lv("frostbolt", 3)
 	var dir := _aim(origin)
 	var legend := has_legend("frostbolt")
-	for i in n:
-		var a := (i - (n - 1) / 2.0) * 0.2
+	for a in _spread(n, 0.2):
 		var p := _new_proj("frostbolt", origin, dir.rotated(a), 560.0, sk_dmg("frostbolt") * k * (1.5 if opt.crit else 1.0))
 		p.r = 18.0 if legend else 8.0
 		p.big = legend
@@ -836,8 +866,8 @@ func _barrier() -> void:
 	_fx("shield", ppos, 40.0, 0.4, Color("9fe6ff"))
 
 func _missiles(origin: Vector2, k: float, opt: Dictionary) -> void:
-	var n := 3 + int(sv("missiles", "multi"))
-	var pool := _near_list(origin, 750.0, 8)
+	var n := 3 + int(sv("missiles", "multi")) + _per_lv("missiles", 2)
+	var pool := _near_list(origin, 750.0, 24)
 	if pool.is_empty():
 		return
 	var legend := has_legend("missiles")
@@ -876,17 +906,18 @@ func _arcblast(origin: Vector2, k: float, opt: Dictionary) -> void:
 			_fx("ring", ppos, r, 0.3, Color("d9b8ff")))
 
 func _starfall(k: float, opt: Dictionary) -> void:
-	var n := 3 + int(sv("starfall", "multi"))
+	var n := 3 + int(sv("starfall", "multi")) + _per_lv("starfall", 2)
 	var r := sk_r("starfall", 60.0)
 	var dmg := sk_dmg("starfall") * k * (1.5 if opt.crit else 1.0)
 	var mark := sv("starfall", "mark")
-	var pool := _near_list(ppos, 700.0, 30)
+	var pool := _near_list(ppos, 800.0, 40)
 	var spots: Array = []
 	for i in n:
 		if pool.is_empty():
 			spots.append(ppos + Vector2(rng.randf_range(-300, 300), rng.randf_range(-300, 300)))
 		else:
-			spots.append(pool[rng.randi() % pool.size()].pos)
+			# 先砸不同的敌人,敌人不够再重复
+			spots.append(pool[(i * 7 + rng.randi() % 3) % pool.size()].pos if i >= pool.size() else pool[i].pos)
 	if necklace_is("lg_starfall") and not pool.is_empty():
 		spots.append({"giant": pool[0].pos})
 	var small := has_legend("starfall")
@@ -906,16 +937,20 @@ func _starfall(k: float, opt: Dictionary) -> void:
 				_fx("boom", at2, rr * 0.6, 0.25, Color("fff2a8")))
 
 func _mirror() -> void:
-	var n := 1 + int(sv("mirror", "twin"))
+	var n := 1 + int(sv("mirror", "twin")) + _per_lv("mirror", 4)
 	if has_legend("mirror"):
 		n *= 2
+	for c in clones:
+		if not c.spirit:
+			c.t = c.dur
 	for i in n:
 		var c := Clone.new()
-		c.dur = 8.0 + sv("mirror", "last")
+		c.dur = 10.0 + sv("mirror", "last")
 		c.ang = TAU * i / n
 		c.cd = 0.3 + 0.2 * i
 		c.pos = ppos
 		clones.append(c)
+		_fx("ring", ppos, 90.0, 0.35, Color("d9b8ff"))
 
 func _starwell() -> void:
 	var legend := has_legend("starwell")
@@ -931,7 +966,8 @@ func _clones(dt: float) -> void:
 		var c: Clone = clones[i]
 		c.t += dt
 		c.ang += dt * 1.2
-		c.pos = ppos + Vector2(cos(c.ang), sin(c.ang)) * (70.0 if c.spirit else 90.0)
+		var orbit := 70.0 if c.spirit else 90.0 + 12.0 * clones.size()
+		c.pos = ppos + Vector2(cos(c.ang), sin(c.ang)) * orbit
 		c.cd -= dt
 		if c.spirit:
 			if c.cd <= 0.0 and skills.has("frostbolt"):
@@ -939,9 +975,11 @@ func _clones(dt: float) -> void:
 				cast("frostbolt", c.pos, 0.6)
 			elif c.cd <= 0.0 and not skills.has("frostbolt"):
 				c.cd = 1.6
-		elif c.cd <= 0.0 and skills.has("fireball"):
-			c.cd = maxf(0.6, sk_cd("fireball"))
-			cast("fireball", c.pos, 0.5)
+		elif c.cd <= 0.0:
+			var main := _main_attack()
+			c.cd = maxf(0.6, sk_cd(main)) if main != "" else 1.0
+			if main != "":
+				cast(main, c.pos, 0.5)
 		if c.t >= c.dur:
 			if has_legend("mirror"):
 				_area(c.pos, 120.0, sk_dmg("fireball") * 3.0 if skills.has("fireball") else 60.0, "arcane", "mirror", {})
@@ -1950,6 +1988,26 @@ func _apply_card(c: Dictionary) -> void:
 		"gold":
 			gold += int(c.get("amount", 50))
 			gold_total += int(c.get("amount", 50))
+
+## 调试(截图、试特效):直接带上技能。spec 形如 "fireball:12:L,mirror:8" = 技能:等级:L 为质变;
+## 多出的等级按分支轮流加(蓝色品质),不超过各分支上限。
+func debug_loadout(spec: String) -> void:
+	for part in spec.split(",", false):
+		var a := part.split(":")
+		var id := a[0]
+		if not SkillData.SKILLS.has(id):
+			continue
+		if not skills.has(id):
+			_learn(id, 2)
+		var want := int(a[1]) if a.size() > 1 else 1
+		var guard := 0
+		while skill_level(id) < want and guard < 200:
+			guard += 1
+			for b in SkillData.branches_of(id):
+				if skill_level(id) < want and int(skills[id].tiers.get(b.id, 0)) < int(b.max):
+					_apply_card({"kind": "branch", "skill": id, "branch": b.id, "q": 2})
+		if a.size() > 2 and a[2] == "L":
+			skills[id].legend = true
 
 ## 重掷:每局免费若干次,之后花金币(30 起,每次 +15)。
 func reroll() -> bool:
