@@ -212,7 +212,7 @@ func _draw_enemy(e: Sim.Enemy) -> void:
 	if e.elite or not e.boss.is_empty():
 		_ellipse(foot, e.r * 1.15, Color(1.0, 0.82, 0.3, 0.6), false, 4.0)
 	var art := _enemy_art(e)
-	if art != "":
+	if not art.is_empty():
 		_draw_enemy_art(e, art, foot)
 		return
 	_blob(foot, e.r, h, col, e.flash * 8.0)
@@ -233,26 +233,37 @@ func _draw_enemy(e: Sim.Enemy) -> void:
 		draw_rect(Rect2(top, Vector2(w, 7)), Color(0, 0, 0, 0.6))
 		draw_rect(Rect2(top, Vector2(w * e.hp / e.maxhp, 7)), Color("ff5a5a"))
 
-## 有正式模型的怪:行为 → 模型(首领按模板)。没有的返回 ""(仍画占位圆球)。
-const ENEMY_ART := {"charger": ["charger", 18.0]}
-const BOSS_ART := {"colossus": ["colossus", 46.0]}
+## 有正式模型的怪:行为 → [模型, 该模型按原尺寸显示时的碰撞半径, 动作方式](首领按模板)。没有的返回空(仍画占位圆球)。
+## 动作方式:"" 用模型自带的走/飞动画;float 原地上下飘;hop 一跳一跳地走;fly 离地飞(有扇翅动画)。
+const ENEMY_ART := {"swarm": ["wisp", 14.0, "float"], "bat": ["bat", 11.0, "fly"], "golem": ["golem", 22.0, ""],
+	"shroom": ["shroom", 15.0, "hop"], "charger": ["charger", 18.0, ""], "assassin": ["assassin", 15.0, ""]}
+const BOSS_ART := {"colossus": ["colossus", 46.0, ""], "knight": ["knight", 40.0, ""], "eye": ["eye", 44.0, "float"],
+	"minieye": ["eye", 44.0, "float"], "final": ["final", 52.0, "float"], "treant": ["treant", 50.0, ""],
+	"frog": ["frog", 44.0, "hop"], "twin_a": ["twin", 36.0, "float"], "twin_b": ["twin", 36.0, "float"],
+	"raven": ["raven", 42.0, "fly"]}
 
-func _enemy_art(e: Sim.Enemy) -> String:
+func _enemy_art(e: Sim.Enemy) -> Array:
 	var a: Array = BOSS_ART.get(e.boss.get("tpl", ""), []) if not e.boss.is_empty() else ENEMY_ART.get(e.beh, [])
-	return a[0] if not a.is_empty() and UnitArt.has(a[0]) else ""
+	return a if not a.is_empty() and UnitArt.has(a[0]) else []
 
-func _draw_enemy_art(e: Sim.Enemy, id: String, foot: Vector2) -> void:
-	var base: float = (BOSS_ART.get(e.boss.get("tpl", ""), []) if not e.boss.is_empty() else ENEMY_ART[e.beh])[1]
-	var k := e.r / base
+func _draw_enemy_art(e: Sim.Enemy, art: Array, foot: Vector2) -> void:
+	var id: String = art[0]
+	var k := e.r / float(art[1])
 	var v := e.dir if e.dir.length() > 0.05 else sim.ppos - e.pos
 	var d := UnitArt.dir_of(v, TILT)
 	var act := "walk" if UnitArt.has(id, "walk") else "idle"
 	# 冻住、眩晕时停在当前帧;每只怪错开相位,免得整群同步迈腿
-	var time := e.id * 0.137 if e.freeze_t > 0.0 or e.stun_t > 0.0 else t + e.id * 0.137
+	var held := e.freeze_t > 0.0 or e.stun_t > 0.0
+	var time := e.id * 0.137 if held else t + e.id * 0.137
 	var bob := 0.0
-	if act == "idle" and UnitArt.info(id, act).frames == 1:
-		bob = absf(sin(t * 4.0 + e.id)) * 3.0 * k
-	var mod := Color.WHITE
+	match art[2]:
+		"float":
+			bob = (7.0 + 4.0 * sin(time * 3.0)) * k
+		"hop":
+			bob = absf(sin(time * 6.0)) * 9.0 * k if e.dir.length() > 0.05 else 0.0
+		"fly":
+			bob = (18.0 + 3.0 * sin(time * 5.0)) * k
+	var mod := Color(0.8, 0.88, 1.3) if e.boss.get("tpl", "") == "twin_b" else Color.WHITE
 	if e.freeze_t > 0.0:
 		mod = Color(0.7, 0.9, 1.35)
 	elif e.burn_t > 0.0:
@@ -261,7 +272,7 @@ func _draw_enemy_art(e: Sim.Enemy, id: String, foot: Vector2) -> void:
 		mod = mod.lerp(Color(2.2, 2.2, 2.2), clampf(e.flash * 8.0, 0.0, 1.0))
 	if e.hidden:
 		mod.a = 0.25
-	var h := UnitArt.draw(self, id, act, d, time, foot - Vector2(0, bob), k, mod)
+	var h := UnitArt.draw(self, id, act, d, time, foot - Vector2(0, bob), k, mod) + bob
 	if e.freeze_t > 0.0:
 		_vfx("freeze_crystal", foot - Vector2(0, h * 0.42), maxf(e.r * 1.3, h * 0.5), Color(1, 1, 1, minf(0.85, e.freeze_t * 3.0)))
 	if not e.boss.is_empty() and e.boss.get("asleep", false):
