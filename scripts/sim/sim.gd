@@ -165,6 +165,7 @@ var want_dash := false
 
 var ppos := Vector2.ZERO
 var pface := Vector2.RIGHT
+var cast_seq := 0                  # 主角每施放一次 +1(只给画面播施法动作用)
 var php := 100.0
 var pmax := 100.0
 var shield := 0.0
@@ -618,6 +619,7 @@ func _want_cast(id: String) -> bool:
 
 ## 施放并处理连放(双重咒符、双生法杖、奥术强化)。
 func _cast_with_echo(id: String) -> void:
+	cast_seq += 1
 	cast(id, ppos, 1.0)
 	_mirror_echo(id)
 	var chance := stat("double") + (0.2 if flags.has("ult_arcane") else 0.0)

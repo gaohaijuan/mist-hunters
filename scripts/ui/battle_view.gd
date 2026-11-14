@@ -29,6 +29,7 @@ func _process(delta: float) -> void:
 	if sim == null:
 		return
 	cam = cam.lerp(sim.ppos, minf(1.0, delta * 10.0))
+	_player_act(delta)
 	queue_redraw()
 
 func _ellipse(c: Vector2, r: float, col: Color, filled := true, width := 2.0) -> void:
@@ -156,6 +157,10 @@ func _draw_enemy(e: Sim.Enemy) -> void:
 		return
 	if e.elite or not e.boss.is_empty():
 		_ellipse(foot, e.r * 1.15, Color(1.0, 0.82, 0.3, 0.6), false, 4.0)
+	var art := _enemy_art(e)
+	if art != "":
+		_draw_enemy_art(e, art, foot)
+		return
 	_blob(foot, e.r, h, col, e.flash * 8.0)
 	# 眼睛
 	var c := foot - Vector2(0, h)
@@ -172,10 +177,86 @@ func _draw_enemy(e: Sim.Enemy) -> void:
 		draw_rect(Rect2(top, Vector2(w, 7)), Color(0, 0, 0, 0.6))
 		draw_rect(Rect2(top, Vector2(w * e.hp / e.maxhp, 7)), Color("ff5a5a"))
 
+## 有正式模型的怪:行为 → 模型(首领按模板)。没有的返回 ""(仍画占位圆球)。
+const ENEMY_ART := {"charger": ["charger", 18.0]}
+const BOSS_ART := {"colossus": ["colossus", 46.0]}
+
+func _enemy_art(e: Sim.Enemy) -> String:
+	var a: Array = BOSS_ART.get(e.boss.get("tpl", ""), []) if not e.boss.is_empty() else ENEMY_ART.get(e.beh, [])
+	return a[0] if not a.is_empty() and UnitArt.has(a[0]) else ""
+
+func _draw_enemy_art(e: Sim.Enemy, id: String, foot: Vector2) -> void:
+	var base: float = (BOSS_ART.get(e.boss.get("tpl", ""), []) if not e.boss.is_empty() else ENEMY_ART[e.beh])[1]
+	var k := e.r / base
+	var v := e.dir if e.dir.length() > 0.05 else sim.ppos - e.pos
+	var d := UnitArt.dir_of(v, TILT)
+	var act := "walk" if UnitArt.has(id, "walk") else "idle"
+	# 冻住、眩晕时停在当前帧;每只怪错开相位,免得整群同步迈腿
+	var time := e.id * 0.137 if e.freeze_t > 0.0 or e.stun_t > 0.0 else t + e.id * 0.137
+	var bob := 0.0
+	if act == "idle" and UnitArt.info(id, act).frames == 1:
+		bob = absf(sin(t * 4.0 + e.id)) * 3.0 * k
+	var mod := Color.WHITE
+	if e.freeze_t > 0.0:
+		mod = Color(0.7, 0.9, 1.35)
+	elif e.burn_t > 0.0:
+		mod = Color(1.25, 0.9, 0.75)
+	if e.flash > 0.0:
+		mod = mod.lerp(Color(2.2, 2.2, 2.2), clampf(e.flash * 8.0, 0.0, 1.0))
+	if e.hidden:
+		mod.a = 0.25
+	var h := UnitArt.draw(self, id, act, d, time, foot - Vector2(0, bob), k, mod)
+	if not e.boss.is_empty() and e.boss.get("asleep", false):
+		draw_string(font, foot + Vector2(e.r, -h), "Zz", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("e8ecff"))
+	if (e.elite or not e.boss.is_empty()) and e.hp < e.maxhp:
+		var w := e.r * 2.4
+		var top := foot - Vector2(w / 2.0, h + 12.0)
+		draw_rect(Rect2(top, Vector2(w, 7)), Color(0, 0, 0, 0.6))
+		draw_rect(Rect2(top, Vector2(w * e.hp / e.maxhp, 7)), Color("ff5a5a"))
+
+## 法师的动作:受击 > 移动走路 > 施法 > 待机。受击、施法各播完一遍。
+var _p_act := "idle"
+var _p_act_t := 0.0
+var _p_hp := -1.0
+var _p_casts := 0
+
+func _player_act(delta: float) -> void:
+	_p_act_t += delta
+	var hurt := _p_hp >= 0.0 and sim.php < _p_hp - 0.01
+	_p_hp = sim.php
+	var moving := sim.move_dir.length() > 0.1
+	var casted := sim.cast_seq != _p_casts
+	_p_casts = sim.cast_seq
+	var busy := (_p_act == "hurt" or _p_act == "cast") and _p_act_t < UnitArt.length("mage", _p_act)
+	if hurt and UnitArt.has("mage", "hurt") and _p_act != "hurt":
+		_set_p_act("hurt")
+	elif moving:
+		if _p_act != "walk" and not (busy and _p_act == "hurt"):
+			_set_p_act("walk")
+	elif busy:
+		pass
+	elif casted and UnitArt.has("mage", "cast"):
+		_set_p_act("cast")
+	elif _p_act != "idle":
+		_set_p_act("idle")
+
+func _set_p_act(a: String) -> void:
+	_p_act = a
+	_p_act_t = 0.0
+
 func _draw_player() -> void:
 	var foot := world_to_screen(sim.ppos)
 	_ellipse(foot, 18.0, Color(0, 0, 0, 0.3))
 	if sim.php > 0.0 and sim.pinv > 0.0 and fmod(t, 0.2) < 0.1:
+		return
+	if UnitArt.has("mage", _p_act):
+		var v := sim.move_dir if sim.move_dir.length() > 0.1 else sim.pface
+		var h := UnitArt.draw(self, "mage", _p_act, UnitArt.dir_of(v, TILT), _p_act_t, foot)
+		var mid := foot - Vector2(0, h * 0.5)
+		if sim.shield > 0.0:
+			draw_arc(mid, 46.0, 0.0, TAU, 40, Color(0.7, 0.92, 1.0, 0.8), 4.0)
+		if sim.phoenix_t > 0.0:
+			draw_circle(mid, 48.0, Color(1.0, 0.5, 0.1, 0.35))
 		return
 	var bob := sin(t * 10.0) * 2.0 if sim.move_dir.length() > 0.1 else 0.0
 	var c := foot - Vector2(0, 26 + bob)
