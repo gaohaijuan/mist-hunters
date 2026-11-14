@@ -106,7 +106,7 @@ static var ACHIEVEMENTS := [
 	{"id": "first_win", "name": "初次胜利", "desc": "任意地图打死终焉首领", "reward": "首次升级 4 选一"},
 	{"id": "kills_1000", "name": "千人斩", "desc": "累计击杀 1000", "reward": "每局 +1 次免费重掷", "stat": "kills", "need": 1000},
 	{"id": "chests_30", "name": "寻宝人", "desc": "累计开宝箱 30 个", "reward": "解锁放逐(每局 3 次)", "stat": "chests", "need": 30},
-	{"id": "levels_200", "name": "取舍", "desc": "累计升级 200 次", "reward": "解锁跳过(不选卡换金币)", "stat": "levels", "need": 200},
+	{"id": "levels_200", "name": "取舍", "desc": "累计升级 100 次", "reward": "解锁跳过(不选卡换金币)", "stat": "levels", "need": 100},
 	{"id": "lairs_20", "name": "巢穴猎手", "desc": "累计击杀巢穴首领 20 只", "reward": "宝箱起价 20 → 15", "stat": "lairs", "need": 20},
 	{"id": "lucky", "name": "幸运星", "desc": "一局拿到 3 张橙卡", "reward": "幸运永久 +5%"},
 	{"id": "endless_25", "name": "无尽 25", "desc": "无尽存活到 25:00", "reward": "天赋经验 +10%"},

@@ -28,7 +28,7 @@ const TIMED_KEEP := [0.10, 0.15, 0.25, 0.50]          # 存档装备几率
 const LAIR_HP := [1800.0, 5400.0, 6000.0, 18000.0]
 const LAIR_DMG := [12.0, 16.0, 16.0, 22.0]
 const LAIR_TEMPLATE := ["treant", "frog", "twins", "raven"]
-const LAIR_LEVEL := [10, 22, 34, 46]
+const LAIR_LEVEL := [7, 13, 18, 24]
 const LAIR_GOLD := [40, 70, 100, 140]
 const LAIR_FLOOR_Q := [1, 2, 2, 3]
 const LAIR_RESPAWN := 75.0
@@ -97,5 +97,7 @@ static func floor_count(t: float) -> int:
 	return 8 + int(8.0 * t / 60.0)
 
 ## 经验曲线(§9):升到 L+1 级所需经验。
+## 前几级和以前差不多快,之后按三次方变慢,20 级起每级再 ×1.15:8 分钟大约 25 级,
+## 杀得特别多的流派也只多几级,不会滚到 40 级。
 static func xp_need(level: int) -> int:
-	return int(5.0 + 3.0 * level + 0.16 * level * level)
+	return int(5.0 + 3.0 * level + 0.07 * level * level * level * pow(1.15, maxi(0, level - 20)))

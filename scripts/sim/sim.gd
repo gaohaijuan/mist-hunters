@@ -7,13 +7,13 @@ const PR := 14.0                 # 玩家碰撞半径
 const CELL := 80.0               # 空间网格边长
 const BASE_HP := 100.0
 ## 每升一级所有技能伤害 +3%(机器人试玩:只靠卡牌追不上怪物血量)。
-const LEVEL_DMG := 0.03
+const LEVEL_DMG := 0.06
 const BASE_SPEED := 220.0
 const BASE_PICKUP := 90.0
 const DASH_DIST := 220.0
 const DASH_CD := 8.0
 const MAX_TEXTS := 60
-const AREA_PER_RANK := 0.08
+const AREA_PER_RANK := 0.15
 ## 经验与金币改为击杀即到账后(以前有不少没捡到),普通怪的经验按这个比例压回原来的升级节奏。
 const KILL_XP := 0.55
 
@@ -343,7 +343,7 @@ func recalc() -> void:
 				s[k] = s.get(k, 0.0) + gs[k]
 	st = s
 	var old_max := pmax
-	pmax = (BASE_HP + 3.0 * (level - 1)) * (1.0 + stat("hp_pct"))   # 每升一级生命上限 +3
+	pmax = (BASE_HP + 6.0 * (level - 1)) * (1.0 + stat("hp_pct"))   # 每升一级生命上限 +6
 	if old_max > 0.0 and pmax > old_max:
 		php += pmax - old_max
 	php = minf(php, pmax)
@@ -417,7 +417,7 @@ func sk_cd(id: String) -> float:
 		v *= 1.3
 	return v
 
-## 范围技能每强化一阶范围再 +8%,升得越多越看得出变大。
+## 范围技能每强化一阶范围再 +15%,升得越多越看得出变大。
 func sk_r(id: String, base: float) -> float:
 	var v := base * area_mult() * (1.0 + sv(id, "wide")) * (1.0 + AREA_PER_RANK * (skill_level(id) - 1))
 	if id == "nova" or id == "blizzard":
@@ -550,7 +550,7 @@ func hurt(amount: float, src: Enemy = null, mech := false) -> void:
 		d *= 3.0
 	for z in zones:
 		if z.kind == "well" and ppos.distance_to(z.pos) < z.r:
-			d *= 1.0 - float(z.data.get("sanctum", 0.0))
+			d *= 1.0 - minf(0.7, float(z.data.get("sanctum", 0.0)))
 			break
 	if src != null and src.alive:
 		if stat("thorns") > 0.0 and not src.boss.has("tpl"):
@@ -730,7 +730,7 @@ func _new_proj(id: String, origin: Vector2, dir: Vector2, spd: float, dmg: float
 
 func _fireball(origin: Vector2, k: float, opt: Dictionary) -> void:
 	var setlv := int(flags.get("set_mist", 0))
-	var n := 1 + int(sv("fireball", "multi")) + setlv + _per_lv("fireball", 3)
+	var n := 1 + int(sv("fireball", "multi")) + setlv + _per_lv("fireball", 2)
 	var dir := _aim(origin)
 	var lance := necklace_is("lg_fireball")
 	var blast: float = 50.0 * area_mult() * (1.0 + sv("fireball", "blast")) * (1.0 + stat("blast")) \
@@ -762,7 +762,7 @@ func _fireball_volley(origin: Vector2, dir: Vector2, n: int, k: float, opt: Dict
 			p.blast = blast
 
 func _pyroblast(k: float, opt: Dictionary) -> void:
-	var n := 1 + int(sv("pyroblast", "chain")) + (1 if necklace_is("lg_pyroblast") else 0) + _per_lv("pyroblast", 4)
+	var n := 1 + int(sv("pyroblast", "chain")) + (1 if necklace_is("lg_pyroblast") else 0) + _per_lv("pyroblast", 2)
 	var targets := _highest(n, 800.0)
 	if targets.is_empty():
 		return
@@ -803,7 +803,7 @@ func _flameshock(origin: Vector2, k: float, opt: Dictionary) -> void:
 			_fx("ring", ppos, r * 1.6, 0.3, Color("ff9a4d")))
 
 func _firerain(k: float) -> void:
-	var n := 1 + int(sv("firerain", "twin")) + _per_lv("firerain", 6)
+	var n := 1 + int(sv("firerain", "twin")) + _per_lv("firerain", 3)
 	var r := sk_r("firerain", 130.0) * (1.5 if necklace_is("lg_firerain") else 1.0)
 	var dur := (4.0 + sv("firerain", "last")) * dur_mult()
 	for i in n:
@@ -818,7 +818,7 @@ func _firerain(k: float) -> void:
 			z.data["end_boom"] = sk_dmg("firerain") * k * 4.0
 
 func _frostbolt(origin: Vector2, k: float, opt: Dictionary) -> void:
-	var n := 1 + int(sv("frostbolt", "multi")) + _per_lv("frostbolt", 3)
+	var n := 1 + int(sv("frostbolt", "multi")) + _per_lv("frostbolt", 2)
 	var dir := _aim(origin)
 	var legend := has_legend("frostbolt")
 	for a in _spread(n, 0.2):
@@ -881,7 +881,7 @@ func _barrier() -> void:
 	_fx("shield", ppos, 40.0, 0.4, Color("9fe6ff"))
 
 func _missiles(origin: Vector2, k: float, opt: Dictionary) -> void:
-	var n := 3 + int(sv("missiles", "multi")) + _per_lv("missiles", 2)
+	var n := 3 + int(sv("missiles", "multi")) + _per_lv("missiles", 1)
 	var pool := _near_list(origin, 750.0, 24)
 	if pool.is_empty():
 		return
@@ -921,7 +921,7 @@ func _arcblast(origin: Vector2, k: float, opt: Dictionary) -> void:
 			_fx("ring", ppos, r, 0.3, Color("d9b8ff")))
 
 func _starfall(k: float, opt: Dictionary) -> void:
-	var n := 3 + int(sv("starfall", "multi")) + _per_lv("starfall", 2)
+	var n := 3 + int(sv("starfall", "multi")) + _per_lv("starfall", 1)
 	var r := sk_r("starfall", 60.0)
 	var dmg := sk_dmg("starfall") * k * (1.5 if opt.crit else 1.0)
 	var mark := sv("starfall", "mark")
@@ -952,7 +952,7 @@ func _starfall(k: float, opt: Dictionary) -> void:
 				_fx("boom", at2, rr * 0.6, 0.25, Color("fff2a8")))
 
 func _mirror() -> void:
-	var n := 1 + int(sv("mirror", "twin")) + _per_lv("mirror", 4)
+	var n := 1 + int(sv("mirror", "twin")) + _per_lv("mirror", 2)
 	if has_legend("mirror"):
 		n *= 2
 	for c in clones:
@@ -1768,7 +1768,7 @@ func _lairs(dt: float) -> void:
 			announce.append(Lang.t("首领回巢,生命回满"))
 
 func lair_rec_level(l: Lair) -> int:
-	return WorldData.LAIR_LEVEL[l.idx] + 12 * (l.level - 1)
+	return WorldData.LAIR_LEVEL[l.idx] + 6 * (l.level - 1)
 
 # ------------------------------------------------------------------ 杂项
 func _decay(dt: float) -> void:
@@ -2175,7 +2175,7 @@ func _boss_dead(e: Enemy) -> void:
 			l.boss = []
 			l.respawn_t = 50.0 if diff >= 2 else WorldData.LAIR_RESPAWN
 			lair_kills += 1
-			_drop("xp", e.pos, xp_need * 3)
+			_drop("xp", e.pos, int(xp_need * 0.6))   # 巢穴首领:大半级,奖励主要是装备与金币
 			_drop("gold", e.pos + Vector2(30, 0), WorldData.LAIR_GOLD[l.idx] + 40 * (l.level - 1))
 			offer_queue.append(WorldData.LAIR_FLOOR_Q[l.idx] if l.level == 1 else mini(4, WorldData.LAIR_FLOOR_Q[l.idx] + 1))
 			announce.append(Lang.t("击败巢穴首领!%d 秒后更强的首领归来") % int(l.respawn_t))
@@ -2187,7 +2187,7 @@ func _boss_dead(e: Enemy) -> void:
 			var i := int(b.idx)
 			var k := i % 4
 			_drop("gold", e.pos, [80, 120, 160, 200][k])
-			_drop("xp", e.pos + Vector2(-30, 0), xp_need * 2)
+			_drop("xp", e.pos + Vector2(-30, 0), xp_need)   # 定时首领:一级
 			if rng.randf() < WorldData.TIMED_GEAR[k]:
 				offer_queue.append(1 + k / 2)
 			_keep_roll(i)
