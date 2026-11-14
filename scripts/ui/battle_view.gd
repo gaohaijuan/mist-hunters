@@ -93,11 +93,29 @@ func _draw() -> void:
 	for f in sim.fx:
 		_draw_fx(f)
 	for tx in sim.texts:
+		if tx.kind != "":
+			_draw_reward(tx)
+			continue
 		var a: float = 1.0 - tx.t / 0.7
 		var s := world_to_screen(tx.pos) - Vector2(0, 30)
 		var size := 26 if tx.big else 18
 		draw_string_outline(font, s, Lang.check(tx.text), HORIZONTAL_ALIGNMENT_CENTER, -1, size, 5, Color(0, 0, 0, a * 0.8))
 		draw_string(font, s, tx.text, HORIZONTAL_ALIGNMENT_CENTER, -1, size, Color(tx.color, a))
+
+## 击杀奖励:魔兽争霸赏金式的 “+数字” 从尸体处慢慢上飘、最后 0.4 秒淡出;金币带金币图标。
+func _draw_reward(tx: Sim.FText) -> void:
+	var a := clampf((1.1 - tx.t) / 0.4, 0.0, 1.0)
+	var pop := 1.0 + 0.35 * maxf(0.0, 1.0 - tx.t / 0.12)
+	var size := int((22.0 if tx.big else 17.0) * pop)
+	var s := world_to_screen(tx.pos)
+	var w := font.get_string_size(tx.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var icon := 0.0
+	if tx.kind == "gold":
+		icon = size * 0.95
+		UIArt.draw(self, "icons/common/gold_coin.png", Rect2(s + Vector2(-(w + icon) / 2.0, -size * 0.8), Vector2(icon, icon)), Color(1, 1, 1, a))
+	var p := s + Vector2(-(w + icon) / 2.0 + icon, 0)
+	draw_string_outline(font, p, tx.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 5, Color(0.05, 0.03, 0.1, a * 0.85))
+	draw_string(font, p, tx.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(tx.color, a))
 
 func _draw_ground(view: Rect2) -> void:
 	var m: Dictionary = WorldData.MAPS[sim.map_i]
@@ -371,8 +389,7 @@ func _draw_zone(z: Sim.Zone) -> void:
 					var off := Vector2.RIGHT.rotated(t * 3.0 + i * 1.7) * z.r * 0.6 * fmod(t + i * 0.3, 1.0)
 					draw_circle(world_to_screen(z.pos + off) - Vector2(0, 40.0 * (1.0 - fmod(t * 2.0 + i * 0.25, 1.0))), 7.0, Color("ffb347"))
 		"blizzard":
-			_ellipse(s, z.r, Color(0.7, 0.9, 1.0, 0.22))
-			_ellipse(s, z.r, Color(0.8, 0.95, 1.0, 0.6), false, 2.0)
+			_draw_blizzard(z, s)
 		"well":
 			_ellipse(s, z.r, Color(0.9, 0.85, 0.3, 0.22))
 			_ellipse(s, z.r, Color(1.0, 0.95, 0.5, 0.8), false, 3.0)
@@ -383,6 +400,37 @@ func _draw_zone(z: Sim.Zone) -> void:
 		"vine":
 			_ellipse(s, z.r, Color(0.2, 0.55, 0.2, 0.3))
 			_ellipse(s, z.r, Color(0.3, 0.8, 0.3, 0.9), false, 6.0)
+
+## 暴风雪:淡蓝霜面 + 斜着落下的冰屑与雪片,数量随面积增加;罩住全屏时(永冬)再压一层冷色。
+func _draw_blizzard(z: Sim.Zone, s: Vector2) -> void:
+	var fade := clampf(minf(z.t / 0.3, (z.dur - z.t) / 0.5), 0.0, 1.0)
+	var full := z.r >= Sim.BLIZZARD_SCREEN_R
+	if full:
+		var vs := get_viewport_rect().size
+		draw_rect(Rect2(Vector2.ZERO, vs), Color(0.75, 0.9, 1.0, 0.13 * fade))
+	else:
+		_ellipse(s, z.r, Color(0.75, 0.92, 1.0, 0.2 * fade))
+		_ellipse(s, z.r, Color(0.85, 0.97, 1.0, 0.55 * fade), false, 3.0)
+		_ellipse(s, z.r * (0.55 + 0.1 * sin(t * 2.0)), Color(0.9, 0.98, 1.0, 0.1 * fade))
+	var n := clampi(int(z.r * z.r / 1800.0), 24, 260)
+	var fall := Vector2(-0.45, 1.0).normalized()
+	var zid := float(z.get_instance_id() % 997)
+	for i in n:
+		# 每片固定一个落点,按自己的周期从高处斜落下来
+		var h := fposmod(sin(i * 12.9898 + zid * 7.1) * 43758.5453, 1.0)
+		var h2 := fposmod(sin(i * 78.233 + zid * 3.3) * 12543.123, 1.0)
+		var ang := h * TAU
+		var dist := sqrt(h2) * z.r
+		var ground := world_to_screen(z.pos + Vector2.RIGHT.rotated(ang) * dist)
+		var ph := fposmod(t * (1.1 + h2 * 0.8) + h, 1.0)
+		var p := ground - fall * (1.0 - ph) * 150.0
+		var a := fade * minf(1.0, (1.0 - ph) * 4.0) * 0.9
+		if i % 3 == 0:
+			draw_line(p, p + fall * 16.0, Color(0.85, 0.96, 1.0, a), 2.5)
+		else:
+			draw_circle(p, 2.0 + h * 2.0, Color(1, 1, 1, a))
+		if ph > 0.92:
+			draw_circle(ground, 5.0, Color(0.8, 0.95, 1.0, (1.0 - ph) * 8.0 * 0.5 * fade))
 
 func _draw_proj(p: Sim.Proj) -> void:
 	var s := world_to_screen(p.pos) - Vector2(0, 22)

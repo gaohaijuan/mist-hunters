@@ -38,7 +38,7 @@ static var TYPES := {
 	"rg_swift": {"slot": "ring", "name": "迅捷之戒", "stats": {"cdr": 0.06}},
 	"rg_leech": {"slot": "ring", "name": "吸血之戒", "stats": {"lifesteal": 0.008}},
 	"rg_greed": {"slot": "ring", "name": "贪婪之戒", "stats": {"gold": 0.25}},
-	"rg_pull": {"slot": "ring", "name": "引力之戒", "stats": {"pickup": 0.30}},
+	"rg_pull": {"slot": "ring", "name": "智识之戒", "stats": {"xp": 0.15}},
 	# 饰品
 	"tk_double": {"slot": "trinket", "name": "双重咒符", "stats": {"double": 0.05}},
 	"tk_core": {"slot": "trinket", "name": "护盾核心", "stats": {"shield_core": 0.08}},

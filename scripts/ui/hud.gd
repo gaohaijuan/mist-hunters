@@ -117,15 +117,16 @@ func _layout() -> void:
 		R.ban = A(560, 270, 800, 40, "C")
 		R.mm = A(1631, 55, 238, 220, "R"); R.mm_title = A(1612, 5, 279, 56, "R"); R.mm_t = A(1650, 15, 204, 32, "R")
 		R.pause = A(1536, 8, 66, 66, "R")
-		R.lair = A(1505, 289, 405, 279, "R"); R.lair_title = A(1512, 292, 390, 42, "R"); R.lair_t = A(1580, 296, 250, 32, "R")
+		# 右侧一列与小地图同宽:巢穴只留 4 个头像+推荐等级,伤害统计只列前 3
+		R.lair = A(1612, 282, 279, 104, "R")
 		R.lair_rows = []
 		for i in 4:
-			R.lair_rows.append([A(1525, 340 + 56 * i, 68, 54, "R"), A(1600, 350 + 56 * i, 190, 30, "R"), A(1795, 350 + 56 * i, 100, 30, "R")])
-		R.dmg = A(1470, 590, 444, 289, "R"); R.dmg_title = A(1479, 591, 427, 56, "R"); R.dmg_t = A(1540, 604, 350, 32, "R")
+			R.lair_rows.append([A(1625 + 66 * i, 289, 58, 58, "R"), Rect2(), A(1621 + 66 * i, 347, 66, 28, "R")])
+		R.dmg = A(1612, 396, 279, 168, "R"); R.dmg_title = A(1616, 398, 271, 42, "R"); R.dmg_t = A(1630, 403, 243, 30, "R")
 		R.dmg_rows = []
-		for i in 5:
-			var y := 658.0 + 42.0 * i
-			R.dmg_rows.append([A(1495, y, 34, 34, "R"), A(1536, y, 170, 34, "R"), A(1706, y, 100, 34, "R"), A(1810, y, 80, 34, "R")])
+		for i in 3:
+			var y := 450.0 + 36.0 * i
+			R.dmg_rows.append([A(1626, y, 30, 30, "R"), A(1662, y, 112, 30, "R"), A(1774, y, 62, 30, "R"), A(1836, y, 46, 30, "R")])
 		R.gear = []
 		for i in 6:
 			R.gear.append(A(642 + 102 * i, 782, 88, 79, "C", "B"))
@@ -202,8 +203,6 @@ func _build() -> void:
 	for i in 3:
 		UIArt.art(frames, ["hud/ico_damage.png", "hud/ico_gold.png", "hud/ico_kills.png"][i], R.strip_i[i])
 	UIArt.art(frames, "hud/panel_dark.png", R.lair)
-	if not port:
-		UIArt.art(frames, "hud/panel_header.png", R.lair_title)
 	for i in 4:
 		UIArt.art(frames, "hud/boss_head_%s.png" % LAIR_HEADS[i], R.lair_rows[i][0])
 	if not port:
@@ -218,18 +217,14 @@ func _build() -> void:
 	lab.ban = []
 	for i in 3:
 		lab.ban.append(_lab(Rect2(R.ban.position + Vector2(0, R.ban.size.y * 1.1 * i), R.ban.size), 32, Color(1, 0.95, 0.75)))
-	if not port:
-		_lab(R.lair_t, 28, UIArt.GOLD, HORIZONTAL_ALIGNMENT_CENTER, Lang.t("巢穴"))
 	lab.lair = []
 	for i in 4:
-		if not port:
-			_lab(R.lair_rows[i][1], 24, UIArt.TEXT, HORIZONTAL_ALIGNMENT_LEFT, WorldData.MAPS[sim.map_i].lairs[i])
-		lab.lair.append(_lab(R.lair_rows[i][2], 22, UIArt.TEXT, HORIZONTAL_ALIGNMENT_RIGHT if not port else HORIZONTAL_ALIGNMENT_CENTER))
-	lab.dmg_t = _lab(R.dmg_t, 26, UIArt.GOLD)
+		lab.lair.append(_lab(R.lair_rows[i][2], 20, UIArt.TEXT, HORIZONTAL_ALIGNMENT_CENTER))
+	var fs := 22 if port else 19
+	lab.dmg_t = _lab(R.dmg_t, 26 if port else 21, UIArt.GOLD)
 	lab.dmg = []
-	for i in 5:
-		var row: Array = R.dmg_rows[i]
-		lab.dmg.append([_lab(row[1], 22, UIArt.TEXT, HORIZONTAL_ALIGNMENT_LEFT), _lab(row[2], 22, UIArt.TEXT, HORIZONTAL_ALIGNMENT_RIGHT), _lab(row[3], 22, UIArt.DIM, HORIZONTAL_ALIGNMENT_RIGHT)])
+	for row in R.dmg_rows:
+		lab.dmg.append([_lab(row[1], fs, UIArt.TEXT, HORIZONTAL_ALIGNMENT_LEFT), _lab(row[2], fs, UIArt.TEXT, HORIZONTAL_ALIGNMENT_RIGHT), _lab(row[3], fs, UIArt.DIM, HORIZONTAL_ALIGNMENT_RIGHT)])
 	lab.sbadge = []
 	for i in 6:
 		lab.sbadge.append(_lab(R.sbadge[i].grow(-R.sbadge[i].size.x * 0.12), 22, UIArt.TEXT))
@@ -344,8 +339,8 @@ func _update_labels() -> void:
 	var total := 0.0
 	for kk in sim.dmg_by:
 		total += float(sim.dmg_by[kk])
-	_put(lab.dmg_t, Lang.t("伤害统计 · 总计 %s") % num(total))
-	for i in 5:
+	_put(lab.dmg_t, Lang.t("伤害统计 · 总计 %s" if port else "伤害 %s") % num(total))
+	for i in lab.dmg.size():
 		var row: Array = lab.dmg[i]
 		if i < top.size():
 			var id: String = top[i][0]
@@ -497,7 +492,7 @@ func _paint_over(ci: CanvasItem) -> void:
 			UIArt.draw_nine(ci, "hud/panel_dark.png", R.dmg)
 			UIArt.draw_nine(ci, "hud/panel_header.png", R.dmg_title)
 		var top := _dmg_top()
-		for i in top.size():
+		for i in mini(top.size(), R.dmg_rows.size()):
 			if SkillData.SKILLS.has(top[i][0]):
 				UIArt.draw(ci, "icons/skills/%s.png" % top[i][0], R.dmg_rows[i][0])
 	if port:

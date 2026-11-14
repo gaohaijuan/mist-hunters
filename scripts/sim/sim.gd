@@ -13,6 +13,10 @@ const BASE_PICKUP := 90.0
 const DASH_DIST := 220.0
 const DASH_CD := 8.0
 const MAX_TEXTS := 60
+const AREA_PER_RANK := 0.06
+## 经验与金币改为击杀即到账后(以前有不少没捡到),普通怪的经验按这个比例压回原来的升级节奏。
+const KILL_XP := 0.55
+const BLIZZARD_SCREEN_R := 900.0      # 永冬:比手机竖屏的可视范围还大
 
 class Enemy:
 	var id := 0
@@ -144,6 +148,7 @@ class Fx:
 class FText:
 	var pos := Vector2.ZERO
 	var text := ""
+	var kind := ""               # 空 = 伤害数字;xp / gold / heal = 击杀奖励
 	var t := 0.0
 	var color := Color.WHITE
 	var big := false
@@ -409,8 +414,9 @@ func sk_cd(id: String) -> float:
 		v *= 1.3
 	return v
 
+## 范围技能每强化一阶范围再 +6%,升得越多越看得出变大。
 func sk_r(id: String, base: float) -> float:
-	var v := base * area_mult() * (1.0 + sv(id, "wide"))
+	var v := base * area_mult() * (1.0 + sv(id, "wide")) * (1.0 + AREA_PER_RANK * (skill_level(id) - 1))
 	if id == "nova" or id == "blizzard":
 		v *= 1.0 + stat("frost_area")
 	return v
@@ -813,11 +819,16 @@ func _blizzard(k: float) -> void:
 		var at := _densest(700.0)
 		if i > 0:
 			at = ppos + (at - ppos).rotated(PI)
-		var z := _zone("blizzard", at, sk_r("blizzard", 140.0), 5.0 + sv("blizzard", "last"), sk_dmg("blizzard") * k, 0.5)
+		var legend := has_legend("blizzard")
+		# 传说「永冬」:暴风雪罩住整个屏幕并跟着角色走
+		var r := BLIZZARD_SCREEN_R if legend else sk_r("blizzard", 160.0)
+		var z := _zone("blizzard", ppos if legend else at, r, 5.0 + sv("blizzard", "last") + (3.0 if legend else 0.0), sk_dmg("blizzard") * k, 0.5)
 		z.slow = slow_amt(0.40 + sv("blizzard", "chill"))
 		z.data["school"] = "frost"
-		if has_legend("blizzard"):
-			z.follow = "crowd"
+		if legend:
+			z.follow = "player"
+		if legend and i == 0:
+			break
 
 func _barrier() -> void:
 	var v := pmax * (0.20 + sv("barrier", "thick")) * (1.0 + stat("shield_amp")) * (2.0 if necklace_is("lg_barrier") else 1.0)
@@ -1071,11 +1082,11 @@ func _kill(e: Enemy, school: String, src: String) -> void:
 		return
 	kills += 1
 	kill_log.append(time)
-	var xpk := 1.0 + stat("xp")
-	_drop("xp", e.pos, maxi(1, int(round(e.xp * (1.5 + time / 300.0) * xpk))))
+	var xpk := 1.0 + stat("xp") + stat("pickup") * 0.5
+	_drop("xp", e.pos, maxi(1, int(round(e.xp * (1.5 + time / 300.0) * xpk * KILL_XP))))
 	if e.elite:
 		elite_kills += 1
-		_drop("gold", e.pos, rng.randi_range(15, 30))
+		_drop("gold", e.pos, rng.randi_range(8, 15))
 		_drop("magnet", e.pos + Vector2(20, 0), 1)
 		offer_queue.append(1)
 		announce.append(Lang.t("精英倒下:免费宝箱!"))
@@ -1083,7 +1094,7 @@ func _kill(e: Enemy, school: String, src: String) -> void:
 			var z := _zone("blood", e.pos, 120.0, 6.0, 0.0, 0.5)
 			z.data["enemy_heal"] = 0.05
 	else:
-		if rng.randf() < 0.25:
+		if rng.randf() < 0.12:
 			_drop("gold", e.pos, rng.randi_range(1, 3))
 		if rng.randf() < 0.002:
 			_drop("magnet", e.pos, 1)
@@ -1119,12 +1130,32 @@ func _kill(e: Enemy, school: String, src: String) -> void:
 			p.hit[e.id] = true
 			p.skill = "shatter"
 
+## 击杀奖励直接到账(不再掉落在地上让人捡),死亡位置飘出 “+数字”(魔兽争霸赏金样式)。
+## 旧的拾取范围属性折半算进经验加成;磁铁不再需要。
 func _drop(kind: String, p: Vector2, v: int) -> void:
-	var g := Pickup.new()
-	g.kind = kind
-	g.pos = p + Vector2(rng.randf_range(-8, 8), rng.randf_range(-8, 8))
-	g.value = v
-	pickups.append(g)
+	match kind:
+		"xp":
+			gain_xp(v)
+			_reward_text(p, "+%d" % v, "xp")
+		"gold":
+			var g := int(round(v * (1.0 + stat("gold"))))
+			gold += g
+			gold_total += g
+			_reward_text(p, "+%d" % g, "gold")
+		"fruit":
+			heal(pmax * 0.15)
+			_reward_text(p, "+%d" % int(pmax * 0.15), "heal")
+
+func _reward_text(p: Vector2, s: String, kind: String) -> void:
+	if texts.size() >= MAX_TEXTS + 40 and kind == "xp":
+		return
+	var t := FText.new()
+	t.pos = p + Vector2(rng.randf_range(-6, 6), -24.0)
+	t.text = s
+	t.kind = kind
+	t.color = {"xp": Color("b9a4ff"), "gold": Color("ffd84a"), "heal": Color("7dff8a")}[kind]
+	t.big = kind != "xp"
+	texts.append(t)
 
 # ------------------------------------------------------------------ 刷怪
 func _ring_pos() -> Vector2:
@@ -1694,8 +1725,9 @@ func _decay(dt: float) -> void:
 			fx.remove_at(i)
 	for i in range(texts.size() - 1, -1, -1):
 		texts[i].t += dt
-		texts[i].pos.y -= 40.0 * dt
-		if texts[i].t >= 0.7:
+		var rw: bool = texts[i].kind != ""
+		texts[i].pos.y -= (28.0 if rw else 40.0) * dt
+		if texts[i].t >= (1.1 if rw else 0.7):
 			texts.remove_at(i)
 
 func _fx(kind: String, p: Vector2, r: float, dur: float, c: Color, dir := Vector2.ZERO) -> void:
@@ -2104,7 +2136,7 @@ func _keep_roll(i: int) -> void:
 		owned.append(slot)
 		cfg["owned"] = owned
 		var q := SkillData.roll_quality(rng, luck())
-		var pool: Array = MetaData.KEEP_AFFIXES.keys()
+		var pool: Array = MetaData.KEEP_AFFIXES.keys().filter(func(a): return a != "pickup")
 		var aff: Array = []
 		for n in mini(q, 3):
 			var a: String = pool[rng.randi() % pool.size()]

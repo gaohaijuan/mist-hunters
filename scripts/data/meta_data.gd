@@ -35,7 +35,7 @@ static var TALENTS := [
 	{"id": "a_keen", "tree": "arcane", "row": 1, "max": 3, "name": "奥术敏锐", "desc": "幸运 +4%/级", "stats": {"luck": 0.04}},
 	{"id": "a_flow", "tree": "arcane", "row": 1, "max": 3, "name": "法力涌流", "desc": "全部冷却 −2%/级", "stats": {"cdr": 0.02}},
 	{"id": "a_hand", "tree": "arcane", "row": 2, "max": 1, "name": "开局之手", "desc": "里程碑:每局多 1 次免费重掷,首次升级 5 选一", "flag": "opening_hand"},
-	{"id": "a_pull", "tree": "arcane", "row": 3, "max": 3, "name": "星辰引力", "desc": "拾取范围 +10%/级", "stats": {"pickup": 0.10}},
+	{"id": "a_pull", "tree": "arcane", "row": 3, "max": 3, "name": "星辰启迪", "desc": "经验 +4%/级", "stats": {"xp": 0.04}},
 	{"id": "a_twice", "tree": "arcane", "row": 3, "max": 3, "name": "双重施法", "desc": "技能重复施放几率 +3%/级", "stats": {"double": 0.03}},
 	{"id": "a_haven", "tree": "arcane", "row": 4, "max": 1, "name": "星辉庇护", "desc": "里程碑:星泉回复 +30%,并必出现在第一次升级", "flag": "well_haven"},
 	{"id": "a_warp", "tree": "arcane", "row": 5, "max": 5, "name": "时间扭曲", "desc": "闪现冷却 −6%/级", "stats": {"dash_cd": 0.06}},
@@ -71,7 +71,7 @@ const STAR_STEP := 0.20
 
 static var SETS := {
 	"mistwalker": {"name": "雾行者套", "map": 0,
-		"t3": "金币 +25%、拾取 +30%", "t3_stats": {"gold": 0.25, "pickup": 0.30},
+		"t3": "金币 +25%、经验 +10%", "t3_stats": {"gold": 0.25, "xp": 0.10},
 		"t6": "火球术 +1 发、爆炸半径 +30%", "t6x": "火球术 +2 发、爆炸半径 +45%"},
 	"emberheart": {"name": "熔心套", "map": 1,
 		"t3": "烈焰系伤害 +12%", "t3_stats": {"dmg_fire": 0.12},
