@@ -3,6 +3,8 @@ extends Node
 ## 调试参数(放在 -- 之后):--page=home|maps|talents|armory|ach|battle --map=N --diff=N --seed=N
 ##   --autoplay --speed=N --nolair --profile=<路径> --fresh --shots=<目录> --shot-at=30,120 --offer-shot --quit
 ##   --loadout=fireball:12:L,mirror:8(开局直接带技能,见 Sim.debug_loadout)
+##   --ads=none|preview(广告后端,默认按平台:安卓真广告、电脑调试版测试广告)
+## 广告与统计:Ads / Analytics 各一个实例挂在这里(scripts/services/,文档 docs/ads_analytics.md)。
 
 const STEP := 1.0 / 60.0
 
@@ -20,6 +22,7 @@ var shots_taken := 0
 var offer_shot_done := false
 var recorded := false
 var frames := 0
+var last_level := 0
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
@@ -31,6 +34,9 @@ func _ready() -> void:
 		profile.load_file()
 	Lang.scan = args.has("i18n-scan")
 	Lang.use(args.get("lang", String(profile.data.lang)))
+	Analytics.setup(self, "none" if args.has("autoplay") else "")
+	Analytics.set_player_enabled(bool(profile.data.analytics))
+	Ads.setup(self, args.get("ads", "none" if args.has("autoplay") else ""))
 	speed = maxi(1, int(args.get("speed", "1")))
 	if args.has("shots"):
 		DirAccess.make_dir_recursive_absolute(args.shots)
@@ -72,13 +78,20 @@ func start_battle(map_i: int, diff: int) -> void:
 	_clear_battle()
 	if menu != null:
 		menu.visible = false
+		menu._viewed = ""     # 回菜单时再记一次 screen_view
 	recorded = false
 	offer_shot_done = false
 	sim = Sim.new()
 	var cfg := profile.run_config(map_i, diff, int(args.get("seed", "0")))
 	cfg["view"] = get_viewport().get_visible_rect().size
 	cfg["cap"] = 300 if OS.has_feature("mobile") else 400
+	if Ads.inst != null and Ads.inst.mode != "none" and not args.has("autoplay"):
+		cfg["ad_revive"] = true
+		cfg["ad_rerolls"] = Ads.AD_REROLLS
 	sim.start(cfg)
+	last_level = sim.level
+	Analytics.event("screen_view", {"screen_name": "battle", "screen_class": "battle"})
+	Analytics.event("run_start", {"map": map_i, "diff": diff, "runs": int(profile.data.stats.runs)})
 	if args.has("loadout"):
 		sim.debug_loadout(args.loadout)
 	view = BattleView.new()
@@ -103,7 +116,15 @@ func record_results(res: Dictionary) -> Dictionary:
 	recorded = true
 	var out := profile.apply_results(res)
 	profile.save()
+	var result := "won" if res.won else ("lost" if sim != null and sim.state == "lost" else "quit")
+	Analytics.event("run_end", {"map": res.map, "diff": res.diff, "result": result, "time_s": int(res.time),
+		"level": res.level, "kills": res.kills, "crystals": res.crystals, "endless": res.endless})
 	return out
+
+## 结算页看广告翻倍:再入账一份本局雾晶。
+func add_crystals(n: int) -> void:
+	profile.add_crystals(n)
+	profile.save()
 
 func _process(delta: float) -> void:
 	if sim == null:
@@ -123,6 +144,9 @@ func _process(delta: float) -> void:
 			if sim.state != "play":
 				acc = 0.0
 				break
+	if sim.level != last_level:
+		last_level = sim.level
+		Analytics.event("level_up", {"level": sim.level, "character": "mage"})
 	hud.sync(delta)
 	_debug_shots()
 

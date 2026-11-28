@@ -14,7 +14,7 @@ func _init(p := "") -> void:
 static func _fresh() -> Dictionary:
 	return {"version": 1, "talent_xp": 0, "talent_points": 0, "talents": {}, "crystals": 0,
 		"keep": [], "equipped": {}, "achievements": {}, "stats": {"kills": 0, "chests": 0, "levels": 0, "lairs": 0, "runs": 0},
-		"maps": {}, "pity": {}, "final_done": {}, "best_endless": 0.0, "lang": ""}
+		"maps": {}, "pity": {}, "final_done": {}, "best_endless": 0.0, "lang": "", "analytics": true}
 
 ## 改名前(雾境猎团 · Mistbound)的存档在引擎默认的 app_userdata 目录里,第一次启动时搬过来。
 ## Windows/macOS 是 Godot/,Linux 是 godot/。
@@ -232,6 +232,10 @@ func run_config(map_i: int, diff: int, seed := 0) -> Dictionary:
 		"final_done": data.final_done.get(str(map_i), false), "day": int(Time.get_unix_time_from_system() / 86400.0)}
 
 # ------------------------------------------------------------------ 结算入账
+## 激励广告的额外雾晶(结算页翻倍)。
+func add_crystals(n: int) -> void:
+	data.crystals = int(data.crystals) + maxi(0, n)
+
 ## 返回 {points: 新得天赋点, achievements: [新成就名]}。
 func apply_results(r: Dictionary) -> Dictionary:
 	var before := int(data.talent_points)

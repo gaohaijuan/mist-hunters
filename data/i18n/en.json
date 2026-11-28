@@ -573,5 +573,15 @@
  "暴风雪持续时间翻倍": "Blizzard lasts twice as long",
  "伤害 %s": "Damage %s",
  "无尽寒冬": "Endless Winter",
- "技能持续时间": "Skill duration"
+ "技能持续时间": "Skill duration",
+ "满血复活!": "Back at full health!",
+ "重掷 · 看广告 %d": "Reroll · Ad (%d)",
+ "看一段广告,满血复活并震退周围的怪物。每局一次。": "Watch a short ad to get back up at full health and knock nearby monsters away. Once per run.",
+ "看广告复活": "Revive · Ad",
+ "广告加载中": "Loading ad…",
+ "放弃": "Give Up",
+ "雾晶 ×2 · 广告": "Crystals ×2 · Ad",
+ "使用统计: 开": "Usage Stats: On",
+ "使用统计: 关": "Usage Stats: Off",
+ "隐私选项": "Privacy Options"
 }

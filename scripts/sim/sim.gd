@@ -180,6 +180,11 @@ var hurt_cd := 0.0
 var dash_cd := 0.0
 var dash_max := DASH_CD
 var revives := 0
+## 激励广告(Ads):倒下时可看广告满血复活(每局一次);免费重掷用完后可看广告重掷。
+## 只有 cfg 打开时才有(main 在有广告的版本里打开),机器人和测试默认没有。
+var ad_revive := false
+var ad_revive_used := false
+var ad_rerolls := 0
 var phoenix_used := false
 var phoenix_t := 0.0
 var core_t := 20.0
@@ -275,6 +280,9 @@ func start(p_cfg: Dictionary) -> void:
 	if diff >= 3:
 		rerolls = 1
 	banishes = 3 if flags.has("banish") else 0
+	ad_revive = bool(cfg.get("ad_revive", false))
+	ad_revive_used = false
+	ad_rerolls = int(cfg.get("ad_rerolls", 0))
 	can_skip = flags.has("skip")
 	chest_price = int(flags.get("chest_start", 20))
 	gold = int(flags.get("start_gold", 0))
@@ -590,7 +598,25 @@ func _die() -> void:
 		announce.append(Lang.t("不死鸟:浴火重生!"))
 		return
 	php = 0.0
+	if ad_revive and not ad_revive_used:
+		state = "down"      # 等玩家选:看广告复活(ad_revive_now)或放弃(give_up)
+		return
 	state = "lost"
+
+## 看完复活广告:满血、3 秒无敌、震退周围怪物。
+func ad_revive_now() -> void:
+	if state != "down":
+		return
+	ad_revive_used = true
+	php = pmax
+	pinv = 3.0
+	_area(ppos, 400.0, 0.0, "", "", {"knock": 400.0})
+	announce.append(Lang.t("满血复活!"))
+	state = "play"
+
+func give_up() -> void:
+	if state == "down":
+		state = "lost"
 
 func heal(v: float) -> void:
 	php = minf(pmax, php + v * heal_mult())
@@ -2035,8 +2061,22 @@ func reroll() -> bool:
 		reroll_cost += 15
 	else:
 		return false
+	_reroll_offer()
+	return true
+
+func _reroll_offer() -> void:
 	offer = _level_cards(offer.size()) if offer_kind == "level" else _gear_cards(int(offer_queue[0]))
 	offer_ver += 1
+
+## 免费重掷用完后,看广告重掷(每局 ad_rerolls 次)。
+func can_ad_reroll() -> bool:
+	return state == "choose" and rerolls <= 0 and ad_rerolls > 0
+
+func ad_reroll() -> bool:
+	if not can_ad_reroll():
+		return false
+	ad_rerolls -= 1
+	_reroll_offer()
 	return true
 
 func reroll_price() -> int:

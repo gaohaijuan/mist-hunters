@@ -16,6 +16,7 @@ const ACH_TABS := {
 var main: Node
 var profile: Profile
 var page := "home"
+var _viewed := ""                # 统计:上一次记下的页面(同页重建不重复记)
 var port := false
 var stage: Control                 # 画布:页面元素都按效果图坐标加在它下面
 var sel_map := -1
@@ -42,6 +43,9 @@ static func R(x: float, y: float, w: float, h: float) -> Rect2:
 	return Rect2(x, y, w, h)
 
 func show_page(p: String) -> void:
+	if p != _viewed:
+		_viewed = p
+		Analytics.event("screen_view", {"screen_name": p, "screen_class": "menu"})
 	page = p
 	for c in get_children():
 		c.queue_free()
@@ -247,26 +251,42 @@ func _settings() -> void:
 	dim.color = Color(0, 0, 0, 0.55)
 	dim.size = size
 	add_child(dim)
+	# 按钮一列:语言、使用统计开关、隐私选项(只在 UMP 要求时出现);下面操作说明与关闭
+	var privacy := Ads.privacy_options_required()
+	var y := 170.0
+	var rows := 3 if privacy else 2
+	var bh := 820.0 + 125.0 * (rows - 1)
 	var box := Control.new()
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.size = Vector2(760, 820)
-	var k := minf(size.x / 900.0, size.y / 900.0)
+	box.size = Vector2(760, bh)
+	var k := minf(size.x / 900.0, size.y / (bh + 80.0))
 	box.scale = Vector2(k, k)
 	box.position = (size - box.size * k) / 2.0
 	add_child(box)
 	var s := stage
 	stage = box
-	UIArt.art(box, "menu/detail_panel.png", R(0, 0, 760, 820))
+	UIArt.art(box, "menu/detail_panel.png", R(0, 0, 760, bh))
 	UIArt.art(box, "menu/name_plate.png", R(150, 40, 460, 100))
 	UIArt.text(box, Lang.t("设置"), R(230, 58, 300, 60), 46, UIArt.GOLD)
-	UIArt.button(box, "menu/diff_btn_green.png", R(150, 170, 460, 110), Lang.t("语言") + ": " + Lang.name_of(Lang.code), R(185, 192, 390, 60), func():
+	UIArt.button(box, "menu/diff_btn_green.png", R(150, y, 460, 110), Lang.t("语言") + ": " + Lang.name_of(Lang.code), R(185, y + 22, 390, 60), func():
 		profile.data.lang = Lang.next_of(Lang.code)
 		profile.save()
 		Lang.use(profile.data.lang)
 		show_page("settings"), 36)
-	UIArt.art(box, "menu/bag_panel_body.png", R(50, 320, 660, 300))
-	UIArt.text(box, Lang.t("电脑:WASD 移动 · 空格闪现 · 1~5 选卡 · R 重掷 · X 放逐 · Esc 暂停\n手机:左半屏拖动摇杆 · 右下闪现"), R(80, 335, 600, 270), 30, UIArt.TEXT, HORIZONTAL_ALIGNMENT_CENTER, true)
-	UIArt.button(box, "menu/btn_go.png", R(170, 660, 420, 120), Lang.t("关闭"), R(240, 688, 280, 64), func(): show_page("home"), 44)
+	y += 125.0
+	var on := bool(profile.data.analytics)
+	UIArt.button(box, "menu/diff_btn_green.png", R(150, y, 460, 110), Lang.t("使用统计: 开") if on else Lang.t("使用统计: 关"), R(185, y + 22, 390, 60), func():
+		profile.data.analytics = not bool(profile.data.analytics)
+		profile.save()
+		Analytics.set_player_enabled(bool(profile.data.analytics))
+		show_page("settings"), 36)
+	y += 125.0
+	if privacy:
+		UIArt.button(box, "menu/diff_btn_green.png", R(150, y, 460, 110), Lang.t("隐私选项"), R(185, y + 22, 390, 60), func(): Ads.show_privacy_options(), 36)
+		y += 125.0
+	UIArt.art(box, "menu/bag_panel_body.png", R(50, y + 25, 660, 300))
+	UIArt.text(box, Lang.t("电脑:WASD 移动 · 空格闪现 · 1~5 选卡 · R 重掷 · X 放逐 · Esc 暂停\n手机:左半屏拖动摇杆 · 右下闪现"), R(80, y + 40, 600, 270), 30, UIArt.TEXT, HORIZONTAL_ALIGNMENT_CENTER, true)
+	UIArt.button(box, "menu/btn_go.png", R(170, y + 365, 420, 120), Lang.t("关闭"), R(240, y + 393, 280, 64), func(): show_page("home"), 44)
 	stage = s
 
 # ------------------------------------------------------------------ 选图与难度(U7)
