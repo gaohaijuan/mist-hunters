@@ -153,8 +153,7 @@ if ($gs -and (Test-Path $gs)) {
 
 # ------------------------------------------------------------------ 5. preset and export
 $vn = if ($VersionName) { $VersionName } else { ([regex]::Match((Read-Text "$Repo\project.godot"), 'config/version="([^"]+)"')).Groups[1].Value }
-$menuVer = ([regex]::Match((Read-Text "$Repo\scripts\ui\menu.gd"), 'const VERSION := "v([^"]+)"')).Groups[1].Value
-if ($menuVer -ne $vn) { Stop-Build "version mismatch: project.godot $vn, menu.gd $menuVer" }
+if ($vn -notmatch '^\d+\.\d+\.\d$') { Stop-Build "config/version in project.godot must be x.y.z with z 0-9: $vn" }
 if ($VersionCode -le 0) { $d = $vn.Split('.'); $VersionCode = [int]$d[0] * 10000 + [int]$d[1] * 100 + [int]$d[2] }
 $ep = Read-Text "$P\export_presets.cfg"
 $ep = [regex]::Replace($ep, 'version/code=\d+', "version/code=$VersionCode")

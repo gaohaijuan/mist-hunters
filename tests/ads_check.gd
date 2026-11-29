@@ -4,7 +4,8 @@ extends SceneTree
 ##   年龄与地区:未答/12 岁及以下/不回答 → 没广告、不统计;青少年只在规则开放地区(英国);成人有;
 ##   同意:同意模式按 UMP/TCF;需要同意没同意、撤回第 1 项、离线无答复 → 不收集;先设同意再开收集;
 ##   统计:没资格时事件丢弃不排队;等 UMP 时排队,答复允许才补发;关掉开关后零事件;
-##   事件名:level_start / level_end(level_name、success)、ad_rewarded(earned/cancelled)与 ad_reward_granted 分开;
+##   事件名(基线 34):rewarded_ad_complete / rewarded_ad_skipped 与 reward_granted 分开,ad_offer 带 available;
+##   每日上限(基线 9)与重试 15 秒起加倍到 5 分钟(基线 32);
 ##   规则:倒下 → down → 看广告复活一次;免费重掷用完后广告重掷 3 次;
 ##   界面:倒下弹层、结算页雾晶 ×2 只入账一次;没资格时没有广告钮。
 ## 用法:godot --headless --path . --script res://tests/ads_check.gd   打印 ads_check failures=N,失败时退出码 1。
@@ -181,9 +182,15 @@ func _sim_reroll() -> void:
 
 # ------------------------------------------------------------------ 广告服务(年龄分流)
 func _ads_flow() -> void:
-	ok(not Ads.available() and not Ads.can_show() and not Ads.show_rewarded("revive", func(_e): pass), "no instance → no ads")
+	ok(not Ads.available() and not Ads.can_show() and not Ads.show_rewarded("revive", func(_e): pass) and Ads.per_run("reroll") == 0, "no instance → no ads")
 	var ads := Ads.setup(root, "preview")
 	ads.preview_auto = true
+	ads.caps_path = "user://ads_check_caps.json"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(ads.caps_path))
+	ads.load_caps()
+	ok(Ads.per_run("reroll") == 3 and Ads.per_run("revive") == 1, "per-run caps from data/ad_placements.json")
+	ok(Ads.left_today("double_crystals") == 20, "daily cap from data")
+	ok(is_equal_approx(ads.retry_delay, 15.0) and is_equal_approx(ads._retry_next(15.0), 30.0) and is_equal_approx(ads._retry_next(200.0), 300.0), "retry 15 s doubling, max 5 min")
 	ads.configure("")
 	ok(not Ads.available() and not Analytics.inst.collecting(), "not answered → no ads, no statistics")
 	for band in ["under_13", "unknown"]:
@@ -203,20 +210,29 @@ func _ads_flow() -> void:
 	await process_frame
 	await process_frame
 	ok(got == [true], "reward earned (%s)" % [got])
-	ok(_last("ad_rewarded").get("result", "") == "earned", "ad_rewarded result=earned")
+	ok(_names().back() == "rewarded_ad_complete" and _last("rewarded_ad_complete").get("placement", "") == "reroll", "rewarded_ad_complete")
 	ok(not _names().has("ad_impression") and not _names().has("ad_show"), "no hand-made impression events (SDK logs ad_impression)")
 	ads.preview_result = false
 	var n_ev := _names().size()
 	Ads.show_rewarded("reroll", func(e: bool): got.append(e))
 	await process_frame
 	await process_frame
-	ok(got == [true, false] and _last("ad_rewarded").get("result", "") == "cancelled", "closed early → cancelled, no reward")
+	ok(got == [true, false] and _names().back() == "rewarded_ad_skipped", "closed early → rewarded_ad_skipped, no reward")
 	ok(_names().size() == n_ev + 1, "one event per showing")
 	ads.preview_result = true
 	Ads.offered("revive")
-	ok(_names().back() == "ad_offer", "ad_offer logged")
+	ok(_names().back() == "ad_offer" and _last("ad_offer").get("available", "") == "1", "ad_offer with available=\"1\"")
+	var before := Ads.left_today("revive")
 	Ads.granted("revive")
-	ok(_names().back() == "ad_reward_granted", "ad_reward_granted is its own event")
+	ok(_names().back() == "reward_granted", "reward_granted is its own event")
+	ok(Ads.left_today("revive") == before - 1, "granted counts toward the daily cap")
+	ads.caps.counts["double_crystals"] = 20
+	ok(not Ads.available("double_crystals") and not Ads.can_show("double_crystals") and Ads.available("reroll"), "daily cap reached → that placement only is gone")
+	ads.caps.counts["double_crystals"] = 0
+	ads.load_caps()
+	ok(Ads.left_today("revive") == before - 1, "day counts saved and reloaded")
+	ads.caps = {"day": "2000-01-01", "counts": {"revive": 20}}
+	ok(Ads.left_today("revive") == 20, "a new day resets the counts")
 
 # ------------------------------------------------------------------ 界面
 func _hud(sim: Sim, fm: FakeMain, sz: Vector2) -> Hud:
@@ -257,7 +273,7 @@ func _hud_flow() -> void:
 		await process_frame
 		await process_frame
 		ok(s.state == "play" and hud.modal_kind == "", "revive button revives %s" % sz)
-		ok(_last("ad_reward_granted").get("placement", "") == "revive", "revive granted logged")
+		ok(_last("reward_granted").get("placement", "") == "revive", "revive granted logged")
 		s.time = 300.0
 		s.finish()
 		hud.sync(0.016)
@@ -272,7 +288,7 @@ func _hud_flow() -> void:
 			await process_frame
 			ok(fm.added == crystals and hud.crystals_doubled, "crystals doubled once (%d/%d)" % [fm.added, crystals])
 			ok(_buttons(hud.modal).size() == 2, "×2 button gone after use")
-			ok(_last("ad_reward_granted").get("placement", "") == "double_crystals", "double granted logged")
+			ok(_last("reward_granted").get("placement", "") == "double_crystals", "double granted logged")
 		ok(fm.recorded == 1, "results recorded once")
 		hud.get_parent().get_parent().queue_free()
 		fm.queue_free()

@@ -6,11 +6,15 @@ extends RefCounted
 ## per region group and age band, each with its basis; closed unless the row
 ## says otherwise):
 ## - 18 or older: the adult path (UMP consent, then ads and statistics).
-## - 13–15 or 16–17: CHILD treatment and the G cap, statistics without any ad
-##   signal, only where the SIM country and the current network country agree on
-##   one region whose row opens that whole band (first release: UK only); no SIM,
-##   two SIMs, a missing or conflicting country, or roaming: neither.
+## - 13–15 or 16–17: restricted ads (CHILD treatment, G cap) only where the SIM
+##   country and the current network country agree on one region whose row opens
+##   that whole band (first release: UK only); no SIM, two SIMs, a missing or
+##   conflicting country, or roaming: neither. Statistics for covered teens send
+##   analytics storage only, never an ad signal.
 ## - 12 or under, "prefer not to say", not answered: no ads, no statistics.
+## Statistics follow the company table (pipeline 08 §2, baseline 33): eligible
+## players are counted automatically (EEA/UK by UMP), no pop-up; the Data Stats
+## switch in settings withdraws at any time (applied by Analytics).
 ## The countries are read on the device, never stored or sent. Language, time
 ## zone and billing country are never used.
 
@@ -74,12 +78,12 @@ static func ads_allowed(status: Dictionary) -> bool:
 		return false
 	return int(status.get("gdpr", -1)) != 1 or String(status.get("purposes", "")).begins_with("1")
 
-## Statistics for this player: {"collect", "analytics", "ad_storage", "ad_user_data", "ad_personalization"}.
-## Nothing is collected for "none", while UMP has no answer (status 0), while a
-## required consent is missing (status 2), or where GDPR applies and purpose 1
-## is not (or no longer) consented. Teens never send ad signals. Adults under
-## GDPR send the ad signals their TCF purposes allow (1 storage, 1+7 user data,
-## 3+4 personalisation); elsewhere all of them.
+## Statistics for this player (before the settings switch): {"collect", "analytics",
+## "ad_storage", "ad_user_data", "ad_personalization"}. Nothing for "none", while
+## UMP has no answer (status 0), while a required consent is missing (status 2),
+## or where GDPR applies and purpose 1 is not (or no longer) consented. Teens:
+## analytics storage only. Adults under GDPR send the ad signals their TCF
+## purposes allow (1 storage, 1+7 user data, 3+4 personalisation); elsewhere all.
 static func statistics(m: String, status: Dictionary) -> Dictionary:
 	var off := {"collect": false, "analytics": false, "ad_storage": false, "ad_user_data": false, "ad_personalization": false}
 	if m == "none":
@@ -92,14 +96,11 @@ static func statistics(m: String, status: Dictionary) -> Dictionary:
 		return off
 	if gdpr == 1 and (c != 3 or not has.call(1)):
 		return off
-	var out := {"collect": true, "analytics": true, "ad_storage": false, "ad_user_data": false, "ad_personalization": false}
-	if m == "adult":
-		if gdpr == 1:
-			out.ad_storage = has.call(1)
-			out.ad_user_data = has.call(1) and has.call(7)
-			out.ad_personalization = has.call(3) and has.call(4)
-		else:
-			out.ad_storage = true
-			out.ad_user_data = true
-			out.ad_personalization = true
+	if m == "teen":
+		return {"collect": true, "analytics": true, "ad_storage": false, "ad_user_data": false, "ad_personalization": false}
+	var out := {"collect": true, "analytics": true, "ad_storage": true, "ad_user_data": true, "ad_personalization": true}
+	if gdpr == 1:
+		out.ad_storage = has.call(1)
+		out.ad_user_data = has.call(1) and has.call(7)
+		out.ad_personalization = has.call(3) and has.call(4)
 	return out

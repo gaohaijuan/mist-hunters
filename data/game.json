@@ -1,0 +1,10 @@
+{
+  "note": "HordeBurst identity (studio baseline 4). Version lives in project.godot config/version only; package names and ad ids are set by tools/android/build_android.ps1.",
+  "name": "HordeBurst",
+  "package": "com.tengdagames.hordeburst",
+  "package_qa": "com.tengdagames.hordeburst.qa",
+  "legal_slug": "hordeburst",
+  "privacy_url": "https://tengda-games-studio.pages.dev/games/hordeburst/privacy/%s/",
+  "terms_url": "https://tengda-games-studio.pages.dev/games/hordeburst/terms/%s/",
+  "contact_email": "tengdagames@gmail.com"
+}

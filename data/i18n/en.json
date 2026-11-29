@@ -581,8 +581,6 @@
  "广告加载中": "Loading ad…",
  "放弃": "Give Up",
  "雾晶 ×2 · 广告": "Crystals ×2 · Ad",
- "使用统计: 开": "Usage Stats: On",
- "使用统计: 关": "Usage Stats: Off",
  "隐私选项": "Privacy Options",
  "选择年龄段": "Your Age",
  "为了给你合适的游戏体验,请选择你的年龄段。只保存在本机,不会上传。": "To give you the right game experience, please choose your age range. It stays on this device and is never uploaded.",
@@ -590,5 +588,10 @@
  "13–15 岁": "13–15",
  "16–17 岁": "16–17",
  "18 岁及以上": "18 or over",
- "暂不回答": "Prefer not to say"
+ "暂不回答": "Prefer not to say",
+ "数据统计: 开": "Data Stats: On",
+ "数据统计: 关": "Data Stats: Off",
+ "隐私政策": "Privacy Policy",
+ "用户协议": "Terms of Service",
+ "联系我们": "Contact Us"
 }

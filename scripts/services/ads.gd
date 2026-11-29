@@ -3,10 +3,13 @@ extends Node
 ## Rewarded ads (the only ad format in HordeBurst). Placements:
 ##   revive           once per run: back at full health when the mage falls
 ##   double_crystals  on the results page: this run's crystals ×2
-##   reroll           after the free rerolls are used: up to AD_REROLLS per run
+##   reroll           after the free rerolls are used: up to 3 per run
+## Caps per run and per day live in data/ad_placements.json (studio baseline 9);
+## the day counts are kept in user://ad_caps.json (local calendar day).
 ## main.gd creates the one instance (Ads.inst) and passes the age answer
-## (configure); the game calls the static Ads.available() / Ads.can_show() /
-## Ads.show_rewarded() / Ads.granted(), which answer "no" without an instance.
+## (configure); the game calls the static Ads.available(placement) /
+## Ads.can_show(placement) / Ads.show_rewarded() / Ads.granted(), which answer
+## "no" without an instance.
 ##
 ## Backends:
 ##   android  Google Mobile Ads + UMP through android_bridge/.../HordeAds.java
@@ -25,8 +28,9 @@ extends Node
 ## configuration set (teens CHILD + G, adults T; the bridge reads it back before
 ## starting and before every load), the SDK started and one rewarded ad loaded
 ## ahead. Coming back to the game re-reads the region; losing eligibility or
-## withdrawing consent drops the loaded ad. A failed load is retried after RETRY
-## seconds; a new ad is loaded after each showing. Rewards are granted only on
+## withdrawing consent drops the loaded ad. A failed load, and a failed UMP
+## request with no stored answer, are retried after 15 s, doubling up to 5 min,
+## reset on success (baseline 32); a new ad is loaded after each showing. Rewards are granted only on
 ## the SDK's earned event, once per showing. Ad unit: data/ads.json "rewarded"
 ## (written by the store build only); empty means Google's test unit.
 
@@ -34,10 +38,9 @@ signal changed                   # can_show(), available() or the privacy-option
 
 const BRIDGE := "HordeAds"
 const CONFIG := "res://data/ads.json"
+const PLACEMENTS := "res://data/ad_placements.json"
 const TEST_REWARDED := "ca-app-pub-3940256099942544/5224354917"
-const RETRY := 30.0
 const PREVIEW_SECONDS := 1.5
-const AD_REROLLS := 3
 
 static var inst: Ads = null
 
@@ -58,6 +61,13 @@ var loading := false
 var loaded := false
 var privacy_required := false
 var retry_t := -1.0
+var retry_delay := 15.0
+var ump_retry_t := -1.0
+var ump_delay := 15.0
+var places := {}                 # data/ad_placements.json
+var caps_path := "user://ad_caps.json"
+var caps := {"day": "", "counts": {}}
+var _fail_seen := {}             # ad_load_fail: once per format and code per launch
 var showing := {}                # {n, placement, done, earned}
 var shows := 0
 var log_lines: Array = []        # QA log (no ids), also printed
@@ -89,6 +99,33 @@ func _load_config() -> void:
 	cfg = c if c is Dictionary else {}
 	if String(cfg.get("rewarded", "")) != "":
 		unit = String(cfg.rewarded)
+	var pl = JSON.parse_string(FileAccess.get_file_as_string(PLACEMENTS)) if FileAccess.file_exists(PLACEMENTS) else null
+	places = pl if pl is Dictionary else {}
+	retry_delay = _retry_first()
+	ump_delay = _retry_first()
+	load_caps()
+
+func _retry_first() -> float:
+	return float(places.get("retry", {}).get("first_seconds", 15))
+
+func _retry_next(d: float) -> float:
+	return minf(d * 2.0, float(places.get("retry", {}).get("max_seconds", 300)))
+
+## Day counts (tests point caps_path elsewhere and call this again).
+func load_caps() -> void:
+	var v = JSON.parse_string(FileAccess.get_file_as_string(caps_path)) if FileAccess.file_exists(caps_path) else null
+	caps = v if v is Dictionary and v.has("counts") else {"day": "", "counts": {}}
+	_roll_day()
+
+func _roll_day() -> void:
+	var today := Time.get_date_string_from_system()
+	if String(caps.get("day", "")) != today:
+		caps = {"day": today, "counts": {}}
+
+func _save_caps() -> void:
+	var f := FileAccess.open(caps_path, FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify(caps))
 
 func _ready() -> void:
 	if backend != "android":
@@ -121,6 +158,12 @@ func _process(delta: float) -> void:
 		if retry_t <= 0.0:
 			retry_t = -1.0
 			_load()
+	if ump_retry_t > 0.0:
+		ump_retry_t -= delta
+		if ump_retry_t <= 0.0:
+			ump_retry_t = -1.0
+			ump_asked = false
+			_evaluate()
 
 func _qa(line: String) -> void:
 	log_lines.append(line)
@@ -129,34 +172,67 @@ func _qa(line: String) -> void:
 
 # ------------------------------------------------------------------ public
 
-## Ads can appear for this player in this build (show the placement's button, maybe disabled while loading).
-static func available() -> bool:
-	if inst == null or inst.backend == "none" or inst.elig == "none":
+## This player may get ads at all (eligible age/region in a build with ads).
+static func eligible() -> bool:
+	return inst != null and inst.backend != "none" and inst.elig != "none"
+
+## Ads can appear for this player in this build (show the placement's button, maybe
+## disabled while loading); with a placement, also under its daily cap.
+static func available(placement := "") -> bool:
+	if not eligible():
+		return false
+	if placement != "" and left_today(placement) <= 0:
 		return false
 	return inst.backend == "preview" or (inst.allowed and inst.sdk_ready)
 
-## An ad can be shown right now.
-static func can_show() -> bool:
-	if not available() or not inst.showing.is_empty():
+## An ad can be shown right now (for this placement, under its daily cap).
+static func can_show(placement := "") -> bool:
+	if not available(placement) or not inst.showing.is_empty():
 		return false
 	return inst.backend == "preview" or inst.loaded
 
 ## Shows a rewarded ad; done(earned: bool) is called once it closes.
 ## Returns false (done is not called) when no ad can be shown now.
 static func show_rewarded(placement: String, done: Callable) -> bool:
-	if not can_show():
+	if not can_show(placement):
 		return false
 	inst._show(placement, done)
 	return true
 
-## The placement's button was put in front of the player.
-static func offered(placement: String) -> void:
-	if available():
-		Analytics.event("ad_offer", {"placement": placement})
+## Per-run cap from data/ad_placements.json (0 without an instance).
+static func per_run(placement: String) -> int:
+	if inst == null:
+		return 0
+	return int(inst.places.get("placements", {}).get(placement, {}).get("per_run", 0))
 
-## The game applied the reward (after done(true)).
+## Showings left today for this placement.
+static func left_today(placement: String) -> int:
+	if inst == null:
+		return 0
+	inst._roll_day()
+	var cap := int(inst.places.get("placements", {}).get(placement, {}).get("per_day", 0))
+	return maxi(0, cap - int(inst.caps.counts.get(placement, 0)))
+
+## A rewarded entry should appear now (logged whether or not an ad is ready, so
+## missed chances show up in the funnel). Nothing for players who get no ads.
+static func offered(placement: String) -> void:
+	if eligible():
+		Analytics.event("ad_offer", {"placement": placement, "available": "1" if can_show(placement) else "0"})
+
+## The game applied the reward (after done(true)): counts toward the daily cap.
 static func granted(placement: String) -> void:
-	Analytics.event("ad_reward_granted", {"placement": placement})
+	if inst != null:
+		inst._roll_day()
+		inst.caps.counts[placement] = int(inst.caps.counts.get(placement, 0)) + 1
+		inst._save_caps()
+	Analytics.event("reward_granted", {"placement": placement})
+
+func _load_fail(format: String, code: String) -> void:
+	var key := format + ":" + code
+	if _fail_seen.has(key):
+		return
+	_fail_seen[key] = true
+	Analytics.event("ad_load_fail", {"format": format, "code": code})
 
 ## UMP says this player must be able to reopen the consent choices (settings button).
 static func privacy_options_required() -> bool:
@@ -223,6 +299,13 @@ func _on_ump_done(result: String) -> void:
 	privacy_required = int(ump_status.get("privacy", 0)) == 2
 	allowed = elig != "none" and Eligibility.ads_allowed(ump_status)
 	_qa("UMP status result=%s consent=%d gdpr=%d allowed=%s" % [result, int(ump_status.get("consent", 0)), int(ump_status.get("gdpr", -1)), allowed])
+	if result.begins_with("failed"):
+		_load_fail("consent", result.get_slice(" ", result.get_slice_count(" ") - 1))
+		if int(ump_status.get("consent", 0)) == 0 and elig != "none":
+			ump_retry_t = ump_delay          # no stored answer: ask UMP again later
+			ump_delay = _retry_next(ump_delay)
+	else:
+		ump_delay = _retry_first()
 	if Analytics.inst != null:
 		Analytics.inst.set_eligibility(elig, ump_status)
 	if not allowed:
@@ -265,6 +348,7 @@ func _load() -> void:
 
 func _on_loaded(_r: String) -> void:
 	loading = false
+	retry_delay = _retry_first()
 	if elig == "none" or not allowed:
 		bridge.rewardedDiscard()
 		return
@@ -274,8 +358,10 @@ func _on_loaded(_r: String) -> void:
 func _on_failed(code: String) -> void:
 	loading = false
 	loaded = false
-	retry_t = RETRY
-	_qa("ADS load_failed " + code)
+	retry_t = retry_delay
+	retry_delay = _retry_next(retry_delay)
+	_qa("ADS load_failed %s retry_in=%d" % [code, int(retry_t)])
+	_load_fail("rewarded", code)
 
 # ------------------------------------------------------------------ showing
 
@@ -319,7 +405,13 @@ func _finish(fail: String) -> void:
 	var earned: bool = bool(s.earned) and fail == ""
 	var result := "failed" if fail != "" else ("earned" if earned else "cancelled")
 	_qa("ADS closed placement=%s result=%s" % [s.placement, result])
-	Analytics.event("ad_rewarded", {"placement": s.placement, "result": result})
+	match result:
+		"earned":
+			Analytics.event("rewarded_ad_complete", {"placement": s.placement})
+		"cancelled":
+			Analytics.event("rewarded_ad_skipped", {"placement": s.placement})
+		_:
+			_load_fail("show", fail)
 	_load()
 	changed.emit()
 	var cb: Callable = s.done

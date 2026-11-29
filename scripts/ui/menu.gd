@@ -4,7 +4,9 @@ extends Control
 ## 正式美术:按批准效果图 U6–U10 的坐标摆在画布上(UIArt),横屏画布 1920×1080 整体缩放;
 ## 竖屏主菜单用 1080×1920 画布,其余竖屏页面是 1080 宽、可上下滚动的长画布。
 
-const VERSION := "v0.4.4"
+## 版本号只在 project.godot 的 config/version 里改(工作室基线 20)。
+static func version_text() -> String:
+	return "v" + String(ProjectSettings.get_setting("application/config/version", "0"))
 const LAND := Vector2(1920, 1080)
 const ACH_TABS := {
 	"all": [],
@@ -18,6 +20,7 @@ var profile: Profile
 var page := "home"
 var _viewed := ""                # 统计:上一次记下的页面(同页重建不重复记)
 var _age_open := false           # 年龄题正在显示(安卓返回键 = 暂不回答)
+var _app_ready_sent := false
 var port := false
 var stage: Control                 # 画布:页面元素都按效果图坐标加在它下面
 var sel_map := -1
@@ -44,6 +47,9 @@ static func R(x: float, y: float, w: float, h: float) -> Rect2:
 	return Rect2(x, y, w, h)
 
 func show_page(p: String) -> void:
+	if _viewed == "" and not _app_ready_sent:
+		_app_ready_sent = true
+		Analytics.event("app_ready", {"seconds": int(Time.get_ticks_msec() / 1000)})
 	if p != _viewed:
 		_viewed = p
 		Analytics.event("screen_view", {"screen_name": p, "screen_class": "menu"})
@@ -74,11 +80,12 @@ func show_page(p: String) -> void:
 		_age_question()
 
 # ------------------------------------------------------------------ 年龄题(工作室规则:中性、只存本机)
-## 有广告或统计的版本里,还没回答过就在主菜单问一次。
+## 工作室基线 26:只在能出广告的版本里、第一次可能出广告之前问一次 —— 打完第一局回到主菜单时
+## (老存档进主菜单同理);第一局本身没有广告。不在点广告按钮那一刻问,以免诱导选大。
 func _needs_age() -> bool:
 	if String(profile.data.age) != "":
 		return false
-	return (Ads.inst != null and Ads.inst.backend != "none") or (Analytics.inst != null and Analytics.inst.mode != "none")
+	return Ads.inst != null and Ads.inst.backend != "none" and int(profile.data.stats.runs) >= 1
 
 ## 五个同样的按钮按年龄顺序排、"暂不回答"在最后,不预选、不说回答会改变什么;只能用回答关掉,
 ## 安卓返回键算"暂不回答"。答案交给 main.set_age(广告与统计据此判定)。
@@ -209,7 +216,7 @@ func _home() -> float:
 		UIArt.text(stage, sub, R(700, 939, 333, 41), 30)
 		for i in 3:
 			_home_card(i, Vector2(0, 247.0 * i), false)
-		UIArt.text(stage, VERSION, R(25, 1003, 126, 47), 28, UIArt.DIM, HORIZONTAL_ALIGNMENT_LEFT)
+		UIArt.text(stage, version_text(), R(25, 1003, 126, 47), 28, UIArt.DIM, HORIZONTAL_ALIGNMENT_LEFT)
 		_progress_hint(p, R(1221, 930, 673, 50))
 		return LAND.y
 	UIArt.art(stage, "bg/magic_circle.png", R(263, 609, 531, 162))
@@ -225,7 +232,7 @@ func _home() -> float:
 		_menu_btn(buttons[i], R(21, y, 477, 148), R(65, y + 28, 99, 100), R(181, y + 37, 290, 72), 46)
 	for i in 3:
 		_home_card(i, Vector2(0, 264.0 * i), true)
-	UIArt.text(stage, VERSION, R(18, 1851, 117, 42), 28, UIArt.DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	UIArt.text(stage, version_text(), R(18, 1851, 117, 42), 28, UIArt.DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	_progress_hint(p, R(519, 1760, 543, 50))
 	return 1920.0
 
@@ -302,10 +309,10 @@ func _settings() -> void:
 	dim.color = Color(0, 0, 0, 0.55)
 	dim.size = size
 	add_child(dim)
-	# 按钮一列:语言、使用统计开关、隐私选项(只在 UMP 要求时出现);下面操作说明与关闭
+	# 一列:语言、数据统计(可随时撤回)、隐私选项(只在 UMP 要求时)、隐私政策/用户协议/联系我们(工作室基线 25);下面操作说明与关闭
 	var privacy := Ads.privacy_options_required()
 	var y := 170.0
-	var rows := 3 if privacy else 2
+	var rows := 4 if privacy else 3
 	var bh := 820.0 + 125.0 * (rows - 1)
 	var box := Control.new()
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -325,20 +332,46 @@ func _settings() -> void:
 		Lang.use(profile.data.lang)
 		show_page("settings"), 36)
 	y += 125.0
-	var on := bool(profile.data.analytics)
-	UIArt.button(box, "menu/diff_btn_green.png", R(150, y, 460, 110), Lang.t("使用统计: 开") if on else Lang.t("使用统计: 关"), R(185, y + 22, 390, 60), func():
-		profile.data.analytics = not bool(profile.data.analytics)
-		profile.save()
-		Analytics.set_player_enabled(bool(profile.data.analytics))
-		show_page("settings"), 36)
+	var on := bool(profile.data.stats_on)
+	UIArt.button(box, "menu/diff_btn_green.png", R(150, y, 460, 110), Lang.t("数据统计: 开") if on else Lang.t("数据统计: 关"), R(185, y + 22, 390, 60), _toggle_stats, 36)
 	y += 125.0
 	if privacy:
 		UIArt.button(box, "menu/diff_btn_green.png", R(150, y, 460, 110), Lang.t("隐私选项"), R(185, y + 22, 390, 60), func(): Ads.show_privacy_options(), 36)
 		y += 125.0
+	var links := [[Lang.t("隐私政策"), "privacy"], [Lang.t("用户协议"), "terms"], [Lang.t("联系我们"), "contact"]]
+	for i in links.size():
+		var r := R(40 + 232 * i, y, 216, 100)
+		UIArt.button(box, "menu/diff_btn_green.png", r, links[i][0], r.grow_individual(-20, -22, -20, -26), _open_link.bind(links[i][1]), 28)
+	y += 125.0
 	UIArt.art(box, "menu/bag_panel_body.png", R(50, y + 25, 660, 300))
 	UIArt.text(box, Lang.t("电脑:WASD 移动 · 空格闪现 · 1~5 选卡 · R 重掷 · X 放逐 · Esc 暂停\n手机:左半屏拖动摇杆 · 右下闪现"), R(80, y + 40, 600, 270), 30, UIArt.TEXT, HORIZONTAL_ALIGNMENT_CENTER, true)
 	UIArt.button(box, "menu/btn_go.png", R(170, y + 365, 420, 120), Lang.t("关闭"), R(240, y + 393, 280, 64), func(): show_page("home"), 44)
 	stage = s
+
+## 数据统计开关:不弹窗,点一下就切换;关掉立即停止收集(撤回)。
+func _toggle_stats() -> void:
+	profile.data.stats_on = not bool(profile.data.stats_on)
+	profile.save()
+	Analytics.set_player_enabled(bool(profile.data.stats_on))
+	show_page("settings")
+
+## 隐私政策 / 用户协议(法律页面站,按语言)/ 联系邮箱;网址在 data/game.json。
+func _open_link(kind: String) -> void:
+	var g = JSON.parse_string(FileAccess.get_file_as_string("res://data/game.json"))
+	if not g is Dictionary:
+		return
+	var url := ""
+	match kind:
+		"privacy":
+			url = String(g.privacy_url) % ("zh" if Lang.is_zh() else "en")
+		"terms":
+			url = String(g.terms_url) % ("zh" if Lang.is_zh() else "en")
+		"contact":
+			url = "mailto:" + String(g.contact_email)
+	if DisplayServer.get_name() == "headless":
+		print("OPEN_URL ", url)      # 无头测试不开浏览器
+		return
+	OS.shell_open(url)
 
 # ------------------------------------------------------------------ 选图与难度(U7)
 func _maps() -> float:

@@ -66,7 +66,7 @@ func _ads_changed() -> void:
 		return
 	match modal_kind:
 		"down":
-			if Ads.available():
+			if Ads.available("revive"):
 				show_down()
 			elif Ads.inst == null or Ads.inst.showing.is_empty():
 				sim.give_up()
@@ -316,7 +316,7 @@ func sync(delta: float) -> void:
 	elif sim.state == "won" and modal_kind != "won":
 		show_won()
 	elif sim.state == "down" and modal_kind != "down":
-		if Ads.available():
+		if Ads.available("revive"):
 			show_down()
 		else:
 			sim.give_up()        # 没资格/没同意:不问广告,直接结算
@@ -770,9 +770,10 @@ func _offer_slots(st: Control, r: Rect2) -> void:
 
 ## 重掷 / 放逐 / 跳过 三个按钮。
 func _offer_tools(st: Control, rs: Array, fs: int) -> void:
+	if sim.can_ad_reroll() and Ads.available("reroll"):
+		_offered("reroll:%d" % sim.offer_ver, "reroll")
 	if _ad_reroll_on():
 		_tool_btn(st, "overlay/btn_green.png", rs[0], "R", Lang.t("重掷 · 看广告 %d") % sim.ad_rerolls, do_reroll, false, fs)
-		_offered("reroll:%d" % sim.offer_ver, "reroll")
 	else:
 		var price := sim.reroll_price()
 		var rr := Lang.t("重掷 · 免费 %d") % sim.rerolls if price == 0 else Lang.t("重掷 · %d 金币") % price
@@ -811,7 +812,7 @@ func do_reroll() -> void:
 
 ## 免费重掷用完、本局还有广告重掷、广告已就绪:重掷钮改成看广告(没就绪时照旧花金币)。
 func _ad_reroll_on() -> bool:
-	return sim.can_ad_reroll() and Ads.can_show()
+	return sim.can_ad_reroll() and Ads.can_show("reroll")
 
 func _offered(key: String, placement: String) -> void:
 	if not _ad_offer_logged.has(key):
@@ -829,7 +830,7 @@ func show_down() -> void:
 	UIArt.art(st, "hud/panel_dark.png", R2(cw / 2.0 - pw / 2.0, cy - 130, pw, 260))
 	UIArt.art(st, "icons/common/heart.png", R2(cw / 2.0 - pw / 2.0 + 50, cy - 75, 150, 150))
 	UIArt.text(st, Lang.t("看一段广告,满血复活并震退周围的怪物。每局一次。"), R2(cw / 2.0 - pw / 2.0 + 230, cy - 110, pw - 280, 220), 32, UIArt.TEXT, HORIZONTAL_ALIGNMENT_CENTER, true)
-	var ok := Ads.can_show()
+	var ok := Ads.can_show("revive")
 	var bw := minf(440.0, (cw - 120) / 2.0)
 	var a := R2(cw / 2.0 - bw - 20, cy + 170, bw, 110)
 	var b := R2(cw / 2.0 + 20, cy + 170, bw, 110)
@@ -1033,13 +1034,13 @@ func _result_page(res: Dictionary, summary: Dictionary) -> void:
 	var by := 871.0 if not port else 1740.0
 	var a := R2(494, by, 454, 125) if not port else R2(40, by, 490, 125)
 	var b := R2(982, by, 457, 125) if not port else R2(550, by, 490, 125)
-	var dbl := Ads.available() and not crystals_doubled and int(res.crystals) > 0
+	var dbl := Ads.available("double_crystals") and not crystals_doubled and int(res.crystals) > 0
 	if dbl:
 		# 三个钮:再来一次 / 雾晶翻倍(广告)/ 主菜单
 		a = R2(330, by, 420, 125) if not port else R2(30, by, 330, 125)
 		var c := R2(750, by, 420, 125) if not port else R2(375, by, 330, 125)
 		b = R2(1170, by, 420, 125) if not port else R2(720, by, 330, 125)
-		var ok := Ads.can_show()
+		var ok := Ads.can_show("double_crystals")
 		UIArt.button(st, "overlay/btn_purple.png", c, Lang.t("雾晶 ×2 · 广告") if ok else Lang.t("广告加载中"), c.grow_individual(-c.size.x * 0.14, -30, -c.size.x * 0.14, -40), _watch_double, 40, not ok)
 		_offered("double_crystals", "double_crystals")
 	UIArt.button(st, "overlay/btn_green.png", a, Lang.t("再来一次"), a.grow_individual(-a.size.x * 0.22, -30, -a.size.x * 0.22, -40), func(): main.start_battle(res.map, res.diff), 42)

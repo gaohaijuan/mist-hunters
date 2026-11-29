@@ -1,0 +1,9 @@
+{
+  "note": "Rewarded placements (studio baseline 9, 32): per-run and per-day caps. Rewards are granted only after the SDK's earned event, once per showing. Days are local calendar days on the device.",
+  "placements": {
+    "revive": {"per_run": 1, "per_day": 20},
+    "double_crystals": {"per_run": 1, "per_day": 20},
+    "reroll": {"per_run": 3, "per_day": 60}
+  },
+  "retry": {"first_seconds": 15, "max_seconds": 300}
+}

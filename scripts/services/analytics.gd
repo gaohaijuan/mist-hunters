@@ -13,26 +13,32 @@ extends Node
 ##   none      anything else (headless tests, release desktop builds). A release
 ##             build reports to Firebase only.
 ##
-## Who is counted (Eligibility.statistics): off by default (the manifest turns
-## collection off and every consent type to denied). Ads tells this service the
-## player's mode and UMP's answer (set_eligibility). Not answered / 12 or under /
-## prefer not to say / teens outside an open region: off, events dropped, never
-## queued. While an eligible player's UMP answer is pending, events wait in a
-## short queue that is sent only if the answer allows collection (and dropped
-## otherwise, or after PENDING_WAIT seconds). Withdrawing consent (privacy
-## options) or switching Usage Stats off in settings stops collection at once:
-## no events afterwards. On the bridge, consent is always set before collection
-## is turned on, and collection is turned off before consent is withdrawn.
+## Who is counted (company table, pipeline 08 §2 / baseline 33; Eligibility.statistics):
+## nobody until the age answer — the manifest turns collection off and every
+## consent type to denied. 18+: counted once UMP has answered and allows it (EEA/
+## UK by the player's choice, elsewhere allowed); 13–17 in an open region:
+## analytics storage only; not answered / 12 or under / prefer not to say / other
+## teens: events dropped, never queued. No pop-up; the Data Stats switch in
+## settings (on by default) withdraws at any time. While such a player's UMP answer is pending, events wait in a short
+## queue that is sent only if the answer allows collection (dropped otherwise, or
+## after PENDING_WAIT seconds). Withdrawing consent (privacy options) or switching
+## Data Stats off stops collection at once: no events afterwards. On the bridge,
+## consent is always set before collection is turned on, and collection is turned
+## off before consent is withdrawn.
 ##
-## Events (GA4 names; ≤ 40 characters, ≤ 25 parameters, strings ≤ 100, bool → 1/0):
-##   screen_view {screen_name, screen_class}             menu pages and the battle
+## Events (studio baseline 34–35: GA4 names; ≤ 40 characters, ≤ 25 parameters,
+## strings ≤ 100; parameters meant as GA dimensions are strings, true/false "1"/"0"):
+##   app_ready {seconds}                                 first menu shown
+##   screen_view {screen_name, screen_class}             menu pages and the battle (same-page redraws not logged)
 ##   level_start {level_name, mode}                      a run begins (level_name "M1_D0": map 1, difficulty 0)
 ##   level_up {level, character}                         in-run level
-##   level_end {level_name, success, reason, duration_s, level, kills, crystals, mode}
+##   level_end {level_name, success "1"/"0", result won/died/quit, seconds, level, kills, crystals, mode}
 ##   earn_virtual_currency {virtual_currency_name, value, source}   crystals from a run / an ad
-##   ad_offer {placement}                                a rewarded button was shown
-##   ad_rewarded {placement, result}                     the ad closed: earned / cancelled / failed
-##   ad_reward_granted {placement}                       the game actually applied the reward
+##   ad_offer {placement, available "1"/"0"}             a rewarded entry should appear (available: it can be used now)
+##   rewarded_ad_complete {placement}                    the ad was watched to the reward
+##   rewarded_ad_skipped {placement}                     closed before the reward
+##   reward_granted {placement}                          the game actually applied the reward
+##   ad_load_fail {format, code}                         rewarded / show / consent; once per format and code per launch
 ##   (ad_impression with revenue is logged by the SDK itself once AdMob is linked; never by hand)
 
 const BRIDGE := "HordeFirebase"
@@ -45,7 +51,7 @@ static var inst: Analytics = null
 
 var mode := "none"
 var bridge: Object = null
-var player_on := true            # settings switch "Usage Stats"
+var player_on := true            # settings switch "Data Stats" (withdraw at any time)
 var elig_mode := "none"          # Eligibility.mode: none / teen / adult
 var status := {}                 # UMP's last answer
 var stats := {"collect": false}  # Eligibility.statistics(elig_mode, status)

@@ -37,7 +37,7 @@ func _ready() -> void:
 	Lang.scan = args.has("i18n-scan")
 	Lang.use(args.get("lang", String(profile.data.lang)))
 	Analytics.setup(self, "none" if args.has("autoplay") else "")
-	Analytics.set_player_enabled(bool(profile.data.analytics))
+	Analytics.set_player_enabled(bool(profile.data.stats_on))
 	var ads := Ads.setup(self, args.get("ads", "none" if args.has("autoplay") else ""))
 	ads.preview_country = String(args.get("region", ""))
 	ads.configure(String(profile.data.age))
@@ -90,8 +90,8 @@ func start_battle(map_i: int, diff: int) -> void:
 	cfg["view"] = get_viewport().get_visible_rect().size
 	cfg["cap"] = 300 if OS.has_feature("mobile") else 400
 	if Ads.inst != null and Ads.inst.backend != "none" and Ads.inst.elig != "none" and not args.has("autoplay"):
-		cfg["ad_revive"] = true
-		cfg["ad_rerolls"] = Ads.AD_REROLLS
+		cfg["ad_revive"] = Ads.per_run("revive") > 0
+		cfg["ad_rerolls"] = Ads.per_run("reroll")
 	sim.start(cfg)
 	last_level = sim.level
 	Analytics.event("screen_view", {"screen_name": "battle", "screen_class": "battle"})
@@ -121,8 +121,8 @@ func record_results(res: Dictionary) -> Dictionary:
 	var out := profile.apply_results(res)
 	profile.save()
 	var reason := "won" if res.won else ("died" if sim != null and sim.state == "lost" else "quit")
-	Analytics.event("level_end", {"level_name": level_name(int(res.map), int(res.diff)), "success": bool(res.won), "reason": reason,
-		"duration_s": int(res.time), "level": int(res.level), "kills": int(res.kills), "crystals": int(res.crystals),
+	Analytics.event("level_end", {"level_name": level_name(int(res.map), int(res.diff)), "success": "1" if res.won else "0", "result": reason,
+		"seconds": int(res.time), "level": int(res.level), "kills": int(res.kills), "crystals": int(res.crystals),
 		"mode": "endless" if res.endless else "run"})
 	if int(res.crystals) > 0:
 		Analytics.event("earn_virtual_currency", {"virtual_currency_name": "crystals", "value": int(res.crystals), "source": "run"})
