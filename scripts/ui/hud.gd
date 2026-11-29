@@ -66,7 +66,10 @@ func _ads_changed() -> void:
 		return
 	match modal_kind:
 		"down":
-			show_down()
+			if Ads.available():
+				show_down()
+			elif Ads.inst == null or Ads.inst.showing.is_empty():
+				sim.give_up()
 		"offer":
 			show_offer()
 		"result":
@@ -313,7 +316,10 @@ func sync(delta: float) -> void:
 	elif sim.state == "won" and modal_kind != "won":
 		show_won()
 	elif sim.state == "down" and modal_kind != "down":
-		show_down()
+		if Ads.available():
+			show_down()
+		else:
+			sim.give_up()        # 没资格/没同意:不问广告,直接结算
 	elif (sim.state == "lost" or sim.state == "done") and modal_kind != "result":
 		show_result()
 	elif sim.state == "play" and modal_kind in ["offer", "won", "down"]:
@@ -835,8 +841,9 @@ func _watch_revive() -> void:
 	Ads.show_rewarded("revive", _revive_done)
 
 func _revive_done(earned: bool) -> void:
-	if earned:
+	if earned and sim.state == "down":
 		sim.ad_revive_now()
+		Ads.granted("revive")
 		close_modal()
 	elif sim.state == "down":
 		show_down()
@@ -848,11 +855,13 @@ func _double_done(earned: bool) -> void:
 	if earned and not crystals_doubled:
 		crystals_doubled = true
 		main.add_crystals(int(res_cache.crystals))
+		Ads.granted("double_crystals")
 	if modal_kind == "result":
 		_result_page(res_cache, summary_cache)
 
 func _ad_reroll_done(earned: bool) -> void:
 	if earned and sim.ad_reroll():
+		Ads.granted("reroll")
 		show_offer()
 
 ## 暂停:左侧技能行(名字、等级、各分支阶数)、右侧装备与本局数据、底部按钮(U4)。

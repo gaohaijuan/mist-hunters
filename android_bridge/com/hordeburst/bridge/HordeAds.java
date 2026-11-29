@@ -3,15 +3,18 @@ package com.hordeburst.bridge;
 import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.os.Build;
+import android.telephony.TelephonyManager;
 
 import androidx.annotation.NonNull;
 
 import com.google.android.gms.ads.AdError;
 import com.google.android.gms.ads.AdRequest;
-import com.google.android.gms.ads.AdValue;
+import com.google.android.gms.ads.AgeRestrictedTreatment;
 import com.google.android.gms.ads.FullScreenContentCallback;
 import com.google.android.gms.ads.LoadAdError;
 import com.google.android.gms.ads.MobileAds;
+import com.google.android.gms.ads.RequestConfiguration;
 import com.google.android.gms.ads.rewarded.RewardedAd;
 import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback;
 import com.google.android.ump.ConsentDebugSettings;
@@ -25,23 +28,30 @@ import org.godotengine.godot.plugin.SignalInfo;
 import org.godotengine.godot.plugin.UsedByGodot;
 
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Set;
 
 /**
- * HordeBurst's rewarded ads: Google Mobile Ads (play-services-ads) and the
- * User Messaging Platform, compiled into the Gradle build by
- * tools/android/build_android.ps1 and registered as the Godot v2 plugin
- * "HordeAds" (scripts/services/ads.gd drives it). Only what the game uses:
- * gathering consent (UMP shows its form only where the law requires it),
- * the privacy options form, starting the SDK once ads may be requested,
- * and one rewarded ad at a time. Results come back as signals; Google's
- * calls run on the UI thread.
+ * HordeBurst's rewarded ads: Google Mobile Ads (play-services-ads, on Google
+ * Play's Families Self-Certified list) and the User Messaging Platform,
+ * compiled into the Gradle build by tools/android/build_android.ps1 and
+ * registered as the Godot v2 plugin "HordeAds" (scripts/services/ads.gd
+ * drives it). Nothing here runs before the game has the age answer: the
+ * build removes MobileAdsInitProvider, and the game calls umpGather and
+ * adsInitialize only for an eligible player. Only what the game uses: the
+ * SIM and network countries (read here, never stored or sent), gathering
+ * consent, the privacy options form, the request configuration (age
+ * treatment, content cap) set before the SDK starts and read back before
+ * every load, and one rewarded ad at a time. Results come back as signals;
+ * Google's calls run on the UI thread.
  */
 public class HordeAds extends GodotPlugin {
 	private volatile RewardedAd rewarded;
 	private volatile String rewardedUnit = "";
 	private int shows;
 	private boolean started;
+	private volatile String wantTreatment = "";
+	private volatile String wantRating = "";
 
 	public HordeAds(Godot godot) {
 		super(godot);
@@ -58,7 +68,7 @@ public class HordeAds extends GodotPlugin {
 	public Set<SignalInfo> getPluginSignals() {
 		Set<SignalInfo> signals = new HashSet<>();
 		for (String name : new String[] {"ump_done", "privacy_form_closed", "ads_ready", "rewarded_loaded",
-				"rewarded_failed", "rewarded_event", "ad_paid"}) {
+				"rewarded_failed", "rewarded_event"}) {
 			signals.add(new SignalInfo(name, String.class));
 		}
 		return signals;
@@ -83,6 +93,46 @@ public class HordeAds extends GodotPlugin {
 		});
 	}
 
+	// ------------------------------------------------------------ region
+
+	/**
+	 * {"sim","network","sims","slots","roaming"} from TelephonyManager (no
+	 * permission needed), or {"error":…}. The game counts the region as known
+	 * only when one SIM and the network agree and the device is not roaming.
+	 */
+	@UsedByGodot
+	public String regionSignals() {
+		Activity activity = getActivity();
+		if (activity == null) {
+			return "{\"error\":\"no_activity\"}";
+		}
+		try {
+			TelephonyManager tm = (TelephonyManager) activity.getApplicationContext().getSystemService(Context.TELEPHONY_SERVICE);
+			if (tm == null) {
+				return "{\"error\":\"no_telephony\"}";
+			}
+			int slots = Build.VERSION.SDK_INT >= 30 ? tm.getActiveModemCount() : tm.getPhoneCount();
+			int ready = 0;
+			if (Build.VERSION.SDK_INT >= 26) {
+				for (int i = 0; i < slots; i++) {
+					if (tm.getSimState(i) == TelephonyManager.SIM_STATE_READY) {
+						ready++;
+					}
+				}
+			} else if (tm.getSimState() == TelephonyManager.SIM_STATE_READY) {
+				ready = 1;
+			}
+			return "{\"sim\":\"" + iso(tm.getSimCountryIso()) + "\",\"network\":\"" + iso(tm.getNetworkCountryIso())
+					+ "\",\"sims\":" + ready + ",\"slots\":" + slots + ",\"roaming\":" + tm.isNetworkRoaming() + "}";
+		} catch (Throwable e) {
+			return "{\"error\":\"" + e.getClass().getSimpleName() + "\"}";
+		}
+	}
+
+	private static String iso(String code) {
+		return code == null ? "" : code.toLowerCase(Locale.ROOT).replaceAll("[^a-z]", "");
+	}
+
 	// ------------------------------------------------------------ consent (UMP)
 
 	/**
@@ -93,10 +143,10 @@ public class HordeAds extends GodotPlugin {
 	 * hashed id (UMP logs it).
 	 */
 	@UsedByGodot
-	public void umpGather(final int debugGeography, final String testDeviceHash) {
+	public void umpGather(final boolean underAgeOfConsent, final int debugGeography, final String testDeviceHash) {
 		onUi(() -> {
 			Activity activity = getActivity();
-			ConsentRequestParameters.Builder builder = new ConsentRequestParameters.Builder();
+			ConsentRequestParameters.Builder builder = new ConsentRequestParameters.Builder().setTagForUnderAgeOfConsent(underAgeOfConsent);
 			if (debugGeography != 0) {
 				ConsentDebugSettings.Builder debug = new ConsentDebugSettings.Builder(activity).setDebugGeography(debugGeography);
 				if (testDeviceHash != null && !testDeviceHash.isEmpty()) {
@@ -158,12 +208,54 @@ public class HordeAds extends GodotPlugin {
 
 	// ------------------------------------------------------------ ads
 
-	/** Starts the SDK once (on a background thread, as Google recommends); ads_ready follows. */
+	private static RequestConfiguration configuration(String treatment, String maxRating) {
+		RequestConfiguration.Builder builder = new RequestConfiguration.Builder();
+		if ("child".equals(treatment)) {
+			builder.setAgeRestrictedTreatment(AgeRestrictedTreatment.CHILD);
+		} else if ("teen".equals(treatment)) {
+			builder.setAgeRestrictedTreatment(AgeRestrictedTreatment.TEEN);
+		}
+		if ("G".equals(maxRating)) {
+			builder.setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_G);
+		} else if ("PG".equals(maxRating)) {
+			builder.setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_PG);
+		} else if ("T".equals(maxRating)) {
+			builder.setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_T);
+		}
+		return builder.build();
+	}
+
+	/** Whether the configuration every request inherits is the one the game asked for. */
+	private boolean readbackOk() {
+		try {
+			RequestConfiguration want = configuration(wantTreatment, wantRating);
+			RequestConfiguration rc = MobileAds.getRequestConfiguration();
+			String r = rc.getMaxAdContentRating() == null ? "" : rc.getMaxAdContentRating();
+			String w = want.getMaxAdContentRating() == null ? "" : want.getMaxAdContentRating();
+			return rc.getAgeRestrictedTreatment() == want.getAgeRestrictedTreatment() && r.equals(w);
+		} catch (Throwable e) {
+			return false;
+		}
+	}
+
+	/**
+	 * Sets the request configuration (treatment "child" / "teen" / "" for
+	 * adults, content cap "G" / "PG" / "T" / ""), then starts the SDK once on a
+	 * background thread; ads_ready carries "ok" or "failed …", including
+	 * "failed readback" when the SDK does not report the configuration back.
+	 */
 	@UsedByGodot
-	public void adsInitialize() {
+	public void adsInitialize(String treatment, String maxRating) {
 		final Activity activity = getActivity();
 		if (activity == null) {
 			emitSignal("ads_ready", "failed no_activity");
+			return;
+		}
+		wantTreatment = treatment == null ? "" : treatment;
+		wantRating = maxRating == null ? "" : maxRating;
+		MobileAds.setRequestConfiguration(configuration(wantTreatment, wantRating));
+		if (!readbackOk()) {
+			emitSignal("ads_ready", "failed readback");
 			return;
 		}
 		if (started) {
@@ -174,7 +266,7 @@ public class HordeAds extends GodotPlugin {
 		final Context context = activity.getApplicationContext();
 		new Thread(() -> {
 			try {
-				MobileAds.initialize(context, status -> emitSignal("ads_ready", "ok"));
+				MobileAds.initialize(context, status -> emitSignal("ads_ready", readbackOk() ? "ok" : "failed readback"));
 			} catch (Throwable e) {
 				started = false;
 				emitSignal("ads_ready", "failed " + e.getClass().getSimpleName());
@@ -182,14 +274,17 @@ public class HordeAds extends GodotPlugin {
 		}).start();
 	}
 
+	/** Loads one rewarded ad, after reading the request configuration back (rewarded_failed "readback" if it is off). */
 	@UsedByGodot
 	public void rewardedLoad(final String adUnit) {
 		rewardedUnit = adUnit;
+		if (!readbackOk()) {
+			emitSignal("rewarded_failed", "readback");
+			return;
+		}
 		onUi(() -> RewardedAd.load(getActivity(), adUnit, new AdRequest.Builder().build(), new RewardedAdLoadCallback() {
 			@Override
 			public void onAdLoaded(@NonNull RewardedAd ad) {
-				ad.setOnPaidEventListener((AdValue value) -> emitSignal("ad_paid",
-						value.getValueMicros() + " " + value.getCurrencyCode() + " " + value.getPrecisionType()));
 				rewarded = ad;
 				emitSignal("rewarded_loaded", "ok");
 			}
@@ -204,6 +299,27 @@ public class HordeAds extends GodotPlugin {
 	@UsedByGodot
 	public boolean rewardedReady() {
 		return rewarded != null;
+	}
+
+	/** Drops a loaded ad that may no longer be shown (the player lost eligibility or withdrew consent). */
+	@UsedByGodot
+	public void rewardedDiscard() {
+		rewarded = null;
+	}
+
+	/** Whether play-services-ads' MobileAdsInitProvider is in this build (the build removes it; QA logs this). */
+	@UsedByGodot
+	public boolean initProviderPresent() {
+		Activity activity = getActivity();
+		if (activity == null) {
+			return false;
+		}
+		try {
+			activity.getPackageManager().getProviderInfo(new android.content.ComponentName(activity, "com.google.android.gms.ads.MobileAdsInitProvider"), 0);
+			return true;
+		} catch (Throwable e) {
+			return false;
+		}
 	}
 
 	/**

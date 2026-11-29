@@ -4,24 +4,33 @@ extends Node
 ##   revive           once per run: back at full health when the mage falls
 ##   double_crystals  on the results page: this run's crystals ×2
 ##   reroll           after the free rerolls are used: up to AD_REROLLS per run
-## main.gd creates the one instance (Ads.inst); the game calls the static
-## Ads.available() / Ads.can_show() / Ads.show_rewarded(), which answer "no" without it.
+## main.gd creates the one instance (Ads.inst) and passes the age answer
+## (configure); the game calls the static Ads.available() / Ads.can_show() /
+## Ads.show_rewarded() / Ads.granted(), which answer "no" without an instance.
 ##
 ## Backends:
-##   android  Google Mobile Ads + UMP through the bridge
-##            android_bridge/.../HordeAds.java (built in by tools/android/build_android.ps1)
-##   preview  debug builds on desktop (the Windows test build): a test-ad overlay
-##            that grants the reward after PREVIEW_SECONDS, or none if skipped
+##   android  Google Mobile Ads + UMP through android_bridge/.../HordeAds.java
+##            (built in by tools/android/build_android.ps1)
+##   preview  debug builds on desktop (the Windows test build): a test-ad screen
+##            that grants the reward after PREVIEW_SECONDS, or none if closed early;
+##            the same age rules (the region is --region=<cc>, unknown by default)
 ##   none     anything else: no ad buttons anywhere
 ##
-## Android start-up follows Google's order: UMP gathers consent (its form
-## appears only where the law requires it), its answer goes to Analytics
-## (consent mode), and only when ads may be requested is the SDK started and one
-## rewarded ad loaded ahead; a failed load is retried after RETRY seconds and a
-## new ad is loaded after each showing. Ad unit: data/ads.json "rewarded"
+## Studio rules (game-studio-pipeline 07): nothing of the ads SDK runs before the
+## age answer (the build removes MobileAdsInitProvider). Eligibility.mode decides
+## from the answer and, for teens, the SIM/network region: "none" → UMP is never
+## asked, the SDK never starts, no ad buttons, no statistics. "teen"/"adult" →
+## UMP gathers consent (its form appears only where the law requires it), the
+## answer goes to Analytics, and only when Eligibility.ads_allowed is the request
+## configuration set (teens CHILD + G, adults T; the bridge reads it back before
+## starting and before every load), the SDK started and one rewarded ad loaded
+## ahead. Coming back to the game re-reads the region; losing eligibility or
+## withdrawing consent drops the loaded ad. A failed load is retried after RETRY
+## seconds; a new ad is loaded after each showing. Rewards are granted only on
+## the SDK's earned event, once per showing. Ad unit: data/ads.json "rewarded"
 ## (written by the store build only); empty means Google's test unit.
 
-signal changed                   # can_show() or the privacy-options requirement may have changed
+signal changed                   # can_show(), available() or the privacy-options requirement may have changed
 
 const BRIDGE := "HordeAds"
 const CONFIG := "res://data/ads.json"
@@ -32,9 +41,18 @@ const AD_REROLLS := 3
 
 static var inst: Ads = null
 
-var mode := "none"
+var backend := "none"
 var bridge: Object = null
 var unit := TEST_REWARDED
+var cfg := {}
+var rules := {}
+var band := ""                   # the age answer (profile "age")
+var preview_country := ""        # desktop preview: --region=<cc>
+var elig := "none"               # Eligibility.mode
+var country := ""
+var ump_status := {}
+var ump_asked := false
+var allowed := false             # Eligibility.ads_allowed(ump_status)
 var sdk_ready := false
 var loading := false
 var loaded := false
@@ -42,21 +60,22 @@ var privacy_required := false
 var retry_t := -1.0
 var showing := {}                # {n, placement, done, earned}
 var shows := 0
+var log_lines: Array = []        # QA log (no ids), also printed
 ## preview_auto: tests settle a preview ad on the next frame with this result, no overlay.
 var preview_auto := false
 var preview_result := true
 var _overlay: CanvasLayer = null
 
-## Creates the instance under `parent`. force_mode "" picks by platform.
-static func setup(parent: Node, force_mode := "") -> Ads:
+## Creates the instance under `parent`. force_backend "" picks by platform.
+static func setup(parent: Node, force_backend := "") -> Ads:
 	var a := Ads.new()
 	a.name = "Ads"
-	a.mode = force_mode if force_mode != "" else _pick_mode()
+	a.backend = force_backend if force_backend != "" else _pick_backend()
 	inst = a
 	parent.add_child(a)
 	return a
 
-static func _pick_mode() -> String:
+static func _pick_backend() -> String:
 	if Engine.has_singleton(BRIDGE):
 		return "android"
 	if OS.is_debug_build() and not OS.has_feature("mobile") and DisplayServer.get_name() != "headless":
@@ -64,32 +83,32 @@ static func _pick_mode() -> String:
 	return "none"
 
 func _ready() -> void:
-	if mode != "android":
+	rules = Eligibility.load_rules()
+	var c = JSON.parse_string(FileAccess.get_file_as_string(CONFIG)) if FileAccess.file_exists(CONFIG) else null
+	cfg = c if c is Dictionary else {}
+	if String(cfg.get("rewarded", "")) != "":
+		unit = String(cfg.rewarded)
+	if backend != "android":
 		return
 	bridge = Engine.get_singleton(BRIDGE)
 	if bridge == null:
-		mode = "none"
+		backend = "none"
 		return
-	var cfg = JSON.parse_string(FileAccess.get_file_as_string(CONFIG)) if FileAccess.file_exists(CONFIG) else null
-	if cfg is Dictionary and String(cfg.get("rewarded", "")) != "":
-		unit = String(cfg.rewarded)
 	bridge.connect("ump_done", _on_ump_done)
 	bridge.connect("privacy_form_closed", _on_privacy_closed)
 	bridge.connect("ads_ready", _on_ads_ready)
 	bridge.connect("rewarded_loaded", _on_loaded)
 	bridge.connect("rewarded_failed", _on_failed)
 	bridge.connect("rewarded_event", _on_event)
-	bridge.connect("ad_paid", _on_paid)
-	var debug_geo := 0
-	var debug_hash := ""
-	if cfg is Dictionary and OS.has_feature("qa"):
-		debug_geo = int(cfg.get("qa_debug_geography", 0))
-		debug_hash = String(cfg.get("qa_test_device", ""))
-	bridge.umpGather(debug_geo, debug_hash)
+	_qa("ADS launch init_provider_present=%s" % bool(bridge.initProviderPresent()))
 
 func _exit_tree() -> void:
 	if inst == self:
 		inst = null
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_RESUMED and band != "":
+		_evaluate()
 
 func _process(delta: float) -> void:
 	if retry_t > 0.0:
@@ -98,17 +117,24 @@ func _process(delta: float) -> void:
 			retry_t = -1.0
 			_load()
 
+func _qa(line: String) -> void:
+	log_lines.append(line)
+	if OS.has_feature("qa") or OS.is_debug_build():
+		print(line)
+
 # ------------------------------------------------------------------ public
 
-## Ads can appear in this build (show the placement's button, maybe disabled while loading).
+## Ads can appear for this player in this build (show the placement's button, maybe disabled while loading).
 static func available() -> bool:
-	return inst != null and inst.mode != "none" and (inst.mode == "preview" or inst.sdk_ready)
+	if inst == null or inst.backend == "none" or inst.elig == "none":
+		return false
+	return inst.backend == "preview" or (inst.allowed and inst.sdk_ready)
 
 ## An ad can be shown right now.
 static func can_show() -> bool:
-	if inst == null or not inst.showing.is_empty():
+	if not available() or not inst.showing.is_empty():
 		return false
-	return inst.mode == "preview" or (inst.mode == "android" and inst.loaded)
+	return inst.backend == "preview" or inst.loaded
 
 ## Shows a rewarded ad; done(earned: bool) is called once it closes.
 ## Returns false (done is not called) when no ad can be shown now.
@@ -123,47 +149,118 @@ static func offered(placement: String) -> void:
 	if available():
 		Analytics.event("ad_offer", {"placement": placement})
 
+## The game applied the reward (after done(true)).
+static func granted(placement: String) -> void:
+	Analytics.event("ad_reward_granted", {"placement": placement})
+
 ## UMP says this player must be able to reopen the consent choices (settings button).
 static func privacy_options_required() -> bool:
-	return inst != null and inst.privacy_required
+	return inst != null and inst.backend == "android" and inst.elig != "none" and inst.privacy_required
 
 static func show_privacy_options() -> void:
-	if inst != null and inst.mode == "android":
+	if privacy_options_required():
 		inst.bridge.umpShowPrivacyOptions()
 
-# ------------------------------------------------------------------ consent and loading
+## The age answer ("" not answered, or one of Eligibility.BANDS). Called at start and when answered.
+func configure(age_band: String) -> void:
+	band = age_band
+	_evaluate()
+
+# ------------------------------------------------------------------ eligibility and consent
+
+func _evaluate() -> void:
+	var why := ""
+	if backend == "android":
+		var sig = JSON.parse_string(String(bridge.regionSignals()))
+		var r := Eligibility.region(sig if sig is Dictionary else {})
+		country = r.country
+		why = r.why
+	else:
+		country = preview_country
+		why = "preview"
+	var m := Eligibility.mode(band, country, rules)
+	_qa("AGE eligibility band=%s region=%s mode=%s" % [band if band != "" else "none", why, m])
+	if m == "none":
+		elig = m
+		_drop("ineligible")
+		if Analytics.inst != null:
+			Analytics.inst.set_eligibility("none", {})
+		changed.emit()
+		return
+	elig = m
+	match backend:
+		"preview":
+			allowed = true
+			if Analytics.inst != null:
+				Analytics.inst.set_eligibility(m, {"consent": 1, "gdpr": 0, "can_request": true})
+			changed.emit()
+		"android":
+			if not ump_asked:
+				ump_asked = true
+				if Analytics.inst != null:
+					Analytics.inst.set_pending()
+				var ac := Eligibility.ad_config(m, band, country, rules)
+				var geo := 0
+				var dev := ""
+				if OS.has_feature("qa"):
+					geo = int(cfg.get("qa_debug_geography", 0))
+					dev = String(cfg.get("qa_test_device", ""))
+				_qa("UMP refresh under_age=%s" % ac.under_age)
+				bridge.umpGather(bool(ac.under_age), geo, dev)
+			else:
+				_on_ump_done("ok")
 
 func _on_ump_done(result: String) -> void:
 	var st = JSON.parse_string(String(bridge.umpStatus()))
-	var status: Dictionary = st if st is Dictionary else {}
-	privacy_required = int(status.get("privacy", 0)) == 2
+	ump_status = st if st is Dictionary else {}
+	privacy_required = int(ump_status.get("privacy", 0)) == 2
+	allowed = elig != "none" and Eligibility.ads_allowed(ump_status)
+	_qa("UMP status result=%s consent=%d gdpr=%d allowed=%s" % [result, int(ump_status.get("consent", 0)), int(ump_status.get("gdpr", -1)), allowed])
 	if Analytics.inst != null:
-		Analytics.inst.apply_consent(status)
-	if result != "ok":
-		print("Ads: UMP ", result)
-	if bool(status.get("can_request", false)):
-		bridge.adsInitialize()
+		Analytics.inst.set_eligibility(elig, ump_status)
+	if not allowed:
+		_drop("ads_paused")
+	elif not sdk_ready:
+		var ac := Eligibility.ad_config(elig, band, country, rules)
+		_qa("ADS config_set treatment=%s rating=%s" % [ac.treatment if ac.treatment != "" else "none", ac.max_rating])
+		bridge.adsInitialize(String(ac.treatment), String(ac.max_rating))
+	else:
+		_load()
 	changed.emit()
 
 func _on_privacy_closed(_result: String) -> void:
-	_on_ump_done("ok")
+	_on_ump_done("privacy_options")
 
 func _on_ads_ready(result: String) -> void:
+	_qa("ADS sdk_ready " + result)
 	if result != "ok":
-		print("Ads: start ", result)
 		return
 	sdk_ready = true
 	_load()
 	changed.emit()
 
+## Lost eligibility or consent: forget the loaded ad, load nothing.
+func _drop(why: String) -> void:
+	if loaded or loading:
+		_qa("ADS dropped " + why)
+	allowed = false
+	loaded = false
+	loading = false
+	retry_t = -1.0
+	if backend == "android" and bridge != null:
+		bridge.rewardedDiscard()
+
 func _load() -> void:
-	if mode != "android" or not sdk_ready or loading or loaded or not showing.is_empty():
+	if backend != "android" or elig == "none" or not allowed or not sdk_ready or loading or loaded or not showing.is_empty():
 		return
 	loading = true
 	bridge.rewardedLoad(unit)
 
 func _on_loaded(_r: String) -> void:
 	loading = false
+	if elig == "none" or not allowed:
+		bridge.rewardedDiscard()
+		return
 	loaded = true
 	changed.emit()
 
@@ -171,16 +268,15 @@ func _on_failed(code: String) -> void:
 	loading = false
 	loaded = false
 	retry_t = RETRY
-	print("Ads: load failed ", code)
+	_qa("ADS load_failed " + code)
 
 # ------------------------------------------------------------------ showing
 
 func _show(placement: String, done: Callable) -> void:
 	shows += 1
 	showing = {"n": shows, "placement": placement, "done": done, "earned": false}
-	Analytics.event("ad_show", {"placement": placement})
 	changed.emit()
-	match mode:
+	match backend:
 		"android":
 			loaded = false
 			showing.n = int(bridge.rewardedShow())
@@ -195,6 +291,8 @@ func _on_event(ev: String) -> void:
 	if parts.size() < 2 or showing.is_empty() or int(parts[0]) != int(showing.n):
 		return
 	match parts[1]:
+		"shown":
+			_qa("ADS shown placement=" + String(showing.placement))
 		"earned":
 			showing.earned = true
 		"closed":
@@ -211,21 +309,14 @@ func _settle_later(n: int, earned: bool) -> void:
 func _finish(fail: String) -> void:
 	var s := showing
 	showing = {}
-	if fail != "":
-		Analytics.event("ad_fail", {"placement": s.placement, "reason": fail})
-	elif s.earned:
-		Analytics.event("ad_reward", {"placement": s.placement})
+	var earned: bool = bool(s.earned) and fail == ""
+	var result := "failed" if fail != "" else ("earned" if earned else "cancelled")
+	_qa("ADS closed placement=%s result=%s" % [s.placement, result])
+	Analytics.event("ad_rewarded", {"placement": s.placement, "result": result})
 	_load()
 	changed.emit()
 	var cb: Callable = s.done
-	cb.call(bool(s.earned) and fail == "")
-
-func _on_paid(v: String) -> void:
-	var p := v.split(" ")
-	if p.size() < 2:
-		return
-	Analytics.event("ad_impression", {"ad_platform": "google_admob", "ad_source": "admob", "ad_format": "rewarded",
-		"ad_unit_name": unit, "value": float(p[0]) / 1000000.0, "currency": p[1]})
+	cb.call(earned)
 
 ## Desktop preview: a plain test-ad screen (never shipped: debug builds only, English only).
 func _preview_overlay(n: int) -> void:
@@ -242,8 +333,7 @@ func _preview_overlay(n: int) -> void:
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_theme_constant_override("separation", 24)
 	bg.add_child(box)
-	var lab := UIKit.label("TEST AD · desktop preview\n%s" % showing.placement, 34)
-	box.add_child(lab)
+	box.add_child(UIKit.label("TEST AD · desktop preview\n%s" % showing.placement, 34))
 	var claim := UIKit.button("Reward in %.1f s" % PREVIEW_SECONDS, 28, UIKit.EDGE, Vector2(420, 64))
 	claim.disabled = true
 	box.add_child(claim)

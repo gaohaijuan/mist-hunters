@@ -1,8 +1,12 @@
 extends SceneTree
-## 无头:激励广告与统计。用电脑预览后端(preview_auto:不弹测试画面,下一帧给结果)检查
-##   规则:倒下 → down → 看广告满血复活(每局一次,第二次直接 lost);免费重掷用完后看广告重掷 3 次;
-##   界面:倒下弹层按钮复活、放弃;结算页雾晶 ×2 只入账一次;没广告实例时不出广告钮;
-##   统计:UMP 答复 → 同意模式;同意前排队、答复后补发;关掉开关不再记;事件名校验。
+## 无头:激励广告、年龄分流与统计(工作室标准 game-studio-pipeline 07/08)。
+## 用电脑预览后端(preview_auto:不弹测试画面,下一帧给结果),检查:
+##   年龄与地区:未答/12 岁及以下/不回答 → 没广告、不统计;青少年只在规则开放地区(英国);成人有;
+##   同意:同意模式按 UMP/TCF;需要同意没同意、撤回第 1 项、离线无答复 → 不收集;先设同意再开收集;
+##   统计:没资格时事件丢弃不排队;等 UMP 时排队,答复允许才补发;关掉开关后零事件;
+##   事件名:level_start / level_end(level_name、success)、ad_rewarded(earned/cancelled)与 ad_reward_granted 分开;
+##   规则:倒下 → down → 看广告复活一次;免费重掷用完后广告重掷 3 次;
+##   界面:倒下弹层、结算页雾晶 ×2 只入账一次;没资格时没有广告钮。
 ## 用法:godot --headless --path . --script res://tests/ads_check.gd   打印 ads_check failures=N,失败时退出码 1。
 
 class FakeMain extends Node:
@@ -19,58 +23,110 @@ class FakeMain extends Node:
 		pass
 
 var fails: Array = []
+var checks := 0
 
 func ok(cond: bool, what: String) -> void:
+	checks += 1
 	if not cond:
 		fails.append(what)
 		print("FAIL ", what)
 
 func _init() -> void:
 	Lang.use("en")
-	_consent_rules()
-	_queue_and_switch()
+	_eligibility_rules()
+	_statistics_rules()
+	_analytics_service()
 	_sim_revive()
 	_sim_reroll()
 	await _ads_flow()
 	await _hud_flow()
-	print("ads_check failures=%d" % fails.size())
+	print("ads_check checks=%d failures=%d" % [checks, fails.size()])
 	quit(1 if fails.size() > 0 else 0)
 
-# ------------------------------------------------------------------ 统计
-func _consent_rules() -> void:
-	var all_on := {"analytics": true, "ad_storage": true, "ad_user_data": true, "ad_personalization": true}
-	var all_off := {"analytics": false, "ad_storage": false, "ad_user_data": false, "ad_personalization": false}
-	ok(Analytics.consent_from({"consent": 1}) == all_on, "consent not required → all granted")
-	ok(Analytics.consent_from({"consent": 3, "gdpr": 0}) == all_on, "obtained outside GDPR → all granted")
-	ok(Analytics.consent_from({"consent": 2, "gdpr": 1}) == all_off, "required but not given → all denied")
-	ok(Analytics.consent_from({"consent": 0}) == all_off, "unknown (offline) → all denied")
-	var c := Analytics.consent_from({"consent": 3, "gdpr": 1, "purposes": "1000000"})
-	ok(c.analytics and c.ad_storage and not c.ad_user_data and not c.ad_personalization, "GDPR purpose 1 only")
-	c = Analytics.consent_from({"consent": 3, "gdpr": 1, "purposes": "1011001"})
-	ok(c.ad_user_data and c.ad_personalization, "GDPR purposes 1,3,4,7 → ads types granted")
-	c = Analytics.consent_from({"consent": 3, "gdpr": 1, "purposes": "0111111"})
-	ok(not c.analytics and not c.ad_storage, "GDPR without purpose 1 → storage denied")
+# ------------------------------------------------------------------ 年龄与地区
+func _eligibility_rules() -> void:
+	var rules := Eligibility.load_rules()
+	ok(not rules.is_empty(), "teen_rules.json loads")
+	ok(Eligibility.mode("", "gb", rules) == "none", "not answered → none")
+	ok(Eligibility.mode("under_13", "gb", rules) == "none", "12 or under → none")
+	ok(Eligibility.mode("unknown", "gb", rules) == "none", "prefer not to say → none")
+	ok(Eligibility.mode("18_plus", "", rules) == "adult", "18+ → adult anywhere")
+	ok(Eligibility.mode("13_15", "gb", rules) == "teen" and Eligibility.mode("16_17", "gb", rules) == "teen", "UK teens → teen")
+	ok(Eligibility.mode("16_17", "us", rules) == "none", "US teens → none")
+	ok(Eligibility.mode("13_15", "dk", rules) == "none", "Denmark 13-15 closed")
+	ok(Eligibility.mode("13_15", "", rules) == "none", "unknown region teens → none")
+	var t := Eligibility.ad_config("teen", "13_15", "gb", rules)
+	ok(t.treatment == "child" and t.max_rating == "G" and not t.under_age, "UK teen: CHILD + G, not under age of consent")
+	var a := Eligibility.ad_config("adult", "18_plus", "", rules)
+	ok(a.treatment == "" and a.max_rating == "T", "adult: no treatment, T cap")
+	ok(Eligibility.region({"sim": "gb", "network": "gb", "sims": 1}).country == "gb", "SIM = network → known")
+	ok(Eligibility.region({"sim": "gb", "network": "fr", "sims": 1}).country == "", "SIM ≠ network → unknown")
+	ok(Eligibility.region({"sim": "gb", "network": "gb", "sims": 2}).country == "", "two SIMs → unknown")
+	ok(Eligibility.region({"sim": "gb", "network": "gb", "sims": 1, "roaming": true}).country == "", "roaming → unknown")
+	ok(Eligibility.region({}).country == "", "no signal → unknown")
+	ok(Eligibility.ads_allowed({"can_request": true, "gdpr": 0}), "ads allowed outside GDPR")
+	ok(not Eligibility.ads_allowed({"can_request": true, "gdpr": 1, "purposes": "0111"}), "GDPR without purpose 1 → no ads")
+	ok(not Eligibility.ads_allowed({"can_request": false, "gdpr": 0}), "UMP says no → no ads")
 
-func _queue_and_switch() -> void:
+func _statistics_rules() -> void:
+	var off := func(d: Dictionary) -> bool: return not d.collect and not d.analytics and not d.ad_storage and not d.ad_user_data and not d.ad_personalization
+	ok(off.call(Eligibility.statistics("none", {"consent": 1})), "none → nothing")
+	var s := Eligibility.statistics("adult", {"consent": 1, "gdpr": 0})
+	ok(s.collect and s.analytics and s.ad_storage and s.ad_user_data and s.ad_personalization, "adult, consent not required → all granted")
+	ok(off.call(Eligibility.statistics("adult", {"consent": 0})), "adult, UMP no answer → off")
+	ok(off.call(Eligibility.statistics("adult", {"consent": 2, "gdpr": 1})), "adult, consent required not given → off")
+	ok(off.call(Eligibility.statistics("adult", {"consent": 3, "gdpr": 1, "purposes": "0111111"})), "adult, purpose 1 withdrawn → off")
+	s = Eligibility.statistics("adult", {"consent": 3, "gdpr": 1, "purposes": "1000000"})
+	ok(s.collect and s.analytics and s.ad_storage and not s.ad_user_data and not s.ad_personalization, "adult GDPR purpose 1 only")
+	s = Eligibility.statistics("adult", {"consent": 3, "gdpr": 1, "purposes": "1011001"})
+	ok(s.ad_user_data and s.ad_personalization, "adult GDPR purposes 1,3,4,7")
+	s = Eligibility.statistics("teen", {"consent": 3, "gdpr": 1, "purposes": "1111111111"})
+	ok(s.collect and s.analytics and not s.ad_storage and not s.ad_user_data and not s.ad_personalization, "teen: statistics without ad signals")
+
+# ------------------------------------------------------------------ 统计服务
+func _analytics_service() -> void:
 	var a := Analytics.setup(root, "none")
-	a.consent_ready = false
-	Analytics.event("run_start", {"map": 0, "diff": 1, "note": "x".repeat(150), "flag": true})
-	ok(a.recent.is_empty() and a.queue.size() == 1, "events wait for consent")
-	a.apply_consent({"consent": 1})
-	ok(a.queue.is_empty() and a.recent.size() == 1, "queued event sent after consent")
+	ok(not a.collecting(), "off by default")
+	Analytics.event("screen_view", {"screen_name": "home"})
+	ok(a.recent.is_empty() and a.queue.is_empty(), "not counted → dropped, not queued")
+	a.set_pending()
+	Analytics.event("level_start", {"level_name": "M1_D0", "mode": "run", "note": "x".repeat(150), "flag": true})
+	ok(a.queue.size() == 1 and a.recent.is_empty(), "UMP pending → queued")
+	a.set_eligibility("adult", {"consent": 2, "gdpr": 1})
+	ok(a.queue.is_empty() and a.recent.is_empty(), "consent not given → queue dropped")
+	a.set_pending()
+	Analytics.event("level_start", {"level_name": "M1_D0", "mode": "run", "note": "x".repeat(150), "flag": true})
+	a.calls.clear()
+	a.set_eligibility("adult", {"consent": 1, "gdpr": 0})
+	ok(a.recent.size() == 1, "consent → queued event sent")
+	ok(a.calls.size() >= 2 and a.calls[0][0] == "consent" and a.calls[1] == ["collect", true], "consent set before collection on")
 	var p: Dictionary = a.recent[0][1]
-	ok(String(p.note).length() == 100 and int(p.flag) == 1, "params cleaned (string ≤100, bool → int)")
+	ok(String(p.note).length() == 100 and int(p.flag) == 1, "params cleaned (≤100, bool → 1/0)")
 	Analytics.event("bad name!", {})
 	ok(a.recent.size() == 1, "bad event name dropped")
-	Analytics.set_player_enabled(false)
+	# 撤回(隐私选项拒绝第 1 项)→ 之后零事件
+	a.calls.clear()
+	a.set_eligibility("adult", {"consent": 3, "gdpr": 1, "purposes": "0"})
+	ok(a.calls.size() >= 1 and a.calls[0] == ["collect", false], "withdrawal: collection off first")
 	Analytics.event("level_up", {"level": 2})
-	ok(a.recent.size() == 1, "switched off → nothing logged")
-	Analytics.set_player_enabled(true)
+	ok(a.recent.size() == 1, "withdrawn → no events")
+	a.set_eligibility("adult", {"consent": 1, "gdpr": 0})
+	Analytics.set_player_enabled(false)
 	Analytics.event("level_up", {"level": 3})
-	ok(a.recent.size() == 2, "switched back on")
+	ok(a.recent.size() == 1, "Usage Stats off → no events")
+	Analytics.set_player_enabled(true)
+	Analytics.event("level_up", {"level": 4})
+	ok(a.recent.size() == 2, "Usage Stats back on")
+	a.set_eligibility("none", {})
 
 func _names() -> Array:
 	return Analytics.inst.recent.map(func(e): return e[0])
+
+func _last(ev: String) -> Dictionary:
+	for i in range(Analytics.inst.recent.size() - 1, -1, -1):
+		if Analytics.inst.recent[i][0] == ev:
+			return Analytics.inst.recent[i][1]
+	return {}
 
 # ------------------------------------------------------------------ 规则
 func _sim(cfg: Dictionary) -> Sim:
@@ -123,28 +179,44 @@ func _sim_reroll() -> void:
 	ok(s.reroll(), "gold reroll still works after the ad rerolls")
 	s.dispose()
 
-# ------------------------------------------------------------------ 广告服务
+# ------------------------------------------------------------------ 广告服务(年龄分流)
 func _ads_flow() -> void:
 	ok(not Ads.available() and not Ads.can_show() and not Ads.show_rewarded("revive", func(_e): pass), "no instance → no ads")
 	var ads := Ads.setup(root, "preview")
 	ads.preview_auto = true
-	ok(Ads.available() and Ads.can_show(), "preview backend available")
+	ads.configure("")
+	ok(not Ads.available() and not Analytics.inst.collecting(), "not answered → no ads, no statistics")
+	for band in ["under_13", "unknown"]:
+		ads.configure(band)
+		ok(not Ads.available() and not Analytics.inst.collecting(), "%s → no ads, no statistics" % band)
+	ads.configure("13_15")
+	ok(not Ads.available(), "teen, unknown region → no ads")
+	ads.preview_country = "gb"
+	ads.configure("13_15")
+	ok(Ads.available() and Analytics.inst.collecting() and not Analytics.inst.stats.ad_storage, "UK teen → ads, statistics without ad signals")
+	ads.preview_country = ""
+	ads.configure("18_plus")
+	ok(Ads.available() and Ads.can_show() and Analytics.inst.collecting(), "adult → ads and statistics")
 	var got := []
 	ok(Ads.show_rewarded("reroll", func(e: bool): got.append(e)), "show accepted")
 	ok(not Ads.can_show(), "one ad at a time")
 	await process_frame
 	await process_frame
-	ok(got == [true], "reward granted (%s)" % [got])
-	ok(_names().has("ad_show") and _names().has("ad_reward"), "ad_show / ad_reward logged")
+	ok(got == [true], "reward earned (%s)" % [got])
+	ok(_last("ad_rewarded").get("result", "") == "earned", "ad_rewarded result=earned")
+	ok(not _names().has("ad_impression") and not _names().has("ad_show"), "no hand-made impression events (SDK logs ad_impression)")
 	ads.preview_result = false
-	var n_reward := _names().count("ad_reward")
+	var n_ev := _names().size()
 	Ads.show_rewarded("reroll", func(e: bool): got.append(e))
 	await process_frame
 	await process_frame
-	ok(got == [true, false] and _names().count("ad_reward") == n_reward, "closed early → no reward")
+	ok(got == [true, false] and _last("ad_rewarded").get("result", "") == "cancelled", "closed early → cancelled, no reward")
+	ok(_names().size() == n_ev + 1, "one event per showing")
 	ads.preview_result = true
 	Ads.offered("revive")
 	ok(_names().back() == "ad_offer", "ad_offer logged")
+	Ads.granted("revive")
+	ok(_names().back() == "ad_reward_granted", "ad_reward_granted is its own event")
 
 # ------------------------------------------------------------------ 界面
 func _hud(sim: Sim, fm: FakeMain, sz: Vector2) -> Hud:
@@ -185,12 +257,13 @@ func _hud_flow() -> void:
 		await process_frame
 		await process_frame
 		ok(s.state == "play" and hud.modal_kind == "", "revive button revives %s" % sz)
-		# 结算页:雾晶 ×2(活够久才有雾晶)
+		ok(_last("ad_reward_granted").get("placement", "") == "revive", "revive granted logged")
 		s.time = 300.0
 		s.finish()
 		hud.sync(0.016)
 		ok(hud.modal_kind == "result" and fm.recorded == 1, "result page")
 		var crystals := int(hud.res_cache.crystals)
+		ok(crystals > 0, "a 5-minute run earns crystals")
 		if crystals > 0:
 			bs = _buttons(hud.modal)
 			ok(bs.size() == 3, "result: replay + ×2 + menu (%d)" % bs.size())
@@ -199,22 +272,29 @@ func _hud_flow() -> void:
 			await process_frame
 			ok(fm.added == crystals and hud.crystals_doubled, "crystals doubled once (%d/%d)" % [fm.added, crystals])
 			ok(_buttons(hud.modal).size() == 2, "×2 button gone after use")
+			ok(_last("ad_reward_granted").get("placement", "") == "double_crystals", "double granted logged")
 		ok(fm.recorded == 1, "results recorded once")
 		hud.get_parent().get_parent().queue_free()
 		fm.queue_free()
 		s.dispose()
 		await process_frame
-	# 没有广告实例:倒下直接结算、结算页只有两个钮
-	Ads.inst.queue_free()
-	await process_frame
-	ok(Ads.inst == null, "ads instance gone")
+	# 12 岁及以下:倒下直接结算、结算页只有两个钮
+	Ads.inst.configure("under_13")
 	var fm2 := FakeMain.new()
 	root.add_child(fm2)
-	var s2 := _sim({})
+	var s2 := _sim({"ad_revive": true})
 	var hud2 := _hud(s2, fm2, Vector2(1280, 720))
 	await process_frame
-	s2.time = 120.0
-	s2._die()
+	s2.time = 300.0
+	s2.finish()
 	hud2.sync(0.016)
-	ok(hud2.modal_kind == "result" and _buttons(hud2.modal).size() == 2, "no ads → plain result page")
+	ok(hud2.modal_kind == "result" and _buttons(hud2.modal).size() == 2, "12 or under → plain result page, no ad button")
 	s2.dispose()
+	var s3 := _sim({"ad_revive": true})
+	var hud3 := _hud(s3, fm2, Vector2(1280, 720))
+	await process_frame
+	s3._die()
+	hud3.sync(0.016)
+	hud3.sync(0.016)
+	ok(s3.state == "lost" and hud3.modal_kind == "result", "12 or under falls → straight to results, no revive offer")
+	s3.dispose()

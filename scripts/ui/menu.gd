@@ -4,7 +4,7 @@ extends Control
 ## 正式美术:按批准效果图 U6–U10 的坐标摆在画布上(UIArt),横屏画布 1920×1080 整体缩放;
 ## 竖屏主菜单用 1080×1920 画布,其余竖屏页面是 1080 宽、可上下滚动的长画布。
 
-const VERSION := "v0.4"
+const VERSION := "v0.4.1"
 const LAND := Vector2(1920, 1080)
 const ACH_TABS := {
 	"all": [],
@@ -17,6 +17,7 @@ var main: Node
 var profile: Profile
 var page := "home"
 var _viewed := ""                # 统计:上一次记下的页面(同页重建不重复记)
+var _age_open := false           # 年龄题正在显示(安卓返回键 = 暂不回答)
 var port := false
 var stage: Control                 # 画布:页面元素都按效果图坐标加在它下面
 var sel_map := -1
@@ -69,6 +70,56 @@ func show_page(p: String) -> void:
 	_mount(h)
 	if p == "settings":
 		_settings()
+	if p == "home" and _needs_age():
+		_age_question()
+
+# ------------------------------------------------------------------ 年龄题(工作室规则:中性、只存本机)
+## 有广告或统计的版本里,还没回答过就在主菜单问一次。
+func _needs_age() -> bool:
+	if String(profile.data.age) != "":
+		return false
+	return (Ads.inst != null and Ads.inst.backend != "none") or (Analytics.inst != null and Analytics.inst.mode != "none")
+
+## 五个同样的按钮按年龄顺序排、"暂不回答"在最后,不预选、不说回答会改变什么;只能用回答关掉,
+## 安卓返回键算"暂不回答"。答案交给 main.set_age(广告与统计据此判定)。
+func _age_question() -> void:
+	_age_open = true
+	get_tree().quit_on_go_back = false
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.6)
+	dim.size = size
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(dim)
+	var bh := 960.0
+	var box := Control.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.size = Vector2(760, bh)
+	var k := minf(size.x / 900.0, size.y / (bh + 80.0))
+	box.scale = Vector2(k, k)
+	box.position = (size - box.size * k) / 2.0
+	add_child(box)
+	UIArt.art(box, "menu/detail_panel.png", R(0, 0, 760, bh))
+	UIArt.art(box, "menu/name_plate.png", R(150, 40, 460, 100))
+	UIArt.text(box, Lang.t("选择年龄段"), R(200, 58, 360, 60), 44, UIArt.GOLD)
+	UIArt.text(box, Lang.t("为了给你合适的游戏体验,请选择你的年龄段。只保存在本机,不会上传。"), R(70, 160, 620, 150), 30, UIArt.TEXT, HORIZONTAL_ALIGNMENT_CENTER, true)
+	var y := 330.0
+	for choice in [["12 岁及以下", "under_13"], ["13–15 岁", "13_15"], ["16–17 岁", "16_17"], ["18 岁及以上", "18_plus"], ["暂不回答", "unknown"]]:
+		var b := UIArt.button(box, "menu/diff_btn_green.png", R(150, y, 460, 100), Lang.t(choice[0]), R(185, y + 20, 390, 56), _answer_age.bind(choice[1]), 34)
+		b[0].name = "Age_" + choice[1]
+		y += 116.0
+
+func _answer_age(band: String) -> void:
+	if not _age_open:
+		return
+	_age_open = false
+	# 不能立刻恢复:返回键通知之后引擎才读 quit_on_go_back,立刻恢复会直接退出游戏(糖果屋红米 40 版教训)
+	get_tree().set_deferred("quit_on_go_back", true)
+	main.set_age(band)
+	show_page(page)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and _age_open:
+		_answer_age("unknown")
 
 ## 把画布放进屏幕。横屏和竖屏主菜单整体等比放进屏幕居中;其它竖屏页按宽度放大,超高就上下滚动。
 func _mount(h: float) -> void:
