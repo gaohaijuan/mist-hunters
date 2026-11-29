@@ -67,7 +67,7 @@ $gradle = "$B\build.gradle"
 if (-not $manifest -or -not (Test-Path $gradle)) { Stop-Build "template layout not recognised under $B" }
 $javaRoot = if (Test-Path "$B\src\main\java") { "$B\src\main\java" } else { "$B\src" }
 $resRoot = if (Test-Path "$B\src\main\res") { "$B\src\main\res" } else { "$B\res" }
-"template $GodotVersion: manifest=$manifest java=$javaRoot res=$resRoot"
+"template ${GodotVersion} manifest=$manifest java=$javaRoot res=$resRoot"
 
 # ------------------------------------------------------------------ 3. bridges, manifest, dependencies
 $bj = "$javaRoot\com\hordeburst\bridge"; New-Item -ItemType Directory -Force $bj | Out-Null
@@ -184,16 +184,16 @@ cmd /c "`"$Godot`" --headless --path `"$P`" --import > `"$Work\import.log`" 2>&1
 "import exit=$LASTEXITCODE"
 $outFile = "$O\hordeburst-$vn-$Kind." + $(if ($Kind -eq 'qa') { 'apk' } else { 'aab' })
 Remove-Item $outFile -ErrorAction SilentlyContinue
-$p = Start-Process -FilePath $Godot -ArgumentList "--headless --path `"$P`" --export-release `"Android`" `"$outFile`"" -PassThru -NoNewWindow -RedirectStandardOutput "$Work\export.log" -RedirectStandardError "$Work\export_err.log"
-$null = $p.Handle
+$proc = Start-Process -FilePath $Godot -ArgumentList "--headless --path `"$P`" --export-release `"Android`" `"$outFile`"" -PassThru -NoNewWindow -RedirectStandardOutput "$Work\export.log" -RedirectStandardError "$Work\export_err.log"
+$null = $proc.Handle
 # the console wrapper can outlive the export (Gradle's daemon keeps its handles): finish on the log
 $t0 = Get-Date
-while (-not $p.HasExited -and ((Get-Date) - $t0).TotalMinutes -lt 25) {
+while (-not $proc.HasExited -and ((Get-Date) - $t0).TotalMinutes -lt 25) {
   Start-Sleep 10
   $log = Get-Content "$Work\export.log" -Raw -ErrorAction SilentlyContinue
   if ($log -match '(?s)DONE \].{0,20}export' -or $log -match 'export for preset .* failed' -or (Test-Path $outFile)) { Start-Sleep 5; break }
 }
-if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
+if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
 Remove-Item Env:GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD -ErrorAction SilentlyContinue
 "--- export log errors"
 Get-Content "$Work\export.log", "$Work\export_err.log" -ErrorAction SilentlyContinue | Where-Object { $_ -match 'SCRIPT ERROR|ERROR:|FAILED|error:' } | Select-Object -First 20
