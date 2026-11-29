@@ -71,6 +71,7 @@ static func setup(parent: Node, force_backend := "") -> Ads:
 	var a := Ads.new()
 	a.name = "Ads"
 	a.backend = force_backend if force_backend != "" else _pick_backend()
+	a._load_config()     # 规则表要在 configure 之前就绪(不能等 _ready:0.4.1 英国青少年被判成 none)
 	inst = a
 	parent.add_child(a)
 	return a
@@ -82,12 +83,14 @@ static func _pick_backend() -> String:
 		return "preview"
 	return "none"
 
-func _ready() -> void:
+func _load_config() -> void:
 	rules = Eligibility.load_rules()
 	var c = JSON.parse_string(FileAccess.get_file_as_string(CONFIG)) if FileAccess.file_exists(CONFIG) else null
 	cfg = c if c is Dictionary else {}
 	if String(cfg.get("rewarded", "")) != "":
 		unit = String(cfg.rewarded)
+
+func _ready() -> void:
 	if backend != "android":
 		return
 	bridge = Engine.get_singleton(BRIDGE)
@@ -101,6 +104,8 @@ func _ready() -> void:
 	bridge.connect("rewarded_failed", _on_failed)
 	bridge.connect("rewarded_event", _on_event)
 	_qa("ADS launch init_provider_present=%s" % bool(bridge.initProviderPresent()))
+	if band != "":
+		_evaluate()
 
 func _exit_tree() -> void:
 	if inst == self:
@@ -169,6 +174,8 @@ func configure(age_band: String) -> void:
 # ------------------------------------------------------------------ eligibility and consent
 
 func _evaluate() -> void:
+	if backend == "android" and bridge == null:
+		return            # _ready 还没接上桥:_ready 末尾会再判定一次
 	var why := ""
 	if backend == "android":
 		var sig = JSON.parse_string(String(bridge.regionSignals()))

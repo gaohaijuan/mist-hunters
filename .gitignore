@@ -2,4 +2,4 @@
 build/
 *.apk
 docs/research/azs/screenshots/
-android/
+/android/

@@ -4,7 +4,7 @@ extends Control
 ## 正式美术:按批准效果图 U6–U10 的坐标摆在画布上(UIArt),横屏画布 1920×1080 整体缩放;
 ## 竖屏主菜单用 1080×1920 画布,其余竖屏页面是 1080 宽、可上下滚动的长画布。
 
-const VERSION := "v0.4.1"
+const VERSION := "v0.4.2"
 const LAND := Vector2(1920, 1080)
 const ACH_TABS := {
 	"all": [],
