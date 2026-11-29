@@ -79,7 +79,8 @@ powershell -ExecutionPolicy Bypass -File tools\android\build_android.ps1 -Godot 
 ```
 - QA 包:APK,包名带 `.qa`,带 `qa` 特性;用 Google 测试广告 ID,用编辑器调试密钥签名。
 - 正式包:`-Kind store`,输出 AAB,versionCode 由版本号算出(0.4.1 → 401)。
-- 依赖:play-services-ads 25.5.0、UMP 4.0.0、firebase-bom 35.2.0。
+- 依赖:play-services-ads 25.5.0、UMP 4.0.0、firebase-bom 35.2.0。这套组合清单合并没有 AD_SERVICES_CONFIG 冲突,不需要 07 分册 2b 节的覆盖写法(加了反而报"资源找不到",0.4.3 QA 实测)。
+- 0.4.3 QA 包已验收:包名 com.tengdagames.hordeburst.qa、403;合并清单没有 MobileAdsInitProvider 和 ADSERVICES 权限、Firebase 收集默认关;模拟器冷启动日志 `ADS launch init_provider_present=false`、未答年龄 `mode=none`;两个插件都注册了。
 
 ## 8. 剩余项(按项目排期,进入测试阶段 P5 时做)
 1. 新建兽潮爆发 Firebase 项目,登记两个包名,下载 `google-services.json` 放到 `C:\work\secrets\hordeburst\`(第一次动后台前要用户授权)。

@@ -21,7 +21,7 @@
 param(
   [Parameter(Mandatory = $true)][string]$Godot,
   [ValidateSet('qa', 'store')][string]$Kind = 'qa',
-  [string]$Repo = (Resolve-Path "$PSScriptRoot\..\..").Path,
+  [string]$Repo = '',             # default: the repository this script is in
   [string]$Work = "$env:TEMP\hordeburst-android",
   [string]$Secrets = $env:HORDEBURST_SECRETS,
   [int]$VersionCode = 0,          # 0 = from the version: 0.4.1 -> 401
@@ -43,6 +43,9 @@ $UmpVersion = '4.0.0'           # com.google.android.ump:user-messaging-platform
 $FirebaseBom = '35.2.0'         # com.google.firebase:firebase-bom (bump to the newest when building for the store)
 $TestAppId = 'ca-app-pub-3940256099942544~3347511713'   # Google's sample AdMob app id
 
+# PowerShell 5 does not fill $PSScriptRoot in parameter defaults (0.4.3 QA: the default became C:\)
+if (-not $Repo) { $Repo = (Resolve-Path (Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) '..\..')).Path }
+if (-not (Test-Path (Join-Path $Repo 'project.godot')) -or -not (Test-Path (Join-Path $Repo 'android_bridge'))) { Stop-Build "not the HordeBurst repository: $Repo" }
 if (-not (Test-Path $Godot)) { Stop-Build "Godot not found: $Godot" }
 if ($Secrets -and -not (Test-Path $Secrets)) { Stop-Build "secrets folder not found: $Secrets" }
 $pkg = if ($Kind -eq 'qa') { 'com.tengdagames.hordeburst.qa' } else { 'com.tengdagames.hordeburst' }
@@ -94,8 +97,9 @@ foreach ($n in 'HordeAds', 'HordeFirebase') {
 $meta += "        <meta-data android:name=`"com.google.android.gms.ads.APPLICATION_ID`" android:value=`"$appId`" />`n"
 # Studio rule (pipeline 07 §2): nothing of the ads SDK runs at launch, before the age answer
 $meta += "        <provider android:name=`"com.google.android.gms.ads.MobileAdsInitProvider`" android:authorities=`"`${applicationId}.mobileadsinitprovider`" tools:node=`"remove`" />`n"
-# play-services-ads + Firebase both declare AD_SERVICES_CONFIG: keep the ads SDK's (pipeline 07 §2b)
-$meta += "        <property android:name=`"android.adservices.AD_SERVICES_CONFIG`" android:resource=`"@xml/gma_ad_services_config`" tools:replace=`"android:resource`" />`n"
+# No AD_SERVICES_CONFIG override: with play-services-ads 25.5.0 + firebase-bom 35.2.0 the manifests merge
+# cleanly and @xml/gma_ad_services_config does not exist (0.4.3 QA: aapt "resource not found").
+# If a later SDK pair conflicts on that property again, see game-studio-pipeline 07 §2b.
 # Statistics off by default; the game sets consent, then turns collection on, only for a counted player (pipeline 08 §3)
 $meta += "        <meta-data android:name=`"firebase_analytics_collection_enabled`" android:value=`"false`" />`n"
 $meta += "        <meta-data android:name=`"firebase_crashlytics_collection_enabled`" android:value=`"false`" />`n"
