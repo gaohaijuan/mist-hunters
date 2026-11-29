@@ -75,19 +75,32 @@ public class HordeFirebase extends GodotPlugin {
 		}
 	}
 
-	/** Consent mode v2: each flag grants (true) or denies (false) that type. */
+	/**
+	 * Consent mode v2, one code per type: 1 grants, 0 denies, -1 leaves it as it
+	 * is. In the EEA, the UK and Switzerland the game passes -1 for the types UMP
+	 * writes to Firebase itself (consent mode enabled in AdMob), so the code never
+	 * grants analytics storage there; it may still deny ad signals (teens).
+	 */
 	@UsedByGodot
-	public void setConsent(boolean analyticsStorage, boolean adStorage, boolean adUserData, boolean adPersonalization) {
+	public void setConsent(int analyticsStorage, int adStorage, int adUserData, int adPersonalization) {
 		FirebaseAnalytics a = fa();
 		if (a == null) {
 			return;
 		}
 		Map<FirebaseAnalytics.ConsentType, FirebaseAnalytics.ConsentStatus> m = new EnumMap<>(FirebaseAnalytics.ConsentType.class);
-		m.put(FirebaseAnalytics.ConsentType.ANALYTICS_STORAGE, status(analyticsStorage));
-		m.put(FirebaseAnalytics.ConsentType.AD_STORAGE, status(adStorage));
-		m.put(FirebaseAnalytics.ConsentType.AD_USER_DATA, status(adUserData));
-		m.put(FirebaseAnalytics.ConsentType.AD_PERSONALIZATION, status(adPersonalization));
-		a.setConsent(m);
+		put(m, FirebaseAnalytics.ConsentType.ANALYTICS_STORAGE, analyticsStorage);
+		put(m, FirebaseAnalytics.ConsentType.AD_STORAGE, adStorage);
+		put(m, FirebaseAnalytics.ConsentType.AD_USER_DATA, adUserData);
+		put(m, FirebaseAnalytics.ConsentType.AD_PERSONALIZATION, adPersonalization);
+		if (!m.isEmpty()) {
+			a.setConsent(m);
+		}
+	}
+
+	private static void put(Map<FirebaseAnalytics.ConsentType, FirebaseAnalytics.ConsentStatus> m, FirebaseAnalytics.ConsentType t, int code) {
+		if (code >= 0) {
+			m.put(t, status(code == 1));
+		}
 	}
 
 	private static FirebaseAnalytics.ConsentStatus status(boolean granted) {

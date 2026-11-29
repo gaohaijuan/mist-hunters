@@ -12,9 +12,8 @@ extends RefCounted
 ##   conflicting country, or roaming: neither. Statistics for covered teens send
 ##   analytics storage only, never an ad signal.
 ## - 12 or under, "prefer not to say", not answered: no ads, no statistics.
-## Statistics follow the company table (pipeline 08 §2, baseline 33): eligible
-## players are counted automatically (EEA/UK by UMP), no pop-up; the Data Stats
-## switch in settings withdraws at any time (applied by Analytics).
+## Statistics: see statistics() below; the Data Stats switch in settings
+## withdraws at any time (applied by Analytics).
 ## The countries are read on the device, never stored or sent. Language, time
 ## zone and billing country are never used.
 
@@ -78,29 +77,39 @@ static func ads_allowed(status: Dictionary) -> bool:
 		return false
 	return int(status.get("gdpr", -1)) != 1 or String(status.get("purposes", "")).begins_with("1")
 
-## Statistics for this player (before the settings switch): {"collect", "analytics",
-## "ad_storage", "ad_user_data", "ad_personalization"}. Nothing for "none", while
-## UMP has no answer (status 0), while a required consent is missing (status 2),
-## or where GDPR applies and purpose 1 is not (or no longer) consented. Teens:
-## analytics storage only. Adults under GDPR send the ad signals their TCF
-## purposes allow (1 storage, 1+7 user data, 3+4 personalisation); elsewhere all.
+## Consent codes for Firebase consent mode: grant, deny, or leave as UMP wrote it.
+const GRANT := 1
+const DENY := 0
+const UMP := -1
+
+## Statistics for this player (before the settings switch), user decision
+## 2026-11-29 (pipeline 08 §2, 11 §4, baseline 33):
+## {"collect": bool, "analytics", "ad_storage", "ad_user_data", "ad_personalization": GRANT/DENY/UMP}.
+## - "none" (not answered, 12 or under, prefer not to say, teens outside open
+##   regions): nothing.
+## - Nothing while UMP has no answer (status 0) or a required consent is missing
+##   (status 2).
+## - EEA / UK / Switzerland (GDPR applies): no extra pop-up and the code never
+##   grants analytics storage there — UMP writes the four types to Firebase
+##   (consent mode switched on in AdMob), so they are left as UMP set them.
+##   Collection runs only while TCF purpose 1 is consented, so declining or
+##   withdrawing means no events at all. Teens: ad signals still denied.
+## - Elsewhere: counted automatically, no pop-up; adults grant all four types,
+##   teens (open regions) analytics storage only.
 static func statistics(m: String, status: Dictionary) -> Dictionary:
-	var off := {"collect": false, "analytics": false, "ad_storage": false, "ad_user_data": false, "ad_personalization": false}
+	var off := {"collect": false, "analytics": DENY, "ad_storage": DENY, "ad_user_data": DENY, "ad_personalization": DENY}
 	if m == "none":
 		return off
 	var c := int(status.get("consent", 0))
 	var gdpr := int(status.get("gdpr", -1))
-	var p := String(status.get("purposes", ""))
-	var has := func(i: int) -> bool: return p.length() >= i and p[i - 1] == "1"
 	if c != 1 and c != 3:
 		return off
-	if gdpr == 1 and (c != 3 or not has.call(1)):
-		return off
-	if m == "teen":
-		return {"collect": true, "analytics": true, "ad_storage": false, "ad_user_data": false, "ad_personalization": false}
-	var out := {"collect": true, "analytics": true, "ad_storage": true, "ad_user_data": true, "ad_personalization": true}
 	if gdpr == 1:
-		out.ad_storage = has.call(1)
-		out.ad_user_data = has.call(1) and has.call(7)
-		out.ad_personalization = has.call(3) and has.call(4)
-	return out
+		if c != 3 or not String(status.get("purposes", "")).begins_with("1"):
+			return off
+		if m == "teen":
+			return {"collect": true, "analytics": UMP, "ad_storage": DENY, "ad_user_data": DENY, "ad_personalization": DENY}
+		return {"collect": true, "analytics": UMP, "ad_storage": UMP, "ad_user_data": UMP, "ad_personalization": UMP}
+	if m == "teen":
+		return {"collect": true, "analytics": GRANT, "ad_storage": DENY, "ad_user_data": DENY, "ad_personalization": DENY}
+	return {"collect": true, "analytics": GRANT, "ad_storage": GRANT, "ad_user_data": GRANT, "ad_personalization": GRANT}

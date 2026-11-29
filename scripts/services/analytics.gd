@@ -15,11 +15,14 @@ extends Node
 ##
 ## Who is counted (company table, pipeline 08 §2 / baseline 33; Eligibility.statistics):
 ## nobody until the age answer — the manifest turns collection off and every
-## consent type to denied. 18+: counted once UMP has answered and allows it (EEA/
-## UK by the player's choice, elsewhere allowed); 13–17 in an open region:
-## analytics storage only; not answered / 12 or under / prefer not to say / other
-## teens: events dropped, never queued. No pop-up; the Data Stats switch in
-## settings (on by default) withdraws at any time. While such a player's UMP answer is pending, events wait in a short
+## consent type to denied. Outside the EEA/UK/Switzerland eligible players (18+;
+## 13–17 only in open regions, analytics storage only) are counted automatically.
+## In the EEA/UK/Switzerland there is no extra pop-up: collection runs only while
+## the player's UMP choice includes TCF purpose 1, and the consent types are left
+## as UMP wrote them to Firebase (never granted by this code). Not answered / 12
+## or under / prefer not to say / other teens: events dropped, never queued. No
+## pop-up anywhere; the Data Stats switch in settings (on by default) withdraws at
+## any time. No reward is ever tied to turning statistics or consent on. While such a player's UMP answer is pending, events wait in a short
 ## queue that is sent only if the answer allows collection (dropped otherwise, or
 ## after PENDING_WAIT seconds). Withdrawing consent (privacy options) or switching
 ## Data Stats off stops collection at once: no events afterwards. On the bridge,
@@ -141,17 +144,19 @@ func _apply() -> void:
 func _push() -> void:
 	var on := collecting()
 	if on:
-		calls.append(["consent", stats.analytics, stats.ad_storage, stats.ad_user_data, stats.ad_personalization])
+		var c := [int(stats.analytics), int(stats.ad_storage), int(stats.ad_user_data), int(stats.ad_personalization)]
+		calls.append(["consent"] + c)
 		calls.append(["collect", true])
 		if mode == "firebase":
-			bridge.setConsent(stats.analytics, stats.ad_storage, stats.ad_user_data, stats.ad_personalization)
+			bridge.setConsent(c[0], c[1], c[2], c[3])
 			bridge.setCollection(true)
 	else:
+		# withdrawal: collection off first, then every type denied
 		calls.append(["collect", false])
-		calls.append(["consent", false, false, false, false])
+		calls.append(["consent", 0, 0, 0, 0])
 		if mode == "firebase":
 			bridge.setCollection(false)
-			bridge.setConsent(false, false, false, false)
+			bridge.setConsent(0, 0, 0, 0)
 
 func _log(ev: String, params: Dictionary) -> void:
 	if not collecting() and not pending:

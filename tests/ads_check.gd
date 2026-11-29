@@ -70,19 +70,23 @@ func _eligibility_rules() -> void:
 	ok(not Eligibility.ads_allowed({"can_request": false, "gdpr": 0}), "UMP says no → no ads")
 
 func _statistics_rules() -> void:
-	var off := func(d: Dictionary) -> bool: return not d.collect and not d.analytics and not d.ad_storage and not d.ad_user_data and not d.ad_personalization
-	ok(off.call(Eligibility.statistics("none", {"consent": 1})), "none → nothing")
-	var s := Eligibility.statistics("adult", {"consent": 1, "gdpr": 0})
-	ok(s.collect and s.analytics and s.ad_storage and s.ad_user_data and s.ad_personalization, "adult, consent not required → all granted")
-	ok(off.call(Eligibility.statistics("adult", {"consent": 0})), "adult, UMP no answer → off")
-	ok(off.call(Eligibility.statistics("adult", {"consent": 2, "gdpr": 1})), "adult, consent required not given → off")
-	ok(off.call(Eligibility.statistics("adult", {"consent": 3, "gdpr": 1, "purposes": "0111111"})), "adult, purpose 1 withdrawn → off")
-	s = Eligibility.statistics("adult", {"consent": 3, "gdpr": 1, "purposes": "1000000"})
-	ok(s.collect and s.analytics and s.ad_storage and not s.ad_user_data and not s.ad_personalization, "adult GDPR purpose 1 only")
-	s = Eligibility.statistics("adult", {"consent": 3, "gdpr": 1, "purposes": "1011001"})
-	ok(s.ad_user_data and s.ad_personalization, "adult GDPR purposes 1,3,4,7")
-	s = Eligibility.statistics("teen", {"consent": 3, "gdpr": 1, "purposes": "1111111111"})
-	ok(s.collect and s.analytics and not s.ad_storage and not s.ad_user_data and not s.ad_personalization, "teen: statistics without ad signals")
+	var G := Eligibility.GRANT
+	var D := Eligibility.DENY
+	var U := Eligibility.UMP
+	var codes := func(d: Dictionary) -> Array: return [d.collect, d.analytics, d.ad_storage, d.ad_user_data, d.ad_personalization]
+	var off := [false, D, D, D, D]
+	ok(codes.call(Eligibility.statistics("none", {"consent": 1})) == off, "none → nothing")
+	ok(codes.call(Eligibility.statistics("adult", {"consent": 1, "gdpr": 0})) == [true, G, G, G, G], "adult outside EEA → counted, all granted")
+	ok(codes.call(Eligibility.statistics("teen", {"consent": 1, "gdpr": 0})) == [true, G, D, D, D], "teen (open region) outside GDPR → analytics storage only")
+	ok(codes.call(Eligibility.statistics("adult", {"consent": 0})) == off, "UMP no answer → off")
+	ok(codes.call(Eligibility.statistics("adult", {"consent": 2, "gdpr": 1})) == off, "consent required, not given → off")
+	ok(codes.call(Eligibility.statistics("adult", {"consent": 3, "gdpr": 1, "purposes": "0111111"})) == off, "EEA purpose 1 declined/withdrawn → off (no events)")
+	var e := Eligibility.statistics("adult", {"consent": 3, "gdpr": 1, "purposes": "1011001"})
+	ok(codes.call(e) == [true, U, U, U, U], "EEA adult → collect, all four left to UMP (never granted by code)")
+	ok(codes.call(Eligibility.statistics("teen", {"consent": 3, "gdpr": 1, "purposes": "1111111111"})) == [true, U, D, D, D], "UK teen → analytics storage left to UMP, ad signals denied")
+	for st in [{"consent": 3, "gdpr": 1, "purposes": "1"}, {"consent": 3, "gdpr": 1, "purposes": "1111111111"}]:
+		for m in ["adult", "teen"]:
+			ok(int(Eligibility.statistics(m, st).analytics) != G, "EEA: code never grants analytics storage (%s)" % m)
 
 # ------------------------------------------------------------------ 统计服务
 func _analytics_service() -> void:
@@ -108,7 +112,7 @@ func _analytics_service() -> void:
 	# 撤回(隐私选项拒绝第 1 项)→ 之后零事件
 	a.calls.clear()
 	a.set_eligibility("adult", {"consent": 3, "gdpr": 1, "purposes": "0"})
-	ok(a.calls.size() >= 1 and a.calls[0] == ["collect", false], "withdrawal: collection off first")
+	ok(a.calls.size() >= 2 and a.calls[0] == ["collect", false] and a.calls[1] == ["consent", 0, 0, 0, 0], "withdrawal: collection off first, then all denied")
 	Analytics.event("level_up", {"level": 2})
 	ok(a.recent.size() == 1, "withdrawn → no events")
 	a.set_eligibility("adult", {"consent": 1, "gdpr": 0})
@@ -200,7 +204,7 @@ func _ads_flow() -> void:
 	ok(not Ads.available(), "teen, unknown region → no ads")
 	ads.preview_country = "gb"
 	ads.configure("13_15")
-	ok(Ads.available() and Analytics.inst.collecting() and not Analytics.inst.stats.ad_storage, "UK teen → ads, statistics without ad signals")
+	ok(Ads.available() and Analytics.inst.collecting() and int(Analytics.inst.stats.ad_storage) == Eligibility.DENY, "UK teen → ads, statistics without ad signals")
 	ads.preview_country = ""
 	ads.configure("18_plus")
 	ok(Ads.available() and Ads.can_show() and Analytics.inst.collecting(), "adult → ads and statistics")
