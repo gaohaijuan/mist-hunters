@@ -16,6 +16,12 @@
 #   admob.json             {"app_id": "ca-app-pub-…~…", "rewarded": "ca-app-pub-…/…"}            (store)
 #   keystore.json          {"path": "…\\release.keystore", "user": "alias", "password": "…"}      (store)
 #
+# Heavy-work queue (studio rule 2026-11-30, win-orca): only ONE project may export/Gradle/run an emulator at a
+# time. This script takes the lock first (E:\work\_tools\buildlock.ps1 acquire hordeburst; waits 30 s at a time)
+# and ALWAYS releases it, on success, failure or error. The build runs at BelowNormal priority and Gradle is
+# capped at 4 workers (org.gradle.workers.max=4). A lock older than 2 hours is cleared by the tool: keep a build
+# under 2 hours. -NoLock exists only for a machine without the lock tool; never use it on win-orca.
+#
 # Example:
 #   powershell -ExecutionPolicy Bypass -File tools\android\build_android.ps1 -Godot E:\Toolchain\godot\Godot_v4.7.2-stable_win64_console.exe -Kind qa
 param(
@@ -28,12 +34,23 @@ param(
   [string]$VersionName = '',
   [ValidateSet('real', 'eea', 'us_state', 'other')][string]$QaRegion = 'real',
   [string]$QaTestDevice = '',
-  [string]$GodotVersion = '4.7.2.stable'
+  [string]$GodotVersion = '4.7.2.stable',
+  [string]$LockTool = 'E:\work\_tools\buildlock.ps1',
+  [switch]$NoLock
 )
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $enc = New-Object Text.UTF8Encoding($false)
-function Stop-Build($msg) { Write-Host "STOP: $msg"; exit 1 }
+$script:LockHeld = $false
+function Release-Lock {
+  if ($script:LockHeld) {
+    $script:LockHeld = $false
+    try { & powershell -NoProfile -ExecutionPolicy Bypass -File $LockTool release hordeburst } catch { Write-Host "lock release failed: $_" }
+  }
+}
+function Stop-Build($msg) { Write-Host "STOP: $msg"; Release-Lock; exit 1 }
+# any unexpected error (ErrorActionPreference = Stop) must still release the lock
+trap { Write-Host "ERROR: $_"; Release-Lock; exit 1 }
 function Read-Text($p) { [IO.File]::ReadAllText($p) }
 function Write-Text($p, $t) { [IO.File]::WriteAllText($p, $t, $enc) }
 
@@ -50,6 +67,15 @@ if (-not (Test-Path $Godot)) { Stop-Build "Godot not found: $Godot" }
 if ($Secrets -and -not (Test-Path $Secrets)) { Stop-Build "secrets folder not found: $Secrets" }
 $pkg = if ($Kind -eq 'qa') { 'com.tengdagames.hordeburst.qa' } else { 'com.tengdagames.hordeburst' }
 $P = "$Work\project"; $O = "$Work\out"
+
+# ------------------------------------------------------------------ 0. heavy-work lock + low priority
+if (-not $NoLock) {
+  if (-not (Test-Path $LockTool)) { Stop-Build "lock tool not found: $LockTool (win-orca heavy work must queue; see header)" }
+  & powershell -NoProfile -ExecutionPolicy Bypass -File $LockTool acquire hordeburst
+  if ($LASTEXITCODE -ne 0) { Stop-Build "could not take the build lock (exit $LASTEXITCODE)" }
+  $script:LockHeld = $true
+}
+try { (Get-Process -Id $PID).PriorityClass = 'BelowNormal' } catch { }   # children (Godot, Gradle) inherit it
 New-Item -ItemType Directory -Force $P, $O | Out-Null
 
 # ------------------------------------------------------------------ 1. copy
@@ -65,6 +91,8 @@ $B = "$P\android\build"
 Expand-Archive -Path $zip -DestinationPath $B -Force
 Write-Text "$P\android\.build_version" $GodotVersion
 Write-Text "$B\.gdignore" ''
+# Gradle: at most 4 workers (shared PC)
+Add-Content -Path "$B\gradle.properties" -Value "`norg.gradle.workers.max=4" -Encoding ASCII
 $manifest = @("$B\src\main\AndroidManifest.xml", "$B\AndroidManifest.xml") | Where-Object { Test-Path $_ } | Select-Object -First 1
 $gradle = "$B\build.gradle"
 if (-not $manifest -or -not (Test-Path $gradle)) { Stop-Build "template layout not recognised under $B" }
@@ -189,6 +217,7 @@ $outFile = "$O\hordeburst-$vn-$Kind." + $(if ($Kind -eq 'qa') { 'apk' } else { '
 Remove-Item $outFile -ErrorAction SilentlyContinue
 $proc = Start-Process -FilePath $Godot -ArgumentList "--headless --path `"$P`" --export-release `"Android`" `"$outFile`"" -PassThru -NoNewWindow -RedirectStandardOutput "$Work\export.log" -RedirectStandardError "$Work\export_err.log"
 $null = $proc.Handle
+try { $proc.PriorityClass = 'BelowNormal' } catch { }
 # the console wrapper can outlive the export (Gradle's daemon keeps its handles): finish on the log
 $t0 = Get-Date
 while (-not $proc.HasExited -and ((Get-Date) - $t0).TotalMinutes -lt 25) {
@@ -204,3 +233,4 @@ if (-not (Test-Path $outFile)) { Stop-Build "no output (see $Work\export.log)" }
 $f = Get-Item $outFile
 "OUTPUT $($f.FullName) $($f.Length) bytes sha256=" + (Get-FileHash $f.FullName).Hash
 "BUILD DONE"
+Release-Lock
