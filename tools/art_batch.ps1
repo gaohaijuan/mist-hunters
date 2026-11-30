@@ -1,14 +1,15 @@
 # art_batch.ps1 — 并行(最多 2 条)跑 art_gen.ps1 画一批图。
-# 用法(项目根目录): powershell -ExecutionPolicy Bypass -File tools\art_batch.ps1 -Names a,b,c -Ref E:\x\anchor.jpg,E:\y\ref.png
+# 用法(项目根目录): powershell -ExecutionPolicy Bypass -File tools\art_batch.ps1 -Names a,b,c -Ref 'E:\x\anchor.jpg,E:\y\ref.png'
 param(
-  [Parameter(Mandatory = $true)][string[]]$Names,
-  [string[]]$Ref = @(),
+  [Parameter(Mandatory = $true)][string]$Names,
+  [string]$Ref = '',
   [int]$Parallel = 2
 )
 $root = (Get-Location).Path
-$refArg = ($Ref -join ',')
+$refArg = $Ref
 $queue = New-Object System.Collections.Queue
-foreach ($n in $Names) { foreach ($one in ($n -split ',')) { if ($one.Trim()) { $queue.Enqueue($one.Trim()) } } }
+$NamesList = $Names -split ','
+foreach ($one in $NamesList) { if ($one.Trim()) { $queue.Enqueue($one.Trim()) } }
 $jobs = @()
 while ($queue.Count -gt 0 -or $jobs.Count -gt 0) {
   while ($queue.Count -gt 0 -and $jobs.Count -lt $Parallel) {
