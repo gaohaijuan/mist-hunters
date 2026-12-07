@@ -1,5 +1,7 @@
 # 《兽潮爆发 · HordeBurst》玩法文档 v2(2026-11-11)
 
+> **2026-12-07 起已被 `docs/01-玩法.md`(规则)和 `docs/02-数值.md`(数值)取代。** 本文件只对应存档代码 `godot-0.4.6`,留作旧设计参考,不再修改。
+
 > 2026-11-11 用户定名《兽潮爆发》(英文 HordeBurst),原名《雾境猎团 · Mistbound》停用。题材、地图、怪物名暂不变。
 > 2026-11-13 用户:**上架 Google Play 与 App Store 全球市场**,不能用中文字样。游戏默认英文(HordeBurst),主菜单可切简体中文;所有美术素材不带文字,文字由程序按语言渲染;英文 Logo 与无字应用图标另出(horde-logo-en)。翻译表 data/i18n/en.json,检查:`python3 tools/i18n_strings.py --missing`、`godot --headless -s tests/i18n_check.gd`、运行时 `--i18n-scan` 打印 UNTRANSLATED。
 
