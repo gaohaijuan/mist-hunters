@@ -1,0 +1,77 @@
+# 兽潮爆发 / HordeBurst
+
+> 腾达游戏（Tengda Games）的竖屏割草手游：全自动施法、单指走位、升级三选一、打首领。Godot 4.7.2（GL Compatibility）+ GDScript。Android 上 Google Play，之后 iOS 上 App Store，只上海外。
+>
+> - 开发流程、广告、统计、上架照**底座**：喷喷小龙仓库 `/home/dev/orca/projects/新游戏`（GitHub `gaohaijuan/dragonpuffs`，master）的 `CLAUDE.md`、`docs/05`、`docs/06`、`docs/12`、`docs/14`（用户 2026-12-07）。底座是 Cocos 工程：和引擎无关的规定照做，`client/`、`ui/kit.ts`、主题表这些 Cocos 实现不搬。本文件和本仓库 `docs/` 写了的以本仓库为准。
+> - 不再按工作室手册 game-studio-pipeline 走（用户 2026-12-04）；那份手册只在查公司账号、合规细节、Godot 安卓打包写法（05 / 06 分册）时当资料翻。
+> - 现状、题材玩法评估、接下来的顺序和决定表：`docs/00-项目梳理与评估.md`。**现在在它第 5 节的 B 步（玩法定稿）之前。**
+
+## 文档索引（动手前先读对应文档）
+
+| 文档 | 内容 |
+|---|---|
+| `docs/00-项目梳理与评估.md` | 现状、题材和玩法评估、底座怎么用、开发顺序、决定表（用户定的 / Claude 定的 / 待定的） |
+| `docs/05-开发规范.md` | 代码、测试、CI、GitHub 流程、广告与埋点、完成标准、机器分工 |
+| `docs/gameplay_v2.md` | 现有代码对应的玩法规则（2026-11-11，电脑 + 手机版）。**将被 `docs/01-玩法.md` 替换**，替换前它仍是现有代码的规则来源 |
+| `docs/changes_2026-11-30.md` | 用户 11-30 定的三处修改：竖屏单手、首版做减法、画面调亮 |
+| `docs/ads_analytics.md` | 现有的广告和统计接入（安卓桥、事件表、年龄规则；年龄题按 `docs/00` 第 4 节要去掉） |
+| `docs/windows_heavy_work.md` | Windows 上的重活规矩（低优先级、不弹窗口） |
+| `docs/baseline-audit.md` | 2026-11-29 按旧工作室基线做的自查（存档，条目以底座为准） |
+| `docs/research/azs/` | 《艾泽拉斯幸存者》调研 |
+
+文档是唯一事实来源：改规则或数值时，先改文档再改代码，放同一个 PR。
+
+## 分工
+
+- **Claude（本会话）**：全部代码、数值、文档；写出图提示词；项目里的判断。
+- **Codex**：一条画图命令（`tools/art_gen.ps1`：一份英文提示词文件 + 附自己的图 + 画一张；模型 `gpt-6-luna`、推理档 `low`，脚本里写死；回复用中文）和跑既定打包脚本的帮手。要判断的事不交给它，不给它发「做一批图」的任务单。
+- **Dots 机器人**（用户本机 Codex，GitHub 账号 `yxstart666`）：试玩、真机、回归、点测，结果写进 GitHub issue。
+- **用户**：方向、平台账号与资质、要本人动手的操作。
+
+## 硬性约束
+
+1. **分层**：`scripts/sim/`、`scripts/data/` 是纯规则，不碰节点、不读系统时间、随机数用传入的种子；`scripts/ui/` 只做表现和输入；`scripts/services/` 管广告、统计；原生调用只在 `android_bridge/` 和 `scripts/services/`。规则层要能无头跑完整局。
+2. **数值不进代码**：数值放 `scripts/data/` 的表或 `data/*.json`。
+3. **文案不进代码**：玩家看得见的字都走 `Lang.t()`；开发期只维护英文 + 简体中文，定版后才译其余语言。美术图里不带字。
+4. **变现 = 内购 + 广告**：首版只做激励视频（用户 2026-11-29），经济从现在按带内购设计；广告 SDK 在同意之前不跑，测试包只用 Google 测试广告位。
+5. **受众 general**：13 岁以上，不面向儿童，不问年龄；地区差异全交给 UMP，代码不读国家（底座 docs/06 第 4 节）。
+6. **无自建服务器**：存档在本机；统计只用 Firebase。
+7. **密钥和 Firebase 配置不进仓库**；`art/raw/`、构建产物、`.godot/` 不进仓库。
+8. **版本号**只在 `project.godot` 的 `config/version`；末位 0–9，`x.y.9` 之后是 `x.(y+1).0`。每处理一个玩家看得见的问题末位 +1，和那件事同一个 PR；只动文档、流程、工具的 PR 不升。
+9. **不在用户的 Windows 桌面弹游戏窗口**（用户 2026-11-30）：能无头就无头；非弹不可先问用户，用完立刻关并核对没有残留进程。252 上不装 Godot。
+
+## 工作方式
+
+**和用户说话**
+- 用中文，先说结论。每段工作的最后一条回复：做了什么、结论（带实测数字或看过的图）、下一步、还有哪些没处理。
+- 项目里的判断自己拍板、直接做，汇报里讲清理由和数字；拿不准的选最稳的先做，说明备选。定了的事写进 `docs/00` 的决定表。
+- **只在这些时候找用户**：① 要他本人动手（手机上点同意、账号登录验证）；② 花钱；③ 送审、公开发布、建 Play 应用和 Firebase 项目这类对外、改不回来的事，动手前说一句；④ 要推翻他交代过的方向（换题材、换玩法）。
+- 做不到的直接说，讲清原因和替代办法；没验证过的明写「未在 X 验证」。
+
+**做事的节奏**
+1. 顺序照 `docs/00` 第 5 节：上游没定不做下游（玩法 → 概念图 → 样板 → 铺开 → 数值 → 定版 → 多语言 → 上架）。
+2. 先文档后代码，同一个 PR；每改完一块跑 `./run.sh check`。
+3. 一件能单独验收的事做完就主动开 PR、CI 绿了合并（下一节）。
+4. 测试归 Dots：要测什么在 GitHub issue 里写测试请求（目标、版本和提交号、步骤、要看的指标、规则、报告格式）。**issue 自己拉，不等用户转**：开工时、合并 PR 后 5–10 分钟、汇报前跑 `gh issue list`；干别的活时挂后台哨兵（命令在 `docs/05` 第 5 节）。
+5. 给用户看的图放 Windows 桌面的文件夹，回复里写文件夹名。
+6. 机器资源：252 和 win-orca 是同一台机器，同一时间只跑一个重活；开的终端、服务、模拟器用完都关。
+
+## GitHub 流程（用户 2026-12-04 定，细则 `docs/05` 第 5 节）
+
+仓库 `gaohaijuan/mist-hunters`（私有），远端 `origin`。**主干 `master` 始终能跑，不直接往主干提交。**
+
+1. `git checkout master && git pull` → `git checkout -b claude/<主题>-<月日>` → 提交（`类型(范围): 说明`，中文）→ `./run.sh check` → `git push -u origin <分支>` → `gh pr create`（正文三块：改了什么 / 怎么验证的 / `Closes #n`）→ CI 绿了 `gh pr merge --squash --delete-branch` → `git checkout master && git pull`。
+2. 合并前等 CI 真的跑完（刚推送时 `gh pr checks` 可能显示没有检查就退出）。CI 红了在同一个分支修到绿，不绕过。
+3. 问题开 issue：一次复核一个总单，按 P1 / P2 / P3 分级，每条写现象、复现、期望、验收标准。
+4. 送审的包打 tag `v主.次.修`，GitHub Release 写构建号和改了什么；商店里的更新说明只写正向内容。
+
+## 常用命令
+
+```bash
+./run.sh parse     # 252 上：全部脚本语法检查（gdparse）
+./run.sh check     # 语法检查 + Godot 无头测试（CI 用这条；252 上没有 Godot 时只跑语法检查并明说）
+# Windows（要 Godot 4.7.2）
+godot --headless --path . --script res://tests/balance.gd -- --runs=12 --until=600   # 平衡模拟
+powershell -ExecutionPolicy Bypass -File tools\android\build_android.ps1 -Godot <godot.exe> -Kind qa   # 安卓 QA 包
+powershell -ExecutionPolicy Bypass -File tools\art_gen.ps1 -Name <提示词名> -Ref <参考图>               # 画一张图
+```
