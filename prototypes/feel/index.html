@@ -73,7 +73,7 @@ const AF = {                                                          // n：卡
   chains: { k: 'cnt', n: '弹跳次数', max: 6, e: '多跳 {v} 个敌人' }, drops: { k: 'cnt', n: '火球数', max: 6, e: '每波多 {v} 颗' }, strikes: { k: 'cnt', n: '雷击数', max: 4, e: '多劈 {v} 道' },
   molten: { k: 'on', n: '燃烧地面', e: '落点留火，烧 2 秒' }, fork: { k: 'on', n: '分叉', e: '有时分成两道' },
 };
-const RAR = [{ n: '普通', c: '#e4e8f0' }, { n: '优秀', c: '#5fe07a' }, { n: '精良', c: '#4aa3ff' }, { n: '史诗', c: '#c07bff' }, { n: '传说', c: '#ff9a3c' }];
+const RAR = [{ n: '普通', c: '#e8ecf2' }, { n: '优秀', c: '#4cd964' }, { n: '精良', c: '#3a8bff' }, { n: '史诗', c: '#b05cff' }, { n: '传说', c: '#ff8a1f' }];   // 颜色只给稀有度（docs/04 第 8.3 节）
 const MAG = { pct: [18, 25, 34, 46, 65], cd: [7, 10, 13, 17, 23], area: [12, 18, 25, 35, 50], dur: [15, 22, 30, 40, 60], cdmg: [15, 22, 30, 40, 55], cnt: [1, 1, 1, 2, 2], on0: [1, 1.2, 1.4, 1.7, 2], on: [25, 35, 45, 60, 80] };
 const TIERS = [[0, null], [7, '#9fe3ff'], [10, '#4aa3ff'], [12, '#b06bff'], [13, '#ff9a3c'], [15, '#ff4d3c']];
 const Pm = m => 1 + 0.1 * m + 0.036 * m * m + 0.00704 * m * m * m, Pe = m => 1 + 0.1 * m + 0.036 * m * m + 0.00594 * m * m * m, Qm = m => 1 + 0.07 * m + 0.015 * m * m + 0.0002 * m * m * m;
@@ -533,20 +533,32 @@ function roundBtn(key, label, bx, by, r, k, rdy, col) {              // 右下�
   txt(label, bx, by, r * 0.42, rdy ? '#fff' : 'rgba(255,255,255,0.55)'); BTN[key] = [bx - r - 0.4, by - r - 0.4, 2 * r + 0.8, 2 * r + 0.8];
 }
 function wrap(str, n) { const out = []; for (let i = 0; i < str.length; i += n) out.push(str.slice(i, i + n)); return out; }
-function drawCards() {                                                // 升级三选一（占位界面，正式界面要出图）
+function schoolIcon(el, cx, cy, r) {                                // 流派图标：火苗、雪花、闪电（代码画的占位图，正式图以后出）
+  g.save(); g.translate(X(cx), X(cy)); g.lineJoin = 'round'; g.lineCap = 'round';
+  if (el === 'fire') { const f = (k, col) => { g.beginPath(); g.moveTo(0, X(r * k)); g.bezierCurveTo(X(-r * 0.75 * k), X(r * 0.45 * k), X(-r * 0.6 * k), X(-r * 0.25 * k), X(-r * 0.05 * k), X(-r * k)); g.bezierCurveTo(X(r * 0.05 * k), X(-r * 0.45 * k), X(r * 0.35 * k), X(-r * 0.4 * k), X(r * 0.42 * k), X(-r * 0.62 * k)); g.bezierCurveTo(X(r * 0.85 * k), X(-r * 0.1 * k), X(r * 0.75 * k), X(r * 0.55 * k), 0, X(r * k)); g.closePath(); g.fillStyle = col; g.fill(); }; f(1, '#ff5a1f'); f(0.62, '#ffb02e'); f(0.3, '#fff3b0'); }
+  else if (el === 'frost') { g.strokeStyle = '#bff3ff'; g.lineWidth = X(r * 0.16); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU - Math.PI / 2, c = Math.cos(a), sn = Math.sin(a); g.beginPath(); g.moveTo(0, 0); g.lineTo(X(c * r), X(sn * r)); for (const q of [0.55, 0.8]) { const bx = c * r * q, by = sn * r * q, l = r * (q === 0.55 ? 0.3 : 0.2); for (const d of [-0.7, 0.7]) { g.moveTo(X(bx), X(by)); g.lineTo(X(bx + Math.cos(a + d) * l), X(by + Math.sin(a + d) * l)); } } g.stroke(); } g.fillStyle = '#ffffff'; g.beginPath(); g.arc(0, 0, X(r * 0.14), 0, TAU); g.fill(); }
+  else { g.beginPath(); g.moveTo(X(r * 0.25), X(-r)); g.lineTo(X(-r * 0.45), X(r * 0.1)); g.lineTo(X(-r * 0.02), X(r * 0.1)); g.lineTo(X(-r * 0.3), X(r)); g.lineTo(X(r * 0.5), X(-r * 0.18)); g.lineTo(X(r * 0.06), X(-r * 0.18)); g.lineTo(X(r * 0.38), X(-r)); g.closePath(); g.fillStyle = '#ffe14d'; g.fill(); g.lineWidth = X(r * 0.08); g.strokeStyle = '#fff9d6'; g.stroke(); }
+  g.restore();
+}
+function drawCards() {                                                // 升级三选一：边框颜色 = 稀有度，流派看大图标（docs/04 第 8.3 节；占位图，正式图以后出）
   for (const k of ['c0', 'c1', 'c2']) delete BTN[k];
-  g.fillStyle = 'rgba(10,12,26,0.62)'; g.fillRect(0, 0, W, H); txt('升级！选一个', VW / 2, VH * 0.17, 1.7, '#ffe9a0', 'center', '900');
-  const w = 12.5, h = 12.6, gap = 1.4, x0 = VW / 2 - (cards.length * w + (cards.length - 1) * gap) / 2, y0 = VH * 0.26;
+  g.fillStyle = 'rgba(10,12,26,0.62)'; g.fillRect(0, 0, W, H); txt('升级！选一个', VW / 2, VH * 0.15, 1.7, '#ffe9a0', 'center', '900');
+  const w = 12.5, h = 13.8, gap = 1.4, x0 = VW / 2 - (cards.length * w + (cards.length - 1) * gap) / 2, y0 = VH * 0.23;
   cards.forEach((c, i) => {
-    const x = x0 + i * (w + gap), rc = RAR[c.r].c, el = c.gold ? null : SK[c.id].el, sc = el ? SCH[el].c : '#ffd34d';
-    g.fillStyle = '#1c2140'; g.beginPath(); rrect(g, X(x), X(y0), X(w), X(h), X(0.8)); g.fill(); g.lineWidth = X(c.r >= 3 ? 0.34 : 0.22); g.strokeStyle = rc; g.stroke();
-    g.save(); g.beginPath(); rrect(g, X(x), X(y0), X(w), X(h), X(0.8)); g.clip(); g.fillStyle = sc; g.globalAlpha = 0.9; g.fillRect(X(x), X(y0), X(w), X(3)); g.restore(); g.globalAlpha = 1;
-    txt(c.gold ? '金币' : SK[c.id].n, x + w / 2, y0 + 1.5, 1.25, '#ffffff', 'center', '900');
-    txt((el ? SCH[el].n + ' · ' : '') + RAR[c.r].n, x + w / 2, y0 + 4.1, 0.72, rc, 'center', '700');
-    if (c.gold) txt('+25', x + w / 2, y0 + 7.5, 1.2, '#ffd34d');
-    else if (c.nw) { txt('新技能', x + w / 2, y0 + 6.0, 1.05, '#ffe9a0', 'center', '900'); wrap(SK[c.id].d, 13).forEach((ln, k) => txt(ln, x + w / 2, y0 + 8.0 + k * 1.15, 0.78, '#dfe6ff', 'center', '600')); }
-    else { const s = P.skills[c.id]; txt('Lv ' + s.lv + ' → ' + (s.lv + 1), x + w / 2, y0 + 6.0, 0.9, '#dfe6ff', 'center', '700'); c.txt.forEach((ln, k) => { const yy = y0 + 7.9 + k * 2.9; txt(ln, x + w / 2, yy, 1.25, rc, 'center', '900'); txt(c.ex[k], x + w / 2, yy + 1.35, 0.78, '#c9d2ee', 'center', '600'); }); }
-    txt('按 ' + (i + 1), x + w / 2, y0 + h - 1.1, 0.68, 'rgba(255,255,255,0.55)', 'center', '600'); BTN['c' + i] = [x, y0, w, h];
+    const x = x0 + i * (w + gap), rc = RAR[c.r].c, el = c.gold ? null : SK[c.id].el, cx = x + w / 2;
+    if (c.r >= 3) { const gw = glow(rc); g.globalAlpha = c.r === 4 ? 0.55 + 0.15 * Math.sin(t * 5) : 0.35; g.drawImage(gw, X(x - 2), X(y0 - 2), X(w + 4), X(h + 4)); g.globalAlpha = 1; }   // 紫、橙卡外发光
+    g.beginPath(); rrect(g, X(x), X(y0), X(w), X(h), X(0.8)); g.fillStyle = '#181c33'; g.fill();
+    g.save(); g.clip(); const gr = g.createLinearGradient(0, X(y0), 0, X(y0 + h)); gr.addColorStop(0, hexA(rc, 0.28)); gr.addColorStop(0.45, hexA(rc, 0.06)); gr.addColorStop(1, hexA(rc, 0.14)); g.fillStyle = gr; g.fillRect(X(x), X(y0), X(w), X(h)); g.restore();
+    g.beginPath(); rrect(g, X(x), X(y0), X(w), X(h), X(0.8)); g.lineWidth = X(0.26 + 0.05 * c.r); g.strokeStyle = rc; g.stroke();
+    txt(RAR[c.r].n + '  ' + '★'.repeat(c.r + 1), cx, y0 + 1.15, 0.78, rc, 'center', '800');
+    g.fillStyle = '#0f1226'; g.beginPath(); g.arc(X(cx), X(y0 + 4.3), X(2.35), 0, TAU); g.fill(); g.lineWidth = X(0.1); g.strokeStyle = 'rgba(255,255,255,0.18)'; g.stroke();
+    if (el) schoolIcon(el, cx, y0 + 4.3, 1.55); else txt('金', cx, y0 + 4.3, 1.8, '#ffd34d', 'center', '900');
+    txt(c.gold ? '金币' : SK[c.id].n, cx, y0 + 7.65, 1.25, '#ffffff', 'center', '900');
+    if (el) txt(SCH[el].n + (c.nw ? '' : ' · Lv ' + P.skills[c.id].lv + ' → ' + (P.skills[c.id].lv + 1)), cx, y0 + 8.95, 0.7, '#aab4d6', 'center', '600');
+    if (c.gold) txt('+25', cx, y0 + 11, 1.25, '#ffd34d', 'center', '900');
+    else if (c.nw) { txt('新技能', cx, y0 + 10.7, 1.25, rc, 'center', '900'); wrap(SK[c.id].d, 13).forEach((ln, k) => txt(ln, cx, y0 + 12.1 + k * 1.05, 0.78, '#c9d2ee', 'center', '600')); }
+    else c.txt.forEach((ln, k) => { const yy = y0 + 10.7 + k * 2.35; txt(ln, cx, yy, 1.2, rc, 'center', '900'); txt(c.ex[k], cx, yy + 1.2, 0.74, '#c9d2ee', 'center', '600'); });
+    txt('按 ' + (i + 1), cx, y0 + h + 0.9, 0.68, 'rgba(255,255,255,0.55)', 'center', '600'); BTN['c' + i] = [x, y0, w, h];
   });
 }
 function hud() {
@@ -561,7 +573,7 @@ function hud() {
   if (combo >= 10) txt('连杀 ×' + combo, VW - 0.8, 3.3, 0.88 * (1 + 0.35 * comboPop), '#ffe14d', 'right');
   if (boss) { const w = Math.min(VW - 18, 30), bx = X((VW - w) / 2), by = X(3.05), bh = X(0.62); g.fillStyle = 'rgba(18,16,30,0.85)'; g.fillRect(bx - 3, by - 3, X(w) + 6, bh + 6); g.fillStyle = '#ffe9c2'; g.fillRect(bx, by, X(w * boss.lag), bh); g.fillStyle = '#ff4646'; g.fillRect(bx, by, X(w * clamp(boss.hp / boss.max, 0, 1)), bh); }   // 首领血条带残影
   pill('n', '数量 ×' + N, 0.6, 3.0, 5.2); pill('plus', '强化 +' + PLUS, 0.6, 4.8, 5.2); pill('fx', REDUCE ? '特效 省' : '特效 全', 0.6, 6.6, 5.2); pill('jump', '跳 3 分钟', VW - 5.8, 4.4, 5.2);
-  { let y = 8.7; for (const id in P.skills) { const s = P.skills[id], sc = SCH[SK[id].el]; g.fillStyle = sc.c; g.beginPath(); g.arc(X(1.05), X(y), X(0.32), 0, TAU); g.fill(); txt(SK[id].n + ' Lv' + s.lv, 1.65, y, 0.72, '#ffffff', 'left', '700'); y += 1.25; } }   // 已学的技能
+  { let y = 8.7; for (const id in P.skills) { const s = P.skills[id]; schoolIcon(SK[id].el, 1.05, y, 0.42); txt(SK[id].n + ' Lv' + s.lv, 1.65, y, 0.72, '#ffffff', 'left', '700'); y += 1.25; } }   // 已学的技能
   if (banner) { const k = t - banner.t0; if (k > 1.6) banner = null; else { const sc = k < 0.25 ? outBack(k / 0.25, 2.2) : 1; g.globalAlpha = k > 1.3 ? (1.6 - k) / 0.3 : 1; txt(banner.txt, VW / 2, VH * 0.25, 2.3 * sc, '#ffe9a0', 'center', '900'); g.globalAlpha = 1; } }
   { const needC = (80 + 60 * burstN) * N, k = clamp(charge / needC, 0, 1); roundBtn('burst', '灯爆', VW - 10.6, VH - 3.6, 2.2, k, k >= 1, '#ffe9a0'); }
   { const k = 1 - clamp(P.dashCd / DASH.cd, 0, 1); roundBtn('dash', '冲刺', VW - 4.4, VH - 4.8, 2.7, k, k >= 1, '#9fe3ff'); }
