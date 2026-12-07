@@ -18,10 +18,12 @@ canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);touch-a
 'use strict';
 /* 兽潮爆发 爽感样机（docs/04-爽感.md）。占位图形全是代码画的，只用来定视角、大小、数量和打击反馈。
    参数：?auto=1 自动走位  ?n=1 数量按对标原样（默认 ×3）  ?t=6 从第 6 分钟开始  ?plus=13 强化发光档  ?seek=95 无窗口截图用
+   ?auto=2 只绕大圈走、不躲不冲刺（量溜怪时被打中几次，页面标题里的 hits、enc）  ?n=1 / ?n=3 数量档（默认 2）
    ?fx=low 减少特效  升级时弹三选一（键盘 1 / 2 / 3 或点卡；?auto=1 时自动选）  ?hurt=20 / ?dash=20 / ?fb=20 在第 20 秒触发一次受伤反馈 / 冲刺 / 灯爆，?hold=1 停在跳到的那一帧（截图用）。横屏：左手拖动走位，右下「冲刺」「灯爆」；键盘 WASD + 空格冲刺 + E 灯爆 */
 const QS = new URLSearchParams(location.search);
-const FB = parseFloat(QS.get('fb') || '0'), AUTO = QS.get('auto') === '1', SEEK = parseFloat(QS.get('seek') || '0'), T0 = parseFloat(QS.get('t') || '0'), HURT = parseFloat(QS.get('hurt') || '0'), DASHT = parseFloat(QS.get('dash') || '0');
-let N = QS.get('n') === '1' ? 1 : 3, PLUS = parseInt(QS.get('plus') || '0', 10), REDUCE = QS.get('fx') === 'low';
+const FB = parseFloat(QS.get('fb') || '0'), AUTO = QS.get('auto') === '1' || QS.get('auto') === '2', KITE = QS.get('auto') === '2', SEEK = parseFloat(QS.get('seek') || '0'), T0 = parseFloat(QS.get('t') || '0'), HURT = parseFloat(QS.get('hurt') || '0'), DASHT = parseFloat(QS.get('dash') || '0');
+let N = QS.get('n') === '1' ? 1 : QS.get('n') === '3' ? 3 : 2,   // 数量档默认 2（用户 12-07：太密）
+    PLUS = parseInt(QS.get('plus') || '0', 10), REDUCE = QS.get('fx') === 'low';
 window.onerror = (m, s, l) => { document.title = 'ERR ' + m + ' @' + l; };
 
 // ---------- 小工具
@@ -38,18 +40,18 @@ const X = v => v * PPU;
 // ---------- 数据（docs/02）
 const ZC = 0.82, AURA = 9, HERO_SPD = 8.4, MOB_SPD = 1.0, DASH = { dist: 4.5, time: 0.15, inv: 0.25, cd: 4 };   // 用户 12-07：主角 8.4；怪放慢到主角的 0.4–0.5 倍（快怪 0.8 倍），加冲刺
 const DEFS = [
-  { n: '雾灵', t0: 0, hp: 24, dmg: 3, iv: 1.6, spd: 4.0, xp: 1, cost: 1, r: 0.72, shape: 'blob', body: '#5b4bd6', dark: '#241a66', eye: '#fff36b' },
-  { n: '雾蝠', t0: 0.5, hp: 12, dmg: 3, iv: 1.3, spd: 6.7, xp: 1, cost: 1, r: 0.58, shape: 'bat', body: '#b04ad8', dark: '#4a1766', eye: '#ffffff' },
-  { n: '苔虫', t0: 1.2, hp: 30, dmg: 4, iv: 1.6, spd: 4.2, xp: 1, cost: 1, r: 0.78, shape: 'blob', body: '#178f8a', dark: '#0b3d44', eye: '#ffe14d' },
-  { n: '孢雾菇', t0: 2, hp: 30, dmg: 6, iv: 3.2, spd: 3.8, xp: 2, cost: 2, r: 0.8, shape: 'shroom', body: '#f1e6d0', dark: '#6b2b2b', eye: '#2a1a1a', cap: '#e0453f', ranged: 1 },
-  { n: '雾民', t0: 3, hp: 44, dmg: 6, iv: 1.8, spd: 4.2, xp: 2, cost: 1.5, r: 0.88, shape: 'hood', body: '#3a5fb0', dark: '#17254f', eye: '#9ff' },
-  { n: '石躯傀儡', t0: 4.5, hp: 120, dmg: 9, iv: 2.2, spd: 3.4, kr: 0.5, xp: 4, cost: 3, r: 1.15, shape: 'golem', body: '#7d8799', dark: '#30364a', eye: '#ff9a3c' },
-  { n: '冲角兽', t0: 6, hp: 30, dmg: 7, iv: 1.3, spd: 5.0, lunge: 1, xp: 2, cost: 1.5, r: 0.95, shape: 'horn', body: '#d9772b', dark: '#5e2a0c', eye: '#fff' },
-  { n: '雾巫', t0: 7.5, hp: 40, dmg: 7, iv: 3.2, spd: 3.8, xp: 3, cost: 2, r: 0.85, shape: 'hood', body: '#8b3fc4', dark: '#3a1259', eye: '#7dffb0', ranged: 1 },
-  { n: '雾影刺客', t0: 9, hp: 170, dmg: 12, iv: 2.2, spd: 3.6, kr: 0.5, xp: 4, cost: 3, r: 1.2, shape: 'blob', body: '#a8324a', dark: '#3f0f1c', eye: '#ffd34d' },
-  { n: '雾巨人', elite: 1, t0: 3.5, hp: 600, dmg: 18, iv: 2.0, spd: 4.4, xp: 25, r: 2.0, shape: 'golem', body: '#4d6b8f', dark: '#1a2740', eye: '#ffd34d' },
-  { n: '腐根树妖', elite: 1, t0: 8, hp: 800, dmg: 22, iv: 1.6, spd: 5.4, xp: 28, r: 1.8, shape: 'horn', body: '#5d8f3a', dark: '#22401a', eye: '#ffd34d' },
-  { n: '熔岩巨蛙', elite: 1, t0: 13, hp: 1000, dmg: 26, iv: 2.4, spd: 4.0, xp: 30, r: 2.6, shape: 'blob', body: '#c9482a', dark: '#4a160a', eye: '#ffd34d' },
+  { n: '雾灵', t0: 0, hp: 24, dmg: 3, iv: 1.6, spd: 3.4, xp: 1, cost: 1, r: 0.72, shape: 'blob', body: '#5b4bd6', dark: '#241a66', eye: '#fff36b' },
+  { n: '雾蝠', t0: 0.5, hp: 12, dmg: 3, iv: 1.3, spd: 5.9, xp: 1, cost: 1, r: 0.58, shape: 'bat', body: '#b04ad8', dark: '#4a1766', eye: '#ffffff' },
+  { n: '苔虫', t0: 1.2, hp: 30, dmg: 4, iv: 1.6, spd: 3.6, xp: 1, cost: 1, r: 0.78, shape: 'blob', body: '#178f8a', dark: '#0b3d44', eye: '#ffe14d' },
+  { n: '孢雾菇', t0: 2, hp: 30, dmg: 6, iv: 3.2, spd: 3.2, xp: 2, cost: 2, r: 0.8, shape: 'shroom', body: '#f1e6d0', dark: '#6b2b2b', eye: '#2a1a1a', cap: '#e0453f', ranged: 1 },
+  { n: '雾民', t0: 3, hp: 44, dmg: 6, iv: 1.8, spd: 3.6, xp: 2, cost: 1.5, r: 0.88, shape: 'hood', body: '#3a5fb0', dark: '#17254f', eye: '#9ff' },
+  { n: '石躯傀儡', t0: 4.5, hp: 120, dmg: 9, iv: 2.2, spd: 2.9, kr: 0.5, xp: 4, cost: 3, r: 1.15, shape: 'golem', body: '#7d8799', dark: '#30364a', eye: '#ff9a3c' },
+  { n: '冲角兽', t0: 6, hp: 30, dmg: 7, iv: 1.3, spd: 4.2, lunge: 1, xp: 2, cost: 1.5, r: 0.95, shape: 'horn', body: '#d9772b', dark: '#5e2a0c', eye: '#fff' },
+  { n: '雾巫', t0: 7.5, hp: 40, dmg: 7, iv: 3.2, spd: 3.2, xp: 3, cost: 2, r: 0.85, shape: 'hood', body: '#8b3fc4', dark: '#3a1259', eye: '#7dffb0', ranged: 1 },
+  { n: '雾影刺客', t0: 9, hp: 170, dmg: 12, iv: 2.2, spd: 3.1, kr: 0.5, xp: 4, cost: 3, r: 1.2, shape: 'blob', body: '#a8324a', dark: '#3f0f1c', eye: '#ffd34d' },
+  { n: '雾巨人', elite: 1, t0: 3.5, hp: 600, dmg: 18, iv: 2.0, spd: 4.0, xp: 25, r: 2.0, shape: 'golem', body: '#4d6b8f', dark: '#1a2740', eye: '#ffd34d' },
+  { n: '腐根树妖', elite: 1, t0: 8, hp: 800, dmg: 22, iv: 1.6, spd: 4.9, xp: 28, r: 1.8, shape: 'horn', body: '#5d8f3a', dark: '#22401a', eye: '#ffd34d' },
+  { n: '熔岩巨蛙', elite: 1, t0: 13, hp: 1000, dmg: 26, iv: 2.4, spd: 3.6, xp: 30, r: 2.6, shape: 'blob', body: '#c9482a', dark: '#4a160a', eye: '#ffd34d' },
   { n: '首领', boss: 1, r: 3.4, shape: 'blob', body: '#6a1f3a', dark: '#220812', eye: '#ffd34d', iv: 2.0 },
 ];
 const NK = 9, BOSS_DI = 12;
@@ -82,7 +84,7 @@ const need = lv => Math.round(5 + 4 * (lv - 1) + 0.35 * (lv - 1) * (lv - 1));
 // ---------- 状态
 let t = 0, kills = 0, deaths = 0, budget = 3, Kc = 0, nextWave = 60, lastWave = -1, nextElite = 240, bossIdx = 0, boss = null;
 let charge = 0, burstN = 0, combo = 0, comboT = 0, comboPop = 0, freeze = 0, trauma = 0, hurtA = 0, whiteFlash = 0, banner = null, recycled = 0;
-let cards = null, pend = 0; let punch = 0, aberr = 0, slowS = 1, slowT = 0, stopT = -9, fxB = 0, annCd = 0;
+let cards = null, pend = 0, hits = 0, encN = 0, encT = 0; let punch = 0, aberr = 0, slowS = 1, slowT = 0, stopT = -9, fxB = 0, annCd = 0;
 const P = { x: 0, y: 0, hp: 215, max: 215, lv: 1, xp: 0, dm: 1, flash: 0, inv: 0, mx: 0, my: 0, face: 1, bob: 0, ma: 0, moving: 0, skills: {}, lag: 1, hold: 0, hacc: 0, dashT: 0, dashCd: 0, ddx: 1, ddy: 0, cast: 0, dust: 0 };
 const ents = [], shots = [], parts = [], rings = [], floats = [], orbs = [], zones = [], arcs = [], delayed = [], decals = [], ghosts = [], rk = [];
 const cam = { x: 0, y: 0 };
@@ -204,7 +206,8 @@ function dash() {                                                               
 
 // ---------- 刷怪（docs/02 第 4 节；数量档 N：只数 ×N，单只生命、伤害、经验 ÷N）
 function edge(a) { return Math.min((VW / 2) / Math.abs(Math.cos(a) || 1e-6), (VH / 2) / Math.abs(Math.sin(a) || 1e-6)); }
-function spawnPos(bias) { const a = (P.moving && rnd() < bias) ? P.ma + rr(-1.2, 1.2) : rr(0, TAU), d = edge(a) + rr(2, 6); return [P.x + Math.cos(a) * d, P.y + Math.sin(a) * d]; }
+function spawnPos(bias) { const a = (P.moving && rnd() < bias) ? P.ma + rr(-1.2, 1.2) : rr(0, TAU), d = Math.max(edge(a), VH * 0.75) + rr(2, 5);   // 用户 12-07：没走几步又被包围。不往前方偏刷，竖直方向刷远一点
+   return [P.x + Math.cos(a) * d, P.y + Math.sin(a) * d]; }
 function spawn(di, x, y) {
   const d = DEFS[di], m = t / 60, small = !d.elite && !d.boss;
   let hp, dmg, spd;
@@ -216,19 +219,19 @@ function spawn(di, x, y) {
 function pickKind(m, cheap) { let tot = 0; const w = []; for (let i = 0; i < NK; i++) { const d = DEFS[i]; let v = 0; if (d.t0 <= m && (!cheap || d.cost <= 1.2)) v = Math.min(1 + 0.5 * Math.max(0, m - d.t0), 4) / d.cost; w.push(v); tot += v; } let r = rnd() * tot; for (let i = 0; i < NK; i++) { r -= w[i]; if (r <= 0) return i; } return 0; }
 function alive() { let n = 0; for (let i = 0; i < ents.length; i++) if (!ents[i].dead) n++; return n; }
 function spawnTick(dt, m) {
-  const cap = N === 1 ? 50 : 180, bk = boss ? (bossIdx >= 4 ? 0.3 : 0.45) : 1, R = 0.6 * (0.9 + 0.32 * m + 0.025 * m * m) * N * bk;
+  const cap = N === 1 ? 50 : N === 2 ? 120 : 180, bk = boss ? (bossIdx >= 4 ? 0.3 : 0.45) : 1, R = 0.6 * (0.9 + 0.32 * m + 0.025 * m * m) * N * bk;
   Kc *= Math.exp(-dt / 12); budget += dt * R * clamp(1.25 * (Kc / 12) / Math.max(R, 0.001), 1, 3);
   let n = alive(), made = 0;
-  while (budget >= 1 && made < 8) { const k = pickKind(m), c = DEFS[k].cost; if (c > budget) break; if (n >= cap) { budget = Math.min(budget, c); break; } const p = spawnPos(0.5); spawn(k, p[0], p[1]); budget -= c; n++; made++; }
+  while (budget >= 1 && made < 8) { const k = pickKind(m), c = DEFS[k].cost; if (c > budget) break; if (n >= cap) { budget = Math.min(budget, c); break; } const p = spawnPos(0); spawn(k, p[0], p[1]); budget -= c; n++; made++; }
   let smalls = 0; for (let i = 0; i < ents.length; i++) if (!ents[i].dead && !ents[i].def.elite && !ents[i].def.boss) smalls++;
-  const floor = Math.floor(Math.min((4 + 1.6 * m) * N * bk, 36 * N)); for (let i = 0; i < Math.min(floor - smalls, 3 * N) && n < cap; i++, n++) { const p = spawnPos(0.5); spawn(pickKind(m), p[0], p[1]); }
+  const floor = Math.floor(Math.min((4 + 1.6 * m) * N * bk, 36 * N)); for (let i = 0; i < Math.min(floor - smalls, 3 * N) && n < cap; i++, n++) { const p = spawnPos(0); spawn(pickKind(m), p[0], p[1]); }
   if (t >= nextElite) { const c = []; for (let i = NK; i < BOSS_DI; i++) if (DEFS[i].t0 <= m) c.push(i); if (c.length && n < cap) { const p = spawnPos(0); spawn(c[(rnd() * c.length) | 0], p[0], p[1]); setBanner('精英来袭'); } nextElite = t + Math.max(55 - 2.5 * m, 25); }
   if (bossIdx < BOSSES.length && m >= BOSSES[bossIdx].at && !boss) { const p = spawnPos(0); boss = spawn(BOSS_DI, p[0], p[1]); setBanner('首领降临'); shake(0.4); }
   if (t >= nextWave) {
     let ty = (rnd() * 4) | 0; if (ty === lastWave) ty = (ty + 1) % 4; lastWave = ty; nextWave = t + Math.max(60 - 1.5 * m, 35);
     const q = 0.6 * N, base = P.moving ? P.ma : rr(0, TAU); let k = pickKind(m, true);
-    if (ty === 0) { const c = Math.max(1, Math.floor((12 + 2.5 * m) * q)); for (let i = 0; i < c && n < cap; i++, n++) { const a = i / c * TAU, d = edge(a) + 1.5; spawn(k, P.x + Math.cos(a) * d, P.y + Math.sin(a) * d); } setBanner('兽群包围'); }
-    else if (ty === 1) { const c = Math.max(1, Math.floor((10 + 2 * m) * q)); for (let i = 0; i < c && n < cap; i++, n++) { const a = base - 1.2 + 2.4 * (c > 1 ? i / (c - 1) : 0.5), d = edge(a) + 2 + (i % 2) * 1.6; spawn(k, P.x + Math.cos(a) * d, P.y + Math.sin(a) * d); } setBanner('兽墙压境'); }
+    if (ty === 0) { const c = Math.max(1, Math.floor((12 + 2.5 * m) * q)); const gap = P.moving ? P.ma : rr(0, TAU); for (let i = 0; i < c && n < cap; i++) { const a = i / c * TAU, da = Math.abs(((a - gap) % TAU + TAU + Math.PI) % TAU - Math.PI); if (da < 0.61) continue; const d = Math.max(edge(a), VH * 0.75) + 3; spawn(k, P.x + Math.cos(a) * d, P.y + Math.sin(a) * d); n++; } setBanner('兽群包围'); }   // 移动方向留 70° 缺口，会走位就能冲出去
+    else if (ty === 1) { const c = Math.max(1, Math.floor((10 + 2 * m) * q)); for (let i = 0; i < c && n < cap; i++, n++) { const a = base - 1.2 + 2.4 * (c > 1 ? i / (c - 1) : 0.5), d = Math.max(edge(a), VH * 0.75) + 6 + (i % 2) * 1.6; spawn(k, P.x + Math.cos(a) * d, P.y + Math.sin(a) * d); } setBanner('兽墙压境'); }
     else if (ty === 2) { for (let i = 0; i < NK; i++) if (DEFS[i].t0 <= m && DEFS[i].cost <= 1.2 && DEFS[i].spd > DEFS[k].spd) k = i;
       const c = Math.max(1, Math.floor((10 + 2 * m) * q)), a = base + (rnd() < 0.5 ? 1.57 : -1.57) + rr(-0.4, 0.4), d = edge(a) + 3, row = Math.ceil(c / 2), ux = Math.cos(a), uy = Math.sin(a);
       for (let i = 0; i < c && n < cap; i++, n++) { const col = i % row - (row - 1) / 2, rw = (i / row) | 0, e = spawn(k, P.x + ux * (d + rw * 3) - uy * col * 2.6, P.y + uy * (d + rw * 3) + ux * col * 2.6); const v = e.spd * 1.4; e.cvx = -ux * v; e.cvy = -uy * v; e.chg = (2 * d + 12) / v; } setBanner('兽群冲锋'); }
@@ -279,7 +282,7 @@ function removeDead(e) {
   else { let v = d.xp * 1.65 / N; v = Math.floor(v) + (rnd() < v % 1 ? 1 : 0); if (v > 0) orb(e.x, e.y, v); }
 }
 function hurt(d) {
-  if (P.inv > 0) return; const dd = d * 0.92; P.hp -= dd; P.hold = 0.35; P.flash = 0.1; P.hacc += dd; hurtA = Math.min(1, hurtA + 0.22 + Math.min(0.5, dd / P.max * 5)); sfx('hurt');
+  if (P.inv > 0) return; hits++; const dd = d * 0.92; P.hp -= dd; P.hold = 0.35; P.flash = 0.1; P.hacc += dd; hurtA = Math.min(1, hurtA + 0.22 + Math.min(0.5, dd / P.max * 5)); sfx('hurt');
   if (every('hurtBig', 0.5)) {                                        // 整套受伤反馈半秒最多一次：红字、火花、颜色错开、震屏、顿帧、振动
     shake(0.3); stop(0.04); if (!REDUCE) aberr = Math.min(1.5, aberr + 1); for (let i = 0; i < 8; i++) { const a = rr(0, TAU), v = rr(4, 9); part(P.x, P.y - 0.9, Math.cos(a) * v, Math.sin(a) * v, rr(0.2, 0.35), rr(0.25, 0.4), '#ff5a6a', 1, 0); }
     floater(P.x, P.y - 3, '-' + Math.max(1, Math.round(P.hacc)), '#ff6a5a', 1.05, 0.7); P.hacc = 0; if (!SEEKING && navigator.vibrate) try { navigator.vibrate(60); } catch (err) {}
@@ -385,9 +388,11 @@ function cast(id, s) {
 
 // ---------- 一步
 let frame = 0, SEEKING = false;
-function autopilot() { let rx = 0, ry = 0, c = 0; near(P.x, P.y, 8, (e, dx, dy) => { const d = hyp(dx, dy) || 0.1; rx -= dx / (d * d); ry -= dy / (d * d); c++; }); const w = t * 0.35; let ax = Math.cos(w), ay = Math.sin(w); if (c) { const l = hyp(rx, ry) || 1; ax = rx / l - ry / l * 0.7 + ax * 0.25; ay = ry / l + rx / l * 0.7 + ay * 0.25; } const l = hyp(ax, ay) || 1; P.mx = ax / l; P.my = ay / l; if (P.dashCd <= 0) { let cl = 0; near(P.x, P.y, 2.4, () => cl++); if (cl >= 2 * N) dash(); } if (charge >= (80 + 60 * burstN) * N && alive() > 30 * N) burst(); }
+function autopilot() { if (KITE) { const w = t * 0.25; P.mx = Math.cos(w); P.my = Math.sin(w); return; }   // ?auto=2：只绕大圈走、不躲不冲刺，量「溜怪」时会不会被堵
+ let rx = 0, ry = 0, c = 0; near(P.x, P.y, 8, (e, dx, dy) => { const d = hyp(dx, dy) || 0.1; rx -= dx / (d * d); ry -= dy / (d * d); c++; }); const w = t * 0.35; let ax = Math.cos(w), ay = Math.sin(w); if (c) { const l = hyp(rx, ry) || 1; ax = rx / l - ry / l * 0.7 + ax * 0.25; ay = ry / l + rx / l * 0.7 + ay * 0.25; } const l = hyp(ax, ay) || 1; P.mx = ax / l; P.my = ay / l; if (P.dashCd <= 0) { let cl = 0; near(P.x, P.y, 2.4, () => cl++); if (cl >= 2 * N) dash(); } if (charge >= (80 + 60 * burstN) * N && alive() > 30 * N) burst(); }
 function step(dt) {
-  t += dt; frame++; const m = t / 60; recycled = 0; fxB = REDUCE ? 10 : 26;
+  t += dt; frame++; const m = t / 60; recycled = 0;
+  if (frame % 10 === 0) { let mask = 0; near(P.x, P.y, 7, (e, dx, dy) => { mask |= 1 << (((Math.atan2(dy, dx) + Math.PI) / TAU * 8) | 0) % 8; }); let c = 0; for (let i = 0; i < 8; i++) if (mask >> i & 1) c++; encT++; if (c >= 6) encN++; }   // 被包围的比例（调手感用） fxB = REDUCE ? 10 : 26;
   if (AUTO) autopilot(); if (FB && t >= FB && t - dt < FB) { charge = 1e9; burst(); } if (DASHT && t >= DASHT && t - dt < DASHT) { P.dashCd = 0; dash(); } if (HURT && t >= HURT && t - dt < HURT) { thr.hurtBig = -9; P.inv = 0; P.hp = P.max; P.lag = 1; hurt(P.max * 0.4); }
   if (P.dashT > 0) { const st = Math.min(dt, P.dashT), v = DASH.dist / DASH.time; P.dashT -= st; if (P.dashT < 1e-6) P.dashT = 0; P.x += P.ddx * v * st; P.y += P.ddy * v * st; P.moving = 1; ghosts.push({ x: P.x, y: P.y, f: P.face, life: 0.22 }); }   // 最后一步只走剩下的时长，总距离正好 4.5（#18）
   else { const il = hyp(P.mx, P.my); if (il > 0.12) { const k = Math.min(1, il) / il; P.x += P.mx * k * HERO_SPD * dt; P.y += P.my * k * HERO_SPD * dt; P.bob += dt * 11; P.ma = Math.atan2(P.my, P.mx); P.moving = 1; if (Math.abs(P.mx) > 0.15) P.face = P.mx > 0 ? 1 : -1; P.dust -= dt; if (P.dust <= 0) { P.dust = 0.14; part(P.x - P.mx * 0.5 + rr(-0.25, 0.25), P.y + 0.95, -P.mx * 1.2, -1, 0.3, 0.42, '#f4ffe6', 1, 0); } } else P.moving = 0; }
@@ -414,7 +419,7 @@ function step(dt) {
     const er = e.r; near(e.x, e.y, er * 0.2, (o, ox, oy) => { if (o !== e) { const dd = hyp(ox, oy) || 0.01, mn = (er + o.r) * 0.82; if (dd < mn) { const p = (mn - dd) * 0.35; e.x -= ox / dd * p; e.y -= oy / dd * p; } } });
     e.atk -= dt; if (e.atk <= 0 && !e.def.ranged && e.frz <= 0 && d <= er + 1.0) { e.atk = e.iv; hurt(e.dmg); }
     e.aura = d <= AURA + er;
-    if (d > VW * 0.8 && recycled < 4 && !e.def.boss && !e.def.elite && e.chg <= 0 && e.lw <= 0) { const p = spawnPos(1); e.x = p[0]; e.y = p[1]; recycled++; }
+    if (d > hyp(VW, VH) * 0.8 && recycled < 1 && !e.def.boss && !e.def.elite && e.chg <= 0 && e.lw <= 0) { const p = spawnPos(0); e.x = p[0]; e.y = p[1]; recycled++; }
   }
   for (let i = 0; i < shots.length; i++) {                             // 弹道
     const s = shots[i]; let gone = false;
@@ -586,7 +591,7 @@ function hud() {
 // ---------- 输入
 let joy = null; const keys = {};
 function cpos(ev) { const r = cv.getBoundingClientRect(); return { x: ev.clientX - r.left, y: ev.clientY - r.top }; }
-cv.addEventListener('pointerdown', ev => { audioOn(); const p = cpos(ev), ux = p.x * DPR / PPU, uy = p.y * DPR / PPU; if (cards) { for (let i = 0; i < 3; i++) { const b = BTN['c' + i]; if (b && ux >= b[0] && ux <= b[0] + b[2] && uy >= b[1] && uy <= b[1] + b[3]) choose(i); } return; } for (const k in BTN) { if (k[0] === 'c' && k.length === 2) continue; const b = BTN[k]; if (ux >= b[0] && ux <= b[0] + b[2] && uy >= b[1] && uy <= b[1] + b[3]) { if (k === 'burst') burst(); else if (k === 'dash') dash(); else if (k === 'fx') REDUCE = !REDUCE; else if (k === 'n') N = N === 3 ? 1 : 3; else if (k === 'plus') { let i = 0; for (let j = 0; j < TIERS.length; j++) if (PLUS >= TIERS[j][0]) i = j; PLUS = TIERS[(i + 1) % TIERS.length][0]; } else if (k === 'jump') jumpTo(Math.min(15, Math.floor(t / 180) * 3 + 3)); return; } } if (joy) return; joy = { id: ev.pointerId, x: p.x, y: p.y }; cv.setPointerCapture(ev.pointerId); });   // 已有手指在摇杆上时，其他手指只能按按钮，不抢摇杆（#18）
+cv.addEventListener('pointerdown', ev => { audioOn(); const p = cpos(ev), ux = p.x * DPR / PPU, uy = p.y * DPR / PPU; if (cards) { for (let i = 0; i < 3; i++) { const b = BTN['c' + i]; if (b && ux >= b[0] && ux <= b[0] + b[2] && uy >= b[1] && uy <= b[1] + b[3]) choose(i); } return; } for (const k in BTN) { if (k[0] === 'c' && k.length === 2) continue; const b = BTN[k]; if (ux >= b[0] && ux <= b[0] + b[2] && uy >= b[1] && uy <= b[1] + b[3]) { if (k === 'burst') burst(); else if (k === 'dash') dash(); else if (k === 'fx') REDUCE = !REDUCE; else if (k === 'n') N = N === 1 ? 2 : N === 2 ? 3 : 1; else if (k === 'plus') { let i = 0; for (let j = 0; j < TIERS.length; j++) if (PLUS >= TIERS[j][0]) i = j; PLUS = TIERS[(i + 1) % TIERS.length][0]; } else if (k === 'jump') jumpTo(Math.min(15, Math.floor(t / 180) * 3 + 3)); return; } } if (joy) return; joy = { id: ev.pointerId, x: p.x, y: p.y }; cv.setPointerCapture(ev.pointerId); });   // 已有手指在摇杆上时，其他手指只能按按钮，不抢摇杆（#18）
 cv.addEventListener('pointermove', ev => { if (!joy || ev.pointerId !== joy.id) return; const p = cpos(ev), R = X(2.2) / DPR; let dx = (p.x - joy.x) / R, dy = (p.y - joy.y) / R; const l = hyp(dx, dy); if (l > 1) { dx /= l; dy /= l; } P.mx = dx; P.my = dy; });
 const up = ev => { if (joy && ev.pointerId === joy.id) { joy = null; P.mx = P.my = 0; } }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 const kb = () => { if (joy || AUTO) return; P.mx = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0); P.my = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0); };
@@ -600,7 +605,7 @@ function loop(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now;
 resize(); P.skills.bolt = newSkill('bolt', 0); for (let i = 0; i < 4 * N; i++) { const p = spawnPos(0); spawn(0, p[0], p[1]); }
 if (T0 > 0) jumpTo(T0);
 if (SEEK > 0) { SEEKING = true; const a = performance.now(); const n = Math.round(SEEK * 60); for (let i = 0; i < n; i++) step(1 / 60); const b = performance.now(); for (let i = 0; i < 20; i++) draw(); const c = performance.now(); SEEKING = false; perf = (b - a) / n + (c - b) / 20;
-  document.title = 'OK ' + JSON.stringify({ t: Math.round(t), lv: P.lv, kills, alive: alive(), ents: ents.length, orbs: orbs.length, parts: parts.length, deaths, stepMs: +((b - a) / n).toFixed(3), drawMs: +((c - b) / 20).toFixed(2), W, H, VW: +VW.toFixed(1), decals: decals.length }); }
+  document.title = 'OK ' + JSON.stringify({ t: Math.round(t), lv: P.lv, kills, alive: alive(), ents: ents.length, orbs: orbs.length, parts: parts.length, deaths, hits, enc: +(encN / Math.max(1, encT)).toFixed(3), stepMs: +((b - a) / n).toFixed(3), drawMs: +((c - b) / 20).toFixed(2), W, H, VW: +VW.toFixed(1), decals: decals.length }); }
 if (QS.get('cards') === '1') { pend = 1; cards = makeCards(); }   // 截图看选卡界面
 last = performance.now(); if (SEEK > 0 && QS.get('hold') === '1') { const again = () => { draw(); requestAnimationFrame(again); }; requestAnimationFrame(again); } else requestAnimationFrame(loop);   // ?hold=1：截图停在跳到的那一帧
 </script>
