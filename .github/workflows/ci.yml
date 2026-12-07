@@ -1,0 +1,42 @@
+name: CI
+
+# 只在向主干 master 提 PR 时跑,一个 job,三分钟内。规则见 docs/05-开发规范.md 第 4 节,不要往这里加 job。
+on:
+  pull_request:
+    branches: [master]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: 4.7.2-stable
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 语法检查工具
+        run: pip install --quiet "gdtoolkit==4.*"
+
+      - name: Godot 缓存
+        id: godot
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-linux
+
+      - name: 下载 Godot
+        if: steps.godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot && cd ~/godot
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q godot.zip && rm godot.zip
+          mv Godot_v${GODOT_VERSION}_linux.x86_64 godot && chmod +x godot
+
+      # 语法检查 + 无头测试(脚本加载、60 秒冒烟、外围每页每个按钮、英文无中文、广告与统计规则)
+      - name: 代码检查与无头测试
+        run: GODOT=~/godot/godot ./run.sh check

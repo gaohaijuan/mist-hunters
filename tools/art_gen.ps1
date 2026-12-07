@@ -26,12 +26,13 @@ if ((Test-Path $outPng) -and (-not $Force)) { Write-Output "ART_GEN SKIP exists:
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 $prompt = [System.IO.File]::ReadAllText($promptFile, $utf8).Trim()
 # 固定结尾:只画一张、不自查不后处理(否则 Codex 会为“纯白是不是 #FFFFFF”这类事反复重画)
-$prompt = $prompt + "`n`nGenerate exactly one image (no drafts, no variations). Use your image generation tool. Do not inspect, verify, re-generate or post-process the image afterwards. Reply with only the saved file path."
+$prompt = $prompt + "`n`nGenerate exactly one image (no drafts, no variations). Use your image generation tool. Do not inspect, verify, re-generate or post-process the image afterwards. Reply in Simplified Chinese (简体中文): give only the saved file path; if it failed, say why in Chinese."
 
 # 提示词写进临时文件,从标准输入喂给 codex;用 cmd 做重定向(PowerShell 5 会把 codex 写到 stderr 的进度当成错误中断)
 $tmpPrompt = Join-Path $outDirFull "$Name.prompt.tmp"
 [System.IO.File]::WriteAllText($tmpPrompt, $prompt, $utf8)
-$cmdLine = 'codex exec --skip-git-repo-check --sandbox workspace-write -o "' + $lastFile + '"'
+# 出图一律用 gpt-6-luna、推理档 low（用户 2026-12-06 晚改，原来 gpt-6.2-sol + high），不跟着 Codex 的默认模型走
+$cmdLine = 'codex exec -m gpt-6-luna -c model_reasoning_effort=low --skip-git-repo-check --sandbox workspace-write -o "' + $lastFile + '"'
 foreach ($r in $Ref) {
   foreach ($one in ($r -split ',')) {
     $one = $one.Trim(); if (-not $one) { continue }
