@@ -54,24 +54,24 @@ const DEFS = [
 ];
 const NK = 9, BOSS_DI = 12;
 const BOSSES = [{ at: 3, hp: 3600, dmg: 22, spd: 4.5 }, { at: 6, hp: 9000, dmg: 30, spd: 4.8 }, { at: 9, hp: 17000, dmg: 38, spd: 4.3 }, { at: 12, hp: 28000, dmg: 46, spd: 5.0 }, { at: 16, hp: 52500, dmg: 54, spd: 5.3 }];
-// ---------- 技能（docs/03 第 4 节、docs/02 第 5、6 节）。样机做了 8 个；灼印、寒棱、冰晶、电场和 8 级觉醒没做
-const SCH = { fire: { n: '烈焰', c: '#ff7a1a' }, frost: { n: '霜华', c: '#3cc8ff' }, storm: { n: '雷霆', c: '#b98cff' } };
+// ---------- 技能（docs/03 第 4 节、docs/02 第 5、6 节）。样机做了 8 个；火印、冰刺、冰塔、电场和 8 级觉醒没做
+const SCH = { fire: { n: '火系', c: '#ff7a1a' }, frost: { n: '冰系', c: '#3cc8ff' }, storm: { n: '雷系', c: '#b98cff' } };
 const SK = {
-  bolt:    { n: '烬火弹', el: 'fire',  cd: 1.3, dmg: 48,  tc: 1,   d: '射向最近的敌人，命中小爆炸并点燃', af: ['dmg', 'rate', 'spread', 'volley', 'split', 'cdmg'] },
-  flame:   { n: '炎环',   el: 'fire',  cd: 8,   dmg: 34,  tc: 0.5, d: '以自己为中心扩出火环，击退敌人', af: ['dmg', 'cd', 'area', 'knock'] },
-  rain:    { n: '火雨',   el: 'fire',  cd: 5,   dmg: 100, tc: 0.5, d: '敌群最密处一次落下一波火球', af: ['dmg', 'cd', 'area', 'drops', 'molten'] },
-  frost:   { n: '霜矢',   el: 'frost', cd: 1.5, dmg: 36,  tc: 1,   d: '穿透的冰矢，叠寒意，4 层冻结', af: ['dmg', 'rate', 'pierce', 'spread', 'chill'] },
-  nova:    { n: '霜环',   el: 'frost', cd: 7,   dmg: 12,  tc: 0.5, d: '冻住身边的敌人', af: ['cd', 'area', 'dur', 'dmg'] },
-  spark:   { n: '雷矢',   el: 'storm', cd: 0.9, dmg: 30,  tc: 1,   d: '很快的电弹，暴击率高，挂感电', af: ['dmg', 'rate', 'spread', 'volley', 'split', 'cdmg'] },
-  chain:   { n: '雷链',   el: 'storm', cd: 2.4, dmg: 40,  tc: 1,   d: '在敌人之间跳 5 次，伤害不衰减', af: ['dmg', 'cd', 'chains', 'reach', 'fork'] },
-  thunder: { n: '落雷',   el: 'storm', cd: 4.5, dmg: 70,  tc: 1,   d: '屏幕上随机 3 只敌人头上同时落雷', af: ['dmg', 'cd', 'strikes', 'area'] },
+  bolt:    { n: '火球术', el: 'fire',  cd: 1.3, dmg: 48,  tc: 1,   d: '射火球，炸开并点燃', af: ['dmg', 'rate', 'spread', 'volley', 'split', 'cdmg'] },
+  flame:   { n: '火焰环',   el: 'fire',  cd: 8,   dmg: 34,  tc: 0.5, d: '身边扩出火环，推开敌人', af: ['dmg', 'cd', 'area', 'knock'] },
+  rain:    { n: '火雨',   el: 'fire',  cd: 5,   dmg: 100, tc: 0.5, d: '往怪最多的地方砸一波火球', af: ['dmg', 'cd', 'area', 'drops', 'molten'] },
+  frost:   { n: '冰箭',   el: 'frost', cd: 1.5, dmg: 36,  tc: 1,   d: '穿透的冰箭，打 4 下冻住', af: ['dmg', 'rate', 'pierce', 'spread', 'chill'] },
+  nova:    { n: '冰环',   el: 'frost', cd: 7,   dmg: 12,  tc: 0.5, d: '冻住身边的敌人', af: ['cd', 'area', 'dur', 'dmg'] },
+  spark:   { n: '闪电箭',   el: 'storm', cd: 0.9, dmg: 30,  tc: 1,   d: '很快的电弹，容易暴击', af: ['dmg', 'rate', 'spread', 'volley', 'split', 'cdmg'] },
+  chain:   { n: '闪电链',   el: 'storm', cd: 2.4, dmg: 40,  tc: 1,   d: '电光在敌人之间跳 5 次', af: ['dmg', 'cd', 'chains', 'reach', 'fork'] },
+  thunder: { n: '雷击',   el: 'storm', cd: 4.5, dmg: 70,  tc: 1,   d: '随机劈屏幕上 3 个敌人', af: ['dmg', 'cd', 'strikes', 'area'] },
 };
-const AF = {
-  dmg: { k: 'pct', n: '伤害' }, cd: { k: 'cd', n: '冷却' }, rate: { k: 'cd', n: '射速' }, area: { k: 'area', n: '范围' }, reach: { k: 'area', n: '跳跃距离' },
-  dur: { k: 'dur', n: '冻结时间' }, knock: { k: 'dur', n: '击退' }, chill: { k: 'dur', n: '寒意层数' }, cdmg: { k: 'cdmg', n: '暴击伤害' },
-  spread: { k: 'cnt', n: '散射', max: 4 }, volley: { k: 'cnt', n: '连射', max: 3 }, split: { k: 'cnt', n: '分裂', max: 3 }, pierce: { k: 'cnt', n: '穿透', max: 5 },
-  chains: { k: 'cnt', n: '连锁数', max: 6 }, drops: { k: 'cnt', n: '落点数', max: 6 }, strikes: { k: 'cnt', n: '落雷数', max: 4 },
-  molten: { k: 'on', n: '熔地' }, fork: { k: 'on', n: '分叉' },
+const AF = {                                                          // n：卡上的大字；e：下面一行小字（{v} 换成加的数）
+  dmg: { k: 'pct', n: '伤害', e: '每下打得更痛' }, cd: { k: 'cd', n: '冷却', e: '放得更勤' }, rate: { k: 'cd', n: '攻速', e: '射得更快' }, area: { k: 'area', n: '范围', e: '打得更大' }, reach: { k: 'area', n: '弹跳距离', e: '能跳得更远' },
+  dur: { k: 'dur', n: '冻结时间', e: '冻得更久' }, knock: { k: 'dur', n: '击退', e: '推得更远' }, chill: { k: 'dur', n: '冰冻速度', e: '更快把敌人冻住' }, cdmg: { k: 'cdmg', n: '暴击伤害', e: '暴击打得更痛' },
+  spread: { k: 'cnt', n: '多发', max: 4, e: '一次多射 {v} 发' }, volley: { k: 'cnt', n: '连发', max: 3, e: '紧接着再射 {v} 轮' }, split: { k: 'cnt', n: '分裂', max: 3, e: '打中后多分出 {v} 块' }, pierce: { k: 'cnt', n: '穿透', max: 5, e: '多穿过 {v} 个敌人' },
+  chains: { k: 'cnt', n: '弹跳次数', max: 6, e: '多跳 {v} 个敌人' }, drops: { k: 'cnt', n: '火球数', max: 6, e: '每波多 {v} 颗' }, strikes: { k: 'cnt', n: '雷击数', max: 4, e: '多劈 {v} 道' },
+  molten: { k: 'on', n: '燃烧地面', e: '落点留火，烧 2 秒' }, fork: { k: 'on', n: '分叉', e: '有时分成两道' },
 };
 const RAR = [{ n: '普通', c: '#e4e8f0' }, { n: '优秀', c: '#5fe07a' }, { n: '精良', c: '#4aa3ff' }, { n: '史诗', c: '#c07bff' }, { n: '传说', c: '#ff9a3c' }];
 const MAG = { pct: [18, 25, 34, 46, 65], cd: [7, 10, 13, 17, 23], area: [12, 18, 25, 35, 50], dur: [15, 22, 30, 40, 60], cdmg: [15, 22, 30, 40, 55], cnt: [1, 1, 1, 2, 2], on0: [1, 1.2, 1.4, 1.7, 2], on: [25, 35, 45, 60, 80] };
@@ -260,7 +260,7 @@ function hit(e, base, el, dx, dy, kn, frz, heavy, o) {             // o：{ cr �
 function emitNum(e) { if (e.fa >= 6) floater(e.x, e.y - e.r * 1.5, Math.round(e.fa), e.fc ? '#ffe14d' : '#ffffff', e.fc ? 1.35 : (e.def.elite || e.def.boss) ? 1.0 : 0.8); e.fa = 0; e.fc = 0; }
 function react(e, k, d) {
   e.rcd = 0.45; const x = e.x, y = e.y - 0.4;
-  if (k === 'steam') { label('st', x, y, '蒸腾', '#ffffff'); ring(x, y, 0.5, 3.2, 0.3, '#f4fbff', 0.5); for (let i = 0; i < 7; i++) { const a = rr(0, TAU), v = rr(2, 6); part(x, y, Math.cos(a) * v, Math.sin(a) * v - 1.5, rr(0.4, 0.65), rr(0.6, 1), '#eef6ff', 1, 0); } near(e.x, e.y, 3, (o, dx, dy) => { if (o !== e) raw(o, d * 0.5, dx, dy); }); sfx('ice'); }
+  if (k === 'steam') { label('st', x, y, '融化', '#ffffff'); ring(x, y, 0.5, 3.2, 0.3, '#f4fbff', 0.5); for (let i = 0; i < 7; i++) { const a = rr(0, TAU), v = rr(2, 6); part(x, y, Math.cos(a) * v, Math.sin(a) * v - 1.5, rr(0.4, 0.65), rr(0.6, 1), '#eef6ff', 1, 0); } near(e.x, e.y, 3, (o, dx, dy) => { if (o !== e) raw(o, d * 0.5, dx, dy); }); sfx('ice'); }
   else if (k === 'shatter') { label('sh', x, y, '碎冰', '#bff1ff'); ring(x, y, 0.5, 3.4, 0.25, '#bff1ff', 0.35); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + rr(-0.2, 0.2), v = rr(10, 15); part(x, y, Math.cos(a) * v, Math.sin(a) * v, rr(0.25, 0.4), rr(0.3, 0.45), '#d9f7ff', 0, 0); } let c = 0; near(e.x, e.y, 3.5, (o, dx, dy) => { if (o !== e && c < 6) { c++; raw(o, d * 0.3, dx, dy); } }); sfx('ice'); }
   else { label('bz', x, y, '爆燃', '#ffb070'); part(x, y, 0, 0, 0.18, 5.5, '#ffb84d', 2, 0); ring(x, y, 0.5, 2.8, 0.25, '#ffd08a', 0.6); sparks(x, y, 6, '#ff8a3c', 12, 0.35); near(e.x, e.y, 2.5, (o, dx, dy) => { if (o !== e) raw(o, d, dx, dy); }); sfx('boom'); }
 }
@@ -311,7 +311,7 @@ function makeCards() {                                                // 升级�
     if (c.nw) { out.push({ id: c.id, nw: 1, r }); continue; }
     const s = P.skills[c.id], used = per[c.id] || (per[c.id] = []), pool = SK[c.id].af.filter(a => canUp(s, a) && used.indexOf(a) < 0); if (!pool.length) continue;
     const afs = []; for (let k = 0; k < (r === 4 ? 2 : 1) && pool.length; k++) { const a = wpick(pool, x => afW(s, x)); pool.splice(pool.indexOf(a), 1); afs.push(a); used.push(a); }
-    const tmp = JSON.parse(JSON.stringify(s)); out.push({ id: c.id, r, afs, txt: afs.map(a => applyAffix(tmp, a, r)) });
+    const tmp = JSON.parse(JSON.stringify(s)); out.push({ id: c.id, r, afs, txt: afs.map(a => applyAffix(tmp, a, r)), ex: afs.map(a => AF[a].e.replace('{v}', AF[a].k === 'cnt' ? tmp.n[a] - s.n[a] : '')) });
   }
   if (!out.length) out.push({ gold: 1, r: 0 });
   return out;
@@ -341,7 +341,7 @@ function burst() {
 
 // ---------- 技能
 function cluster() { let best = null, bs = 2; for (let i = 0; i < 12 && ents.length; i++) { const e = ents[(rnd() * ents.length) | 0]; if (e.dead || Math.abs(e.x - P.x) > VW / 2 || Math.abs(e.y - P.y) > VH / 2) continue; let c = 0; near(e.x, e.y, 5, () => c++); if (c > bs) { bs = c; best = e; } } return best; }
-function shoot(id, s, tx, ty, e) {                                   // 弹道类：散射成扇形，带分裂、穿透参数
+function shoot(id, s, tx, ty, e) {                                   // 弹道类：多发成扇形，带分裂、穿透参数
   const n = 1 + s.n.spread, base = Math.atan2(e.y - 0.5 - ty, e.x - tx), dmg = SK[id].dmg * 1.4 * s.dm * Math.pow(0.92, s.n.spread);
   for (let i = 0; i < n; i++) { const a = base + (i - (n - 1) / 2) * 0.21, cx = Math.cos(a), cy = Math.sin(a);
     if (id === 'bolt') shots.push({ ty: 0, x: tx, y: ty, vx: cx * 26, vy: cy * 26, life: 1.3, dmg, tr: [], split: s.n.split, cdb: s.cdb });
@@ -358,7 +358,7 @@ function cast(id, s) {
   const tx = P.x + P.face * 0.95, ty = P.y - 2.0, def = SK[id];
   if (id === 'bolt' || id === 'spark' || id === 'frost') {
     const e = nearest(P.x, P.y, 30); if (!e) return false; shoot(id, s, tx, ty, e);
-    for (let v = 1; v <= s.n.volley; v++) delayed.push({ at: t + 0.1 * v, fn: () => { const e2 = nearest(P.x, P.y, 30); if (e2) shoot(id, s, P.x + P.face * 0.95, P.y - 2.0, e2); } });   // 连射
+    for (let v = 1; v <= s.n.volley; v++) delayed.push({ at: t + 0.1 * v, fn: () => { const e2 = nearest(P.x, P.y, 30); if (e2) shoot(id, s, P.x + P.face * 0.95, P.y - 2.0, e2); } });   // 连发
     P.cast = 1; if (id === 'spark') sfx('zap'); return true; }
   if (id === 'chain') {
     const first = nearest(P.x, P.y, 26); if (!first) return false; const used = [first], dmg = def.dmg * 1.4 * s.dm, reach = 12 * s.am;
@@ -403,7 +403,7 @@ function step(dt) {
     if (e.def.elite || e.def.boss) { const h = clamp(e.hp / e.max, 0, 1); if (e.lag <= h) e.lag = h; else if (e.hold > 0) e.hold -= dt; else e.lag = Math.max(h, e.lag - dt * Math.max(0.5, (e.lag - h) * 4)); }
     if (e.ft > 0) { e.ft -= dt; if (e.ft <= 0) emitNum(e); } const dx = P.x - e.x, dy = P.y - e.y, d = hyp(dx, dy) || 1; let sp = e.spd;
     if (e.burn > 0) { e.burn -= dt; e.bt -= dt; if (e.bt <= 0) { e.bt = 0.5; raw(e, e.bdps * 0.5, 0, 0); part(e.x + rr(-0.3, 0.3), e.y - e.r, 0, -3, 0.3, 0.3, '#ff8a3c', 1, 0); if (e.dead) continue; } }
-    e.rcd -= dt; e.shk -= dt; if (e.ch > 0) { e.cht -= dt; if (e.cht <= 0) e.ch = 0; sp *= 1 - 0.15 * e.ch; }   // 寒意每层减速 15%
+    e.rcd -= dt; e.shk -= dt; if (e.ch > 0) { e.cht -= dt; if (e.cht <= 0) e.ch = 0; sp *= 1 - 0.15 * e.ch; }   // 冰冷每层减速 15%
     if (e.frz > 0) { e.frz -= dt; sp = 0; }
     else if (e.lw > 0) { e.lw -= dt; sp = 0; if (e.lw <= 0) { e.cvx = e.lax * 15; e.cvy = e.lay * 15; e.chg = 0.55; e.lrest = 2.4; } }   // 冲角兽：蓄力 0.5 秒再直线冲
     else if (e.chg > 0) { e.chg -= dt; e.x += e.cvx * dt; e.y += e.cvy * dt; sp = e.spd; }
@@ -437,7 +437,7 @@ function step(dt) {
       near(f.x, f.y, z.br, (e, dx, dy) => { const c = z.hits.get(e) || 0; if (c < 2) { z.hits.set(e, c + 1); hit(e, z.dmg, 'fire', dx, dy, 3, 0, true); } });
       if (z.molten) { z.pools.push({ x: f.x, y: f.y, r: 1.8 * Math.sqrt(z.r / 8), end: t + 2, next: t + 0.5 }); z.end = Math.max(z.end, t + 2); }
       z.falls.splice(j, 1); j--; } }
-    for (const q of z.pools) if (t >= q.next && t < q.end) { q.next += 0.5; near(q.x, q.y, q.r, (e, dx, dy) => hit(e, z.dmg * 0.2 * z.molten, 'fire', 0, 0, 0)); }   // 熔地
+    for (const q of z.pools) if (t >= q.next && t < q.end) { q.next += 0.5; near(q.x, q.y, q.r, (e, dx, dy) => hit(e, z.dmg * 0.2 * z.molten, 'fire', 0, 0, 0)); }   // 燃烧地面
     if (t > z.end && !z.falls.length) { zones.splice(i, 1); i--; }
   }
   for (let i = 0; i < delayed.length; i++) if (delayed[i].at <= t) { const f = delayed[i].fn; delayed[i] = delayed[delayed.length - 1]; delayed.pop(); i--; f(); }
@@ -536,7 +536,7 @@ function wrap(str, n) { const out = []; for (let i = 0; i < str.length; i += n) 
 function drawCards() {                                                // 升级三选一（占位界面，正式界面要出图）
   for (const k of ['c0', 'c1', 'c2']) delete BTN[k];
   g.fillStyle = 'rgba(10,12,26,0.62)'; g.fillRect(0, 0, W, H); txt('升级！选一个', VW / 2, VH * 0.17, 1.7, '#ffe9a0', 'center', '900');
-  const w = 12.5, h = 15, gap = 1.4, x0 = VW / 2 - (cards.length * w + (cards.length - 1) * gap) / 2, y0 = VH * 0.26;
+  const w = 12.5, h = 12.6, gap = 1.4, x0 = VW / 2 - (cards.length * w + (cards.length - 1) * gap) / 2, y0 = VH * 0.26;
   cards.forEach((c, i) => {
     const x = x0 + i * (w + gap), rc = RAR[c.r].c, el = c.gold ? null : SK[c.id].el, sc = el ? SCH[el].c : '#ffd34d';
     g.fillStyle = '#1c2140'; g.beginPath(); rrect(g, X(x), X(y0), X(w), X(h), X(0.8)); g.fill(); g.lineWidth = X(c.r >= 3 ? 0.34 : 0.22); g.strokeStyle = rc; g.stroke();
@@ -545,7 +545,7 @@ function drawCards() {                                                // 升级�
     txt((el ? SCH[el].n + ' · ' : '') + RAR[c.r].n, x + w / 2, y0 + 4.1, 0.72, rc, 'center', '700');
     if (c.gold) txt('+25', x + w / 2, y0 + 7.5, 1.2, '#ffd34d');
     else if (c.nw) { txt('新技能', x + w / 2, y0 + 6.0, 1.05, '#ffe9a0', 'center', '900'); wrap(SK[c.id].d, 13).forEach((ln, k) => txt(ln, x + w / 2, y0 + 8.0 + k * 1.15, 0.78, '#dfe6ff', 'center', '600')); }
-    else { const s = P.skills[c.id]; txt('Lv ' + s.lv + ' → ' + (s.lv + 1), x + w / 2, y0 + 6.0, 0.9, '#dfe6ff', 'center', '700'); c.txt.forEach((ln, k) => txt(ln, x + w / 2, y0 + 8.2 + k * 1.6, 1.0, rc, 'center', '900')); }
+    else { const s = P.skills[c.id]; txt('Lv ' + s.lv + ' → ' + (s.lv + 1), x + w / 2, y0 + 6.0, 0.9, '#dfe6ff', 'center', '700'); c.txt.forEach((ln, k) => { const yy = y0 + 7.9 + k * 2.9; txt(ln, x + w / 2, yy, 1.25, rc, 'center', '900'); txt(c.ex[k], x + w / 2, yy + 1.35, 0.78, '#c9d2ee', 'center', '600'); }); }
     txt('按 ' + (i + 1), x + w / 2, y0 + h - 1.1, 0.68, 'rgba(255,255,255,0.55)', 'center', '600'); BTN['c' + i] = [x, y0, w, h];
   });
 }
