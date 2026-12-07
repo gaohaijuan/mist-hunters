@@ -1,4 +1,4 @@
-"""兽潮爆发 一局节奏的粗模拟（docs/02-数值.md 第 9 节的表由它算出）。
+"""兽潮爆发 一局节奏的粗模拟（docs/02-数值.md v4，照对标公式，16 分钟一章）。
 
 用法：python3 tools/balance/pace_sim.py [--chapter 1|2|3] [--catchup 1.3]
 
@@ -11,28 +11,25 @@ import argparse
 import math
 
 # ---- docs/02 第 2–5 节的常量 ----
-SPAWN_K = 0.85                     # 刷怪预算系数
-XP_A, XP_B, XP_C = 4, 3, 0.28      # 升到下一级要 round(A + B·n + C·n²)，n = 等级 − 1
-GOLD_CHANCE, GOLD_AVG = 0.12, 3    # 小怪掉金币概率和平均面值
-CHEST_START, CHEST_MUL, CHEST_ADD = 20, 1.4, 10
-ELITE_GOLD, ELITE_XP = 15, 20
+SPAWN_K = 0.6                      # 刷怪预算系数
+XP_A, XP_B, XP_C = 5, 4, 0.35      # 升到下一级要 round(A + B·n + C·n²)，n = 等级 − 1
+XP_MUL = 1.65                      # 小怪经验 = 表经验 × 1.65
+GOLD_CHANCE, GOLD_AVG = 0.165, 3   # 小怪掉金币概率和平均面值
+CHEST_START, CHEST_MUL, CHEST_ADD = 20, 1.3, 5
+ELITE_GOLD, ELITE_XP = 15, 25
 BOSS_SLOW, FINAL_SLOW = 0.45, 0.30
 # 小怪种类：(出场分钟, 刷怪花费, 经验)
-KINDS = [(0.0, 1.0, 1), (0.75, 1.0, 1), (1.5, 1.6, 2), (2.5, 2.2, 3), (4.0, 3.0, 4), (5.5, 3.6, 5)]
-CHAPTERS = {
-    1: dict(length=4.0, bosses=(2.0, 4.0), elite_first=1.0),
-    2: dict(length=8.0, bosses=(2.0, 4.0, 6.0, 8.0), elite_first=1.5),
-    3: dict(length=8.0, bosses=(2.0, 4.0, 6.0, 8.0), elite_first=1.5),
-}
+KINDS = [(0, 1, 1), (0.5, 1, 1), (1.2, 1, 1), (2, 2, 2), (3, 1.5, 2), (4.5, 3, 4), (6, 1.5, 2), (7.5, 2, 3), (9, 3, 4)]
+CHAPTERS = {c: dict(length=16.0, bosses=(3.0, 6.0, 9.0, 12.0, 16.0), elite_first=4.0) for c in (1, 2, 3)}
 
 
 def spawn_rate(m):
     """基础刷怪速率，花费点 / 秒（m = 局内分钟）。"""
-    return SPAWN_K * (0.9 + 0.64 * m + 0.1 * m * m)
+    return SPAWN_K * (0.9 + 0.32 * m + 0.025 * m * m)
 
 
 def elite_interval(m):
-    return max(60 - 3 * m, 40)
+    return max(55 - 2.5 * m, 25)
 
 
 def xp_need(level):
@@ -41,7 +38,7 @@ def xp_need(level):
 
 
 def boss_gold(n):
-    return 30 + 15 * n
+    return 40 + 20 * n
 
 
 def kind_mix(m):
@@ -65,14 +62,14 @@ def simulate(chapter=2, catchup=1.3, dt=0.5):
         budget += dt * spawn_rate(m) * slow * catchup
         n = int(budget // cost)
         budget -= n * cost
-        pending += [(t + 6, kxp, GOLD_CHANCE * GOLD_AVG)] * n
+        pending += [(t + 6, kxp * XP_MUL, GOLD_CHANCE * GOLD_AVG)] * n
         if t >= next_elite:
             pending.append((t + 10, ELITE_XP, ELITE_GOLD))
-            free_chests += 1
+            free_chests += 1  # 精英掉的宝箱（对标里仍要花金币买，这里只计数）
             next_elite = t + elite_interval(m) * 1.0
         if boss_i < len(bosses) and t >= bosses[boss_i] * 60 + 30:
             boss_i += 1
-            xp = xp_need(level)          # 打死首领：补满当前经验条
+            xp += 60 + 20 * boss_i       # 首领经验
             gold += boss_gold(boss_i)
         pending.sort()
         while pending and pending[0][0] <= t:
@@ -87,7 +84,7 @@ def simulate(chapter=2, catchup=1.3, dt=0.5):
             gold -= price
             price = math.floor(price * CHEST_MUL + CHEST_ADD)
             bought += 1
-        if round(t * 2) % 60 == 0:
+        if round(t * 2) % 120 == 0:
             rows.append((round(t), level, kills, bought, free_chests, spawn_rate(m) * catchup))
         t += dt
     return rows
@@ -95,7 +92,7 @@ def simulate(chapter=2, catchup=1.3, dt=0.5):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--chapter", type=int, default=2, choices=(1, 2, 3))
+    ap.add_argument("--chapter", type=int, default=1, choices=(1, 2, 3))
     ap.add_argument("--catchup", type=float, default=1.3, help="追杀系数的平均值（1–3）")
     a = ap.parse_args()
     print("时间   等级  击杀  买的宝箱  免费宝箱  刷怪点/秒")
