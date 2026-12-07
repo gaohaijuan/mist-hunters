@@ -32,7 +32,7 @@ let W = 0, H = 0, PPU = 1, VH = 50, DPR = 1;
 const X = v => v * PPU;
 
 // ---------- 数据（docs/02）
-const ZC = 0.82, AURA = 9;
+const ZC = 0.82, AURA = 9, HERO_SPD = 8.4, MOB_SPD = 1.0;   // 用户 12-07 试玩：怪太快、主角太慢。主角 7 → 8.4（+20%），小怪去掉对标的 ×1.05
 const DEFS = [
   { n: '雾灵', t0: 0, hp: 24, dmg: 3, iv: 1.6, spd: 5.0, xp: 1, cost: 1, r: 0.72, shape: 'blob', body: '#5b4bd6', dark: '#241a66', eye: '#fff36b' },
   { n: '雾蝠', t0: 0.5, hp: 18, dmg: 3, iv: 1.3, spd: 7.4, xp: 1, cost: 1, r: 0.58, shape: 'bat', body: '#b04ad8', dark: '#4a1766', eye: '#ffffff' },
@@ -163,7 +163,7 @@ function spawn(di, x, y) {
   const d = DEFS[di], m = t / 60, small = !d.elite && !d.boss;
   let hp, dmg, spd;
   if (d.boss) { const b = BOSSES[bossIdx]; hp = b.hp * 5.75 * ZC; dmg = b.dmg * Math.sqrt(ZC); spd = b.spd; }
-  else { hp = d.hp * (d.elite ? 4.8 * Pe(m) : 4.95 * Pm(m)) * ZC / (small ? N : 1); dmg = d.dmg * (d.elite ? 1 : 1.25) * Qm(m) * Math.sqrt(ZC) / (small ? N : 1); spd = d.spd * 1.05; }
+  else { hp = d.hp * (d.elite ? 4.8 * Pe(m) : 4.95 * Pm(m)) * ZC / (small ? N : 1); dmg = d.dmg * (d.elite ? 1 : 1.25) * Qm(m) * Math.sqrt(ZC) / (small ? N : 1); spd = d.spd * MOB_SPD; }
   const e = { di, def: d, x, y, r: d.r, hp, max: hp, dmg, spd, iv: d.iv, atk: d.iv * 0.5, cast: d.iv * 0.6, kx: 0, ky: 0, flash: 0, frz: 0, burn: 0, bt: 0, bdps: 0, dead: 0, ph: rr(0, 6), aura: false, fa: 0, fc: 0, ft: 0, chg: 0, cvx: 0, cvy: 0, dx: 0, dy: 0 };
   ents.push(e); return e;
 }
@@ -259,7 +259,7 @@ function autopilot() { let rx = 0, ry = 0, c = 0; near(P.x, P.y, 8, (e, dx, dy) 
 function step(dt) {
   t += dt; frame++; const m = t / 60; recycled = 0;
   if (AUTO) autopilot(); if (FB && t >= FB && t - dt < FB) { charge = 1e9; burst(); }
-  const il = hyp(P.mx, P.my); if (il > 0.12) { const k = Math.min(1, il) / il; P.x += P.mx * k * 7 * dt; P.y += P.my * k * 7 * dt; P.bob += dt * 11; P.ma = Math.atan2(P.my, P.mx); P.moving = 1; if (Math.abs(P.mx) > 0.15) P.face = P.mx > 0 ? 1 : -1; } else P.moving = 0;
+  const il = hyp(P.mx, P.my); if (il > 0.12) { const k = Math.min(1, il) / il; P.x += P.mx * k * HERO_SPD * dt; P.y += P.my * k * HERO_SPD * dt; P.bob += dt * 11; P.ma = Math.atan2(P.my, P.mx); P.moving = 1; if (Math.abs(P.mx) > 0.15) P.face = P.mx > 0 ? 1 : -1; } else P.moving = 0;
   P.hp = Math.min(P.max, P.hp + (0.8 + 0.08 * (P.lv - 1)) * dt); P.flash -= dt; P.inv -= dt;
   buildGrid(); spawnTick(dt, m);
   for (const id in P.skills) { const s = P.skills[id]; s.cd -= dt; if (s.cd <= 0) s.cd = cast(id, s) ? SK[id].cd * 1.4 : 0.2; }
