@@ -1,6 +1,6 @@
 # 兽潮爆发 / HordeBurst
 
-> 腾达游戏（Tengda Games）的竖屏割草手游：全自动施法、单指走位、升级三选一、打首领。Godot 4.7.2（GL Compatibility）+ GDScript。Android 上 Google Play，之后 iOS 上 App Store，只上海外。
+> 腾达游戏（Tengda Games）的横屏割草游戏（手机先上，之后 Google Play Games 电脑版和 Steam 共用一套界面，用户 2026-12-07）：全自动施法、走位加冲刺、升级三选一、打首领。Godot 4.7.2（GL Compatibility）+ GDScript。Android 上 Google Play，之后 iOS 上 App Store，只上海外。
 >
 > - 开发流程、广告、统计、上架照**底座**：喷喷小龙仓库 `/home/dev/orca/projects/新游戏`（GitHub `gaohaijuan/dragonpuffs`，master）的 `CLAUDE.md`、`docs/05`、`docs/06`、`docs/12`、`docs/14`（用户 2026-12-07）。底座是 Cocos 工程：和引擎无关的规定照做，`client/`、`ui/kit.ts`、主题表这些 Cocos 实现不搬。本文件和本仓库 `docs/` 写了的以本仓库为准。
 > - 不再按工作室手册 game-studio-pipeline 走（用户 2026-12-04）；那份手册只在查公司账号、合规细节、Godot 安卓打包写法（05 / 06 分册）时当资料翻。
@@ -12,12 +12,12 @@
 |---|---|
 | `docs/00-项目梳理与评估.md` | 现状、题材和玩法评估、底座怎么用、开发顺序、决定表（用户定的 / Claude 定的 / 待定的） |
 | `docs/05-开发规范.md` | 代码、测试、CI、GitHub 流程、广告与埋点、完成标准、机器分工 |
-| `docs/01-玩法.md` | 玩法规则 v4：照对标的 16 分钟一章框架 + 我们的竖屏单手、签名系统、验证版范围、2D 画面 |
+| `docs/01-玩法.md` | 玩法规则 v4：照对标的 16 分钟一章框架 + 我们的横屏操作和冲刺、签名系统、验证版范围、2D 画面 |
 | `docs/02-数值.md` | 数值：直接照对标的公式和常量（主角、怪物、刷怪、首领、经验、选卡、遗物、宝箱、天赋经验、装备掉落、难度）；`tools/balance/pace_sim.py` 核对节奏 |
 | `docs/04-爽感.md` | 2D 视角和大小、数量档（×3 拆小）、打击反馈链、技能特效、提灯光圈、强化发光、出图要求、性能预算；配套可玩样机 `prototypes/feel/index.html` |
 | `docs/03-借鉴与原创.md` | 借鉴边界（能照用 / 要改 / 不能碰、判例）和我们原创的职业技能、天赋、装备、遗物、签名系统 |
 | `docs/gameplay_v2.md` | 旧玩法 v2（2026-11-11），只对应存档代码 `godot-0.4.6`；已被 `docs/01` / `docs/02` 取代 |
-| `docs/changes_2026-11-30.md` | 用户 11-30 定的三处修改：竖屏单手、首版做减法、画面调亮 |
+| `docs/changes_2026-11-30.md` | 用户 11-30 定的三处修改：竖屏单手（12-07 已改成横屏）、首版做减法、画面调亮 |
 | `docs/ads_analytics.md` | 现有的广告和统计接入（安卓桥、事件表、年龄规则；年龄题按 `docs/00` 第 4 节要去掉） |
 | `docs/windows_heavy_work.md` | Windows 上的重活规矩（低优先级、不弹窗口） |
 | `docs/baseline-audit.md` | 2026-11-29 按旧工作室基线做的自查（存档，条目以底座为准） |
