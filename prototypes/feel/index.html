@@ -18,7 +18,7 @@ canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);touch-a
 'use strict';
 /* 兽潮爆发 爽感样机（docs/04-爽感.md）。占位图形全是代码画的，只用来定视角、大小、数量和打击反馈。
    参数：?auto=1 自动走位  ?n=1 数量按对标原样（默认 ×3）  ?t=6 从第 6 分钟开始  ?plus=13 强化发光档  ?seek=95 无窗口截图用
-   ?fx=low 减少特效  ?hurt=20 / ?dash=20 / ?fb=20 在第 20 秒触发一次受伤反馈 / 冲刺 / 灯爆，?hold=1 停在跳到的那一帧（截图用）。横屏：左手拖动走位，右下「冲刺」「灯爆」；键盘 WASD + 空格冲刺 + E 灯爆 */
+   ?fx=low 减少特效  升级时弹三选一（键盘 1 / 2 / 3 或点卡；?auto=1 时自动选）  ?hurt=20 / ?dash=20 / ?fb=20 在第 20 秒触发一次受伤反馈 / 冲刺 / 灯爆，?hold=1 停在跳到的那一帧（截图用）。横屏：左手拖动走位，右下「冲刺」「灯爆」；键盘 WASD + 空格冲刺 + E 灯爆 */
 const QS = new URLSearchParams(location.search);
 const FB = parseFloat(QS.get('fb') || '0'), AUTO = QS.get('auto') === '1', SEEK = parseFloat(QS.get('seek') || '0'), T0 = parseFloat(QS.get('t') || '0'), HURT = parseFloat(QS.get('hurt') || '0'), DASHT = parseFloat(QS.get('dash') || '0');
 let N = QS.get('n') === '1' ? 1 : 3, PLUS = parseInt(QS.get('plus') || '0', 10), REDUCE = QS.get('fx') === 'low';
@@ -54,8 +54,27 @@ const DEFS = [
 ];
 const NK = 9, BOSS_DI = 12;
 const BOSSES = [{ at: 3, hp: 3600, dmg: 22, spd: 4.5 }, { at: 6, hp: 9000, dmg: 30, spd: 4.8 }, { at: 9, hp: 17000, dmg: 38, spd: 4.3 }, { at: 12, hp: 28000, dmg: 46, spd: 5.0 }, { at: 16, hp: 52500, dmg: 54, spd: 5.3 }];
-const SK = { bolt: { n: '烬火弹', cd: 1.3 }, chain: { n: '星链', cd: 2.4 }, nova: { n: '霜环', cd: 7 }, meteor: { n: '坠星火雨', cd: 7 }, missile: { n: '星辉飞弹', cd: 1.8 }, flame: { n: '炎环', cd: 8 } };
-const ORDER = { 2: 'chain', 3: 'nova', 5: 'meteor', 7: 'missile', 9: 'flame' };
+// ---------- 技能（docs/03 第 4 节、docs/02 第 5、6 节）。样机做了 8 个；灼印、寒棱、冰晶、电场和 8 级觉醒没做
+const SCH = { fire: { n: '烈焰', c: '#ff7a1a' }, frost: { n: '霜华', c: '#3cc8ff' }, storm: { n: '雷霆', c: '#b98cff' } };
+const SK = {
+  bolt:    { n: '烬火弹', el: 'fire',  cd: 1.3, dmg: 48,  tc: 1,   d: '射向最近的敌人，命中小爆炸并点燃', af: ['dmg', 'rate', 'spread', 'volley', 'split', 'cdmg'] },
+  flame:   { n: '炎环',   el: 'fire',  cd: 8,   dmg: 34,  tc: 0.5, d: '以自己为中心扩出火环，击退敌人', af: ['dmg', 'cd', 'area', 'knock'] },
+  rain:    { n: '火雨',   el: 'fire',  cd: 5,   dmg: 100, tc: 0.5, d: '敌群最密处一次落下一波火球', af: ['dmg', 'cd', 'area', 'drops', 'molten'] },
+  frost:   { n: '霜矢',   el: 'frost', cd: 1.5, dmg: 36,  tc: 1,   d: '穿透的冰矢，叠寒意，4 层冻结', af: ['dmg', 'rate', 'pierce', 'spread', 'chill'] },
+  nova:    { n: '霜环',   el: 'frost', cd: 7,   dmg: 12,  tc: 0.5, d: '冻住身边的敌人', af: ['cd', 'area', 'dur', 'dmg'] },
+  spark:   { n: '雷矢',   el: 'storm', cd: 0.9, dmg: 30,  tc: 1,   d: '很快的电弹，暴击率高，挂感电', af: ['dmg', 'rate', 'spread', 'volley', 'split', 'cdmg'] },
+  chain:   { n: '雷链',   el: 'storm', cd: 2.4, dmg: 40,  tc: 1,   d: '在敌人之间跳 5 次，伤害不衰减', af: ['dmg', 'cd', 'chains', 'reach', 'fork'] },
+  thunder: { n: '落雷',   el: 'storm', cd: 4.5, dmg: 70,  tc: 1,   d: '屏幕上随机 3 只敌人头上同时落雷', af: ['dmg', 'cd', 'strikes', 'area'] },
+};
+const AF = {
+  dmg: { k: 'pct', n: '伤害' }, cd: { k: 'cd', n: '冷却' }, rate: { k: 'cd', n: '射速' }, area: { k: 'area', n: '范围' }, reach: { k: 'area', n: '跳跃距离' },
+  dur: { k: 'dur', n: '冻结时间' }, knock: { k: 'dur', n: '击退' }, chill: { k: 'dur', n: '寒意层数' }, cdmg: { k: 'cdmg', n: '暴击伤害' },
+  spread: { k: 'cnt', n: '散射', max: 4 }, volley: { k: 'cnt', n: '连射', max: 3 }, split: { k: 'cnt', n: '分裂', max: 3 }, pierce: { k: 'cnt', n: '穿透', max: 5 },
+  chains: { k: 'cnt', n: '连锁数', max: 6 }, drops: { k: 'cnt', n: '落点数', max: 6 }, strikes: { k: 'cnt', n: '落雷数', max: 4 },
+  molten: { k: 'on', n: '熔地' }, fork: { k: 'on', n: '分叉' },
+};
+const RAR = [{ n: '普通', c: '#e4e8f0' }, { n: '优秀', c: '#5fe07a' }, { n: '精良', c: '#4aa3ff' }, { n: '史诗', c: '#c07bff' }, { n: '传说', c: '#ff9a3c' }];
+const MAG = { pct: [18, 25, 34, 46, 65], cd: [7, 10, 13, 17, 23], area: [12, 18, 25, 35, 50], dur: [15, 22, 30, 40, 60], cdmg: [15, 22, 30, 40, 55], cnt: [1, 1, 1, 2, 2], on0: [1, 1.2, 1.4, 1.7, 2], on: [25, 35, 45, 60, 80] };
 const TIERS = [[0, null], [7, '#9fe3ff'], [10, '#4aa3ff'], [12, '#b06bff'], [13, '#ff9a3c'], [15, '#ff4d3c']];
 const Pm = m => 1 + 0.1 * m + 0.036 * m * m + 0.00704 * m * m * m, Pe = m => 1 + 0.1 * m + 0.036 * m * m + 0.00594 * m * m * m, Qm = m => 1 + 0.07 * m + 0.015 * m * m + 0.0002 * m * m * m;
 const need = lv => Math.round(5 + 4 * (lv - 1) + 0.35 * (lv - 1) * (lv - 1));
@@ -63,7 +82,7 @@ const need = lv => Math.round(5 + 4 * (lv - 1) + 0.35 * (lv - 1) * (lv - 1));
 // ---------- 状态
 let t = 0, kills = 0, deaths = 0, budget = 3, Kc = 0, nextWave = 60, lastWave = -1, nextElite = 240, bossIdx = 0, boss = null;
 let charge = 0, burstN = 0, combo = 0, comboT = 0, comboPop = 0, freeze = 0, trauma = 0, hurtA = 0, whiteFlash = 0, banner = null, recycled = 0;
-let punch = 0, aberr = 0, slowS = 1, slowT = 0, stopT = -9, fxB = 0, annCd = 0;
+let cards = null, pend = 0; let punch = 0, aberr = 0, slowS = 1, slowT = 0, stopT = -9, fxB = 0, annCd = 0;
 const P = { x: 0, y: 0, hp: 215, max: 215, lv: 1, xp: 0, dm: 1, flash: 0, inv: 0, mx: 0, my: 0, face: 1, bob: 0, ma: 0, moving: 0, skills: {}, lag: 1, hold: 0, hacc: 0, dashT: 0, dashCd: 0, ddx: 1, ddy: 0, cast: 0, dust: 0 };
 const ents = [], shots = [], parts = [], rings = [], floats = [], orbs = [], zones = [], arcs = [], delayed = [], decals = [], ghosts = [], rk = [];
 const cam = { x: 0, y: 0 };
@@ -138,7 +157,7 @@ function noise(dur, vol, cut) { const s = AC.createBufferSource(), f = AC.create
 function sfx(k, a) {
   if (!AC || SEEKING) return;
   if (k === 'kill') { if (every('s_kill', 0.045)) tone(420 * Math.pow(1.06, Math.min(combo, 60) % 14), 0.07, 0.05, 'triangle', 1.5); }
-  else if (k === 'hit') { if (every('s_hit', 0.045)) noise(0.04, 0.03, a === 'frost' ? 5200 : a === 'star' ? 3800 : a === 'fire' ? 1700 : 2600); }   // 每系一个音色
+  else if (k === 'hit') { if (every('s_hit', 0.045)) noise(0.04, 0.03, a === 'frost' ? 5200 : a === 'storm' ? 3800 : a === 'fire' ? 1700 : 2600); }   // 每系一个音色
   else if (k === 'boom') { if (every('s_boom', 0.07)) { noise(0.18, 0.09, 900); tone(120, 0.14, 0.06, 'sine', 0.5); } }
   else if (k === 'zap') { if (every('s_zap', 0.08)) { tone(1500, 0.09, 0.03, 'sawtooth', 0.3); noise(0.05, 0.03, 6000); } }
   else if (k === 'ice') { if (every('s_ice', 0.1)) { tone(1900, 0.22, 0.04, 'sine', 1.6); noise(0.2, 0.05, 5000); } }
@@ -168,13 +187,13 @@ function stop(s) { freeze = Math.max(freeze, REDUCE ? s * 0.5 : s); }           
 function shake(a) { trauma = Math.min(1, trauma + (REDUCE ? a * 0.4 : a)); }                    // 震屏：创伤值叠加
 function zoom(a) { if (!REDUCE) punch = clamp(punch + a, 0, 0.09); }                            // 镜头往里推一下
 function slow(s, d) { slowS = s; slowT = Math.max(slowT, d); }                                  // 慢动作
-const STAINS = { fire: '#5a4326', frost: '#e2f7ff', star: '#7a62d0', none: '#3d6a70' };
+const STAINS = { fire: '#5a4326', frost: '#e2f7ff', storm: '#7a62d0', none: '#3d6a70' };
 function decal(x, y, r, el) { const d = { x, y, r: r * rr(1.1, 1.5), col: STAINS[el] || STAINS.none, life: 4.5 }; if (decals.length >= 110) decals[(rnd() * decals.length) | 0] = d; else decals.push(d); }
 function hitFx(e, el, ux, uy, heavy) {                                                          // 命中粒子：每系一个形状，沿受击方向喷；每帧有限额
   if (fxB-- <= 0) return; const x = e.x, y = e.y - e.r * 0.4, a0 = Math.atan2(uy, ux), n = heavy ? 5 : 3;
   if (el === 'fire') { for (let i = 0; i < n; i++) { const a = a0 + rr(-0.6, 0.6), v = rr(6, 13); part(x, y, Math.cos(a) * v, Math.sin(a) * v - 2, rr(0.18, 0.3), rr(0.28, 0.45), i % 2 ? '#ffb84d' : '#ff7a1a', 1, 0); } part(x, y, rr(-1, 1), -3.5, 0.26, 0.55, '#ff9a3c', 1, 0); }
   else if (el === 'frost') { for (let i = 0; i < n; i++) { const a = a0 + rr(-0.7, 0.7), v = rr(5, 11); part(x, y, Math.cos(a) * v, Math.sin(a) * v - 3, rr(0.25, 0.4), rr(0.2, 0.34), i % 2 ? '#d9f7ff' : '#8fdcff', 0, 20); } }
-  else if (el === 'star') { for (let i = 0; i < n + 1; i++) { const a = a0 + rr(-0.35, 0.35), v = rr(12, 20); part(x, y, Math.cos(a) * v, Math.sin(a) * v, rr(0.1, 0.18), rr(0.16, 0.26), i % 2 ? '#ffffff' : '#d9c2ff', 1, 0); } }
+  else if (el === 'storm') { for (let i = 0; i < n + 1; i++) { const a = a0 + rr(-0.35, 0.35), v = rr(12, 20); part(x, y, Math.cos(a) * v, Math.sin(a) * v, rr(0.1, 0.18), rr(0.16, 0.26), i % 2 ? '#ffffff' : '#d9c2ff', 1, 0); } }
   else for (let i = 0; i < n; i++) { const a = a0 + rr(-0.5, 0.5), v = rr(6, 12); part(x, y, Math.cos(a) * v, Math.sin(a) * v, rr(0.14, 0.24), rr(0.2, 0.32), '#ffffff', 1, 0); }
 }
 function dash() {                                                                               // 冲刺：朝走的方向，站着就朝面向
@@ -191,7 +210,7 @@ function spawn(di, x, y) {
   let hp, dmg, spd;
   if (d.boss) { const b = BOSSES[bossIdx]; hp = b.hp * 5.75 * ZC; dmg = b.dmg * Math.sqrt(ZC); spd = b.spd; }
   else { hp = d.hp * (d.elite ? 4.8 * Pe(m) : 4.95 * Pm(m)) * ZC / (small ? N : 1); dmg = d.dmg * (d.elite ? 1 : 1.25) * Qm(m) * Math.sqrt(ZC) / (small ? N : 1); spd = d.spd * MOB_SPD; }
-  const e = { di, def: d, x, y, r: d.r, hp, max: hp, dmg, spd, iv: d.iv, atk: d.iv * 0.5, cast: d.iv * 0.6, kx: 0, ky: 0, flash: 0, frz: 0, burn: 0, bt: 0, bdps: 0, dead: 0, ph: rr(0, 6), aura: false, fa: 0, fc: 0, ft: 0, chg: 0, cvx: 0, cvy: 0, dx: 0, dy: 0, sq: 0, lag: 1, hold: 0, barT: 0, el: 'none', lw: 0, lrest: 0, lax: 0, lay: 0 };
+  const e = { di, def: d, x, y, r: d.r, hp, max: hp, dmg, spd, iv: d.iv, atk: d.iv * 0.5, cast: d.iv * 0.6, kx: 0, ky: 0, flash: 0, frz: 0, burn: 0, bt: 0, bdps: 0, ch: 0, cht: 0, shk: 0, rcd: 0, dead: 0, ph: rr(0, 6), aura: false, fa: 0, fc: 0, ft: 0, chg: 0, cvx: 0, cvy: 0, dx: 0, dy: 0, sq: 0, lag: 1, hold: 0, barT: 0, el: 'none', lw: 0, lrest: 0, lax: 0, lay: 0 };
   ents.push(e); return e;
 }
 function pickKind(m, cheap) { let tot = 0; const w = []; for (let i = 0; i < NK; i++) { const d = DEFS[i]; let v = 0; if (d.t0 <= m && (!cheap || d.cost <= 1.2)) v = Math.min(1 + 0.5 * Math.max(0, m - d.t0), 4) / d.cost; w.push(v); tot += v; } let r = rnd() * tot; for (let i = 0; i < NK; i++) { r -= w[i]; if (r <= 0) return i; } return 0; }
@@ -219,20 +238,32 @@ function spawnTick(dt, m) {
 
 // ---------- 伤害和击杀
 function raw(e, d, dx, dy) { if (e.dead) return; e.hp -= d; e.flash = 0.07; e.hold = 0.3; e.barT = 2.4; if (e.hp <= 0) kill(e, dx || 0, dy || 0); }
-function hit(e, base, el, dx, dy, kn, frz, heavy) {
-  if (e.dead) return; let d = base * P.dm * (1 + 0.2 * t / 60), cr = 0.05; if (e.aura) d *= 1.15;   // 样机假设：遗物、天赋、装备合计让伤害每分钟多 20%（正式版由这些系统给）
-  if (el === 'fire') { if (e.frz > 0) { e.frz = 0; shatter(e, d * 0.6); } e.burn = 3; e.bdps = Math.max(e.bdps, d * 0.12); }
-  else if (el === 'star') { if (e.frz > 0) cr += 0.25; if (e.burn > 0.3) starfire(e); }
-  else if (el === 'frost' && frz) { if (e.def.boss) e.frz = 0; else e.frz = Math.max(e.frz, e.def.elite ? frz * 0.4 : frz); }
-  const crit = rnd() < cr; if (crit) d *= 2; e.hp -= d; e.flash = 0.09; e.hold = 0.3; e.barT = 2.4; e.el = el; e.sq = Math.max(e.sq, heavy ? 0.6 : 0.35);
+function hit(e, base, el, dx, dy, kn, frz, heavy, o) {             // o：{ cr 暴击率加成, cdb 暴伤加成, freeze 直接冻结秒数 }
+  if (e.dead) return; let d = base * P.dm * (1 + 0.2 * t / 60), cr = 0.05 + (o && o.cr || 0), cm = 2 + (o && o.cdb || 0), forced = false, blazed = false;   // 样机假设：遗物、天赋、装备合计让伤害每分钟多 20%
+  if (e.aura) d *= 1.15; if (el === 'storm' && e.shk > 0) d *= 1.15;
+  if (e.rcd <= 0 && el !== 'none') {                                  // 三系反应：两系碰在一起触发，用掉状态（docs/03 第 3.2 节）
+    const cold = e.frz > 0 || e.ch > 0;
+    if ((el === 'fire' && cold) || (el === 'frost' && e.burn > 0)) { d *= 1.8; react(e, 'steam', d); e.frz = 0; e.ch = 0; e.burn = 0; }
+    else if ((el === 'storm' && cold) || (el === 'frost' && e.shk > 0)) { forced = true; react(e, 'shatter', d * cm); e.frz = 0; e.ch = 0; e.shk = 0; }
+    else if (el === 'storm' && e.burn > 0) { const b = e.bdps * e.burn; e.burn = 0; d += b; react(e, 'blaze', b * 0.7); }
+    else if (el === 'fire' && e.shk > 0) { const b = d * 0.36; e.shk = 0; blazed = true; d += b; react(e, 'blaze', b * 0.7); }
+  }
+  const crit = forced || rnd() < cr; if (crit) d *= cm; e.hp -= d; e.flash = 0.09; e.hold = 0.3; e.barT = 2.4; e.el = el; e.sq = Math.max(e.sq, heavy ? 0.6 : 0.35);
+  if (el === 'fire' && !blazed) { e.burn = 3; e.bdps = Math.max(e.bdps, d * 0.12); }
+  else if (el === 'frost') { if (o && o.freeze) { if (!e.def.boss) e.frz = Math.max(e.frz, e.def.elite ? o.freeze * 0.4 : o.freeze); } else if (frz) { e.ch += frz; e.cht = 3; if (e.ch >= 4) { e.ch = 0; if (!e.def.boss) e.frz = Math.max(e.frz, e.def.elite ? 0.6 : 1.5); } } }
+  else if (el === 'storm') e.shk = 3;
   const l = hyp(dx, dy) || 1, km = e.def.boss ? 0.08 : e.def.elite ? 0.3 : 1 - (e.def.kr || 0); e.kx += dx / l * kn * km; e.ky += dy / l * kn * km; hitFx(e, el, dx / l, dy / l, heavy);
   if (!e.def.boss && t >= stopT && ((heavy && (e.hp <= 0 || d >= e.max * 0.3)) || (crit && e.hp <= 0))) { stopT = t + 0.45; stop(heavy ? 0.05 : 0.03); }   // 顿帧只给重击打死、重击打掉三成血、暴击打死；间隔至少 0.45 秒
   e.fa += d; if (crit) e.fc = 1; if (e.ft <= 0) e.ft = 0.18;
   if (e.hp <= 0) { emitNum(e); kill(e, dx / l, dy / l); } else sfx('hit', el);
 }
 function emitNum(e) { if (e.fa >= 6) floater(e.x, e.y - e.r * 1.5, Math.round(e.fa), e.fc ? '#ffe14d' : '#ffffff', e.fc ? 1.35 : (e.def.elite || e.def.boss) ? 1.0 : 0.8); e.fa = 0; e.fc = 0; }
-function shatter(e, d) { label('sh', e.x, e.y, '碎冰', '#bff1ff'); ring(e.x, e.y, 0.5, 3.2, 0.25, '#bff1ff', 0.35); for (let i = 0; i < 7; i++) { const a = rr(0, TAU), v = rr(5, 12); part(e.x, e.y - 0.4, Math.cos(a) * v, Math.sin(a) * v - 3, rr(0.3, 0.5), rr(0.25, 0.45), '#d9f7ff', 0, 22); } sfx('ice'); near(e.x, e.y, 3, (o, dx, dy) => { if (o !== e) raw(o, d, dx, dy); }); }
-function starfire(e) { label('sf', e.x, e.y, '星火', '#ffb3f0'); raw(e, e.bdps * e.burn, 0, 0); const b = e.bdps; e.burn = 0; let c = 0; sparks(e.x, e.y - 0.4, 5, '#ff9ae0', 8, 0.3); near(e.x, e.y, 5, o => { if (o !== e && c < 2 && o.burn <= 0) { o.burn = 3; o.bdps = b; c++; arcs.push({ pts: [e.x, e.y - 0.4, o.x, o.y - 0.4], life: 0.12, max: 0.12, col: '#ff9ae0' }); } }); }
+function react(e, k, d) {
+  e.rcd = 0.45; const x = e.x, y = e.y - 0.4;
+  if (k === 'steam') { label('st', x, y, '蒸腾', '#ffffff'); ring(x, y, 0.5, 3.2, 0.3, '#f4fbff', 0.5); for (let i = 0; i < 7; i++) { const a = rr(0, TAU), v = rr(2, 6); part(x, y, Math.cos(a) * v, Math.sin(a) * v - 1.5, rr(0.4, 0.65), rr(0.6, 1), '#eef6ff', 1, 0); } near(e.x, e.y, 3, (o, dx, dy) => { if (o !== e) raw(o, d * 0.5, dx, dy); }); sfx('ice'); }
+  else if (k === 'shatter') { label('sh', x, y, '碎冰', '#bff1ff'); ring(x, y, 0.5, 3.4, 0.25, '#bff1ff', 0.35); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + rr(-0.2, 0.2), v = rr(10, 15); part(x, y, Math.cos(a) * v, Math.sin(a) * v, rr(0.25, 0.4), rr(0.3, 0.45), '#d9f7ff', 0, 0); } let c = 0; near(e.x, e.y, 3.5, (o, dx, dy) => { if (o !== e && c < 6) { c++; raw(o, d * 0.3, dx, dy); } }); sfx('ice'); }
+  else { label('bz', x, y, '爆燃', '#ffb070'); part(x, y, 0, 0, 0.18, 5.5, '#ffb84d', 2, 0); ring(x, y, 0.5, 2.8, 0.25, '#ffd08a', 0.6); sparks(x, y, 6, '#ff8a3c', 12, 0.35); near(e.x, e.y, 2.5, (o, dx, dy) => { if (o !== e) raw(o, d, dx, dy); }); sfx('boom'); }
+}
 function kill(e, dx, dy) {
   e.dead = 0.1; e.dx = dx; e.dy = dy; rk.push(t); kills++; combo++; comboT = 1.2; comboPop = 1; charge++;
   if (!e.def.elite && !e.def.boss) Kc += e.def.cost; sfx('kill');
@@ -255,14 +286,50 @@ function hurt(d) {
   } else shake(0.04);
   if (P.hp <= 0) { deaths++; P.hp = P.max; P.lag = 1; P.inv = 2; setBanner('复活'); ring(P.x, P.y, 1, 12, 0.4, '#ffe9a0', 0.8); near(P.x, P.y, 11, (e, dx, dy) => { if (e.def.boss || e.def.elite) { e.kx += dx * 2; e.ky += dy * 2; } else raw(e, 1e9, dx, dy); }); }
 }
+function newSkill(id, r) { return { id, lv: 1, dm: [1, 1.18, 1.25, 1.34, 1.46][r], cdm: 1, am: 1, du: 1, cdb: 0, n: { spread: 0, volley: 0, split: 0, pierce: 0, chains: 0, drops: 0, strikes: 0 }, on: {}, up: {}, cd: 0.4 }; }
+function applyAffix(s, a, r) {                                       // 词条加成（docs/02 第 5.3 节），返回卡面文字
+  const f = AF[a], u = s.up[a] || 0, P1 = x => Math.round(x * 100) + '%'; s.up[a] = u + 1;
+  if (f.k === 'pct') { const x = MAG.pct[r] / 100 / (1 + 0.5 * u); s.dm *= 1 + x; return f.n + ' +' + P1(x); }
+  if (f.k === 'cd') { const x = MAG.cd[r] / 100 * (s.cdm - 0.2) / 0.8; s.cdm -= x; return f.n + ' +' + P1(x); }
+  if (f.k === 'area') { const x = MAG.area[r] / 100 * (5 - s.am) / 4; s.am += x; return f.n + ' +' + P1(x); }
+  if (f.k === 'dur') { const x = MAG.dur[r] / 100 * (6 - s.du) / 5; s.du += x; return f.n + ' +' + P1(x); }
+  if (f.k === 'cdmg') { const x = MAG.cdmg[r] / 100 / (1 + 0.3 * u); s.cdb += x; return f.n + ' +' + P1(x); }
+  if (f.k === 'cnt') { const v = Math.min(MAG.cnt[r], f.max - s.n[a]); s.n[a] += v; return f.n + ' +' + v; }
+  if (!s.on[a]) { s.on[a] = MAG.on0[r]; return f.n + ' 开启'; }
+  const x = MAG.on[r] / 100 / (1 + 0.5 * (u - 1)); s.on[a] *= 1 + x; return f.n + ' +' + P1(x);
+}
+function canUp(s, a) { const f = AF[a]; return f.k === 'cnt' ? s.n[a] < f.max : f.k === 'cd' ? s.cdm > 0.26 : true; }
+function afW(s, a) { const f = AF[a]; return a === 'dmg' ? 1.2 : f.k === 'cnt' || f.k === 'cd' ? 1 : f.k === 'on' ? (s.on[a] ? 0.7 : 1.1) : 0.8; }
+function wpick(list, wf) { let tot = 0; for (const x of list) tot += wf(x); let r = rnd() * tot; for (const x of list) { r -= wf(x); if (r <= 0) return x; } return list[list.length - 1]; }
+function rollRar() { const L = 1 + Math.min(0.01 * P.lv, 0.3); return wpick([0, 1, 2, 3, 4], i => [60, 25 * L, 10 * L * L, 4 * L * L * L, L * L * L * L][i]); }
+function makeCards() {                                                // 升级三选一（docs/02 第 5.1 节）
+  const own = Object.keys(P.skills), cand = [], out = [], per = {};
+  if (own.length < 6) for (const id in SK) if (!P.skills[id]) cand.push({ id, nw: 1, w: own.length < 3 ? 1.6 : 0.9 });
+  for (const id of own) if (SK[id].af.some(a => canUp(P.skills[id], a))) { cand.push({ id, w: 1.3 }); cand.push({ id, w: 1.3, dup: 1 }); }
+  while (out.length < 3 && cand.length) {
+    const c = wpick(cand, x => x.dup && !per[x.id] ? 0.0001 : x.w); cand.splice(cand.indexOf(c), 1); const r = rollRar();
+    if (c.nw) { out.push({ id: c.id, nw: 1, r }); continue; }
+    const s = P.skills[c.id], used = per[c.id] || (per[c.id] = []), pool = SK[c.id].af.filter(a => canUp(s, a) && used.indexOf(a) < 0); if (!pool.length) continue;
+    const afs = []; for (let k = 0; k < (r === 4 ? 2 : 1) && pool.length; k++) { const a = wpick(pool, x => afW(s, x)); pool.splice(pool.indexOf(a), 1); afs.push(a); used.push(a); }
+    const tmp = JSON.parse(JSON.stringify(s)); out.push({ id: c.id, r, afs, txt: afs.map(a => applyAffix(tmp, a, r)) });
+  }
+  if (!out.length) out.push({ gold: 1, r: 0 });
+  return out;
+}
+function pickCard(c, quiet) {
+  let txt;
+  if (c.gold) txt = '金币 +25';
+  else if (c.nw) { P.skills[c.id] = newSkill(c.id, c.r); txt = '新技能 ' + SK[c.id].n; }
+  else { const s = P.skills[c.id]; for (const a of c.afs) applyAffix(s, a, c.r); s.lv++; s.dm *= 1 + 0.04 / (1 + 0.125 * Math.max(0, s.lv - 2)); txt = SK[c.id].n + ' ' + c.txt.join('  '); }
+  if (!quiet) { floater(P.x, P.y - 3.2, txt, c.r ? RAR[c.r].c : '#ffe9a0', 1.15, 1.4); sfx('lvl'); }
+}
+function autoIdx(cs) { let b = 0; for (let i = 0; i < cs.length; i++) { const c = cs[i], d = cs[b]; if ((c.nw && !d.nw) || (!!c.nw === !!d.nw && c.r > d.r)) b = i; } return b; }
+function choose(i) { if (!cards || !cards[i]) return; pickCard(cards[i]); pend--; cards = pend > 0 ? makeCards() : null; }
 function levelUp(quiet) {
   P.lv++; P.max = 215 + 9 * (P.lv - 1); P.hp = Math.min(P.max, P.hp + 9); P.dm = 1 + 0.03 * (P.lv - 1);
-  let txt; const id = ORDER[P.lv];
-  if (id) { P.skills[id] = { lv: 1, dm: 1, ups: 0, cd: 0.4 }; txt = '新技能 ' + SK[id].n; }
-  else { const ids = Object.keys(P.skills), k = ids[(rnd() * ids.length) | 0], s = P.skills[k]; s.lv++; s.dm *= (1 + 0.18 / (1 + 0.5 * s.ups)) * (1 + 0.04 / (1 + 0.125 * Math.max(0, s.lv - 2))); s.ups++; txt = SK[k].n + ' +' + (s.lv - 1); }
+  if (quiet || AUTO) { const cs = makeCards(); pickCard(cs[autoIdx(cs)], quiet); } else { pend++; if (!cards) cards = makeCards(); }
   if (quiet) return;
-  ring(P.x, P.y, 0.6, 7, 0.4, '#ffe9a0', 0.7); sparks(P.x, P.y - 1, 10, '#ffe9a0', 12, 0.5); floater(P.x, P.y - 3.2, txt, '#ffe9a0', 1.3, 1.3); sfx('lvl'); zoom(0.025);
-  near(P.x, P.y, 6.5, (e, dx, dy) => { const l = hyp(dx, dy) || 1; e.kx += dx / l * 14 * (e.def.boss ? 0.1 : 1); e.ky += dy / l * 14 * (e.def.boss ? 0.1 : 1); e.flash = 0.06; });   // 升级气浪：把贴身的怪推开
+  ring(P.x, P.y, 0.6, 7, 0.4, '#ffe9a0', 0.7); sparks(P.x, P.y - 1, 10, '#ffe9a0', 12, 0.5); zoom(0.025);
 }
 function burst() {
   const needC = (80 + 60 * burstN) * N; if (charge < needC) return; charge = 0; burstN++;
@@ -274,19 +341,46 @@ function burst() {
 
 // ---------- 技能
 function cluster() { let best = null, bs = 2; for (let i = 0; i < 12 && ents.length; i++) { const e = ents[(rnd() * ents.length) | 0]; if (e.dead || Math.abs(e.x - P.x) > VW / 2 || Math.abs(e.y - P.y) > VH / 2) continue; let c = 0; near(e.x, e.y, 5, () => c++); if (c > bs) { bs = c; best = e; } } return best; }
+function shoot(id, s, tx, ty, e) {                                   // 弹道类：散射成扇形，带分裂、穿透参数
+  const n = 1 + s.n.spread, base = Math.atan2(e.y - 0.5 - ty, e.x - tx), dmg = SK[id].dmg * 1.4 * s.dm * Math.pow(0.92, s.n.spread);
+  for (let i = 0; i < n; i++) { const a = base + (i - (n - 1) / 2) * 0.21, cx = Math.cos(a), cy = Math.sin(a);
+    if (id === 'bolt') shots.push({ ty: 0, x: tx, y: ty, vx: cx * 26, vy: cy * 26, life: 1.3, dmg, tr: [], split: s.n.split, cdb: s.cdb });
+    else if (id === 'spark') shots.push({ ty: 3, x: tx, y: ty, vx: cx * 40, vy: cy * 40, life: 0.85, dmg, tr: [], split: s.n.split, cdb: s.cdb });
+    else shots.push({ ty: 4, x: tx, y: ty, vx: cx * 22, vy: cy * 22, life: 1.5, dmg, tr: [], pierce: 2 + s.n.pierce, hits: [], chill: s.du }); }
+  part(tx, ty, 0, 0, 0.1, 2.2, id === 'bolt' ? '#ffb84d' : id === 'spark' ? '#e6d8ff' : '#bff1ff', 2, 0);
+}
+function zapPath(from, n, reach, used) { const list = []; let e = from; for (let j = 0; j < n; j++) { const o = nearest(e.x, e.y, reach, used); if (!o) break; used.push(o); list.push(o); e = o; } return list; }
+function zap(list, fx, fy, dmg, delay0) {                            // 一条电光：逐个跳，每跳 35 毫秒
+  const pts = [fx, fy]; for (const o of list) pts.push(o.x, o.y - 0.4); arcs.push({ pts, life: 0.2, max: 0.2, col: '#d9c2ff' });
+  list.forEach((o, k) => delayed.push({ at: t + delay0 + 0.035 * k, fn: () => { const px = k ? list[k - 1].x : fx, py = k ? list[k - 1].y : fy; hit(o, dmg, 'storm', o.x - px, o.y - py, 3); } }));
+}
 function cast(id, s) {
-  const tx = P.x + P.face * 0.95, ty = P.y - 2.0;
-  if (id === 'bolt') { const e = nearest(P.x, P.y, 30); if (!e) return false; const dx = e.x - tx, dy = e.y - 0.5 - ty, l = hyp(dx, dy) || 1; shots.push({ ty: 0, x: tx, y: ty, vx: dx / l * 26, vy: dy / l * 26, life: 1.3, dmg: 48 * 1.4 * s.dm, tr: [] }); part(tx, ty, 0, 0, 0.1, 2.2, '#ffb84d', 2, 0); P.cast = 1; return true; }
-  if (id === 'chain') { let e = nearest(P.x, P.y, 26); if (!e) return false; const list = [e], pts = [tx, ty, e.x, e.y - 0.4]; for (let j = 0; j < 5; j++) { const o = nearest(e.x, e.y, 12, list); if (!o) break; list.push(o); pts.push(o.x, o.y - 0.4); e = o; } arcs.push({ pts, life: 0.2, max: 0.2, col: '#9fe8ff' });
-    list.forEach((o, k) => delayed.push({ at: t + 0.035 * k, fn: () => { const px = k ? list[k - 1].x : P.x, py = k ? list[k - 1].y : P.y; hit(o, 40 * 1.4 * s.dm, 'star', o.x - px, o.y - py, 3); } })); sfx('zap'); P.cast = 1; return true; }
+  const tx = P.x + P.face * 0.95, ty = P.y - 2.0, def = SK[id];
+  if (id === 'bolt' || id === 'spark' || id === 'frost') {
+    const e = nearest(P.x, P.y, 30); if (!e) return false; shoot(id, s, tx, ty, e);
+    for (let v = 1; v <= s.n.volley; v++) delayed.push({ at: t + 0.1 * v, fn: () => { const e2 = nearest(P.x, P.y, 30); if (e2) shoot(id, s, P.x + P.face * 0.95, P.y - 2.0, e2); } });   // 连射
+    P.cast = 1; if (id === 'spark') sfx('zap'); return true; }
+  if (id === 'chain') {
+    const first = nearest(P.x, P.y, 26); if (!first) return false; const used = [first], dmg = def.dmg * 1.4 * s.dm, reach = 12 * s.am;
+    const main = [first].concat(zapPath(first, 4 + s.n.chains, reach, used)); zap(main, tx, ty, dmg, 0);
+    if (s.on.fork) for (let k = 0; k < main.length; k++) if (rnd() < 0.15 * s.on.fork) { const br = zapPath(main[k], 2, reach, used); if (br.length) zap(br, main[k].x, main[k].y - 0.4, dmg, 0.035 * (k + 1)); }   // 分叉
+    sfx('zap'); P.cast = 1; return true; }
   if (id === 'nova' || id === 'flame') {
-    const fire = id === 'flame'; let c = 0; near(P.x, P.y, 8, () => c++); if (c < (fire ? 4 : 3)) return false;
-    const col = fire ? '#ff7a1a' : '#3cc8ff'; ring(P.x, P.y, 0.8, 10.4, 0.36, col, 1.5); ring(P.x, P.y, 0.4, 8.6, 0.45, fire ? '#ffd24d' : '#bff1ff', 0.6); shake(fire ? 0.14 : 0.07); zoom(fire ? 0.03 : 0.015); P.cast = 1; sfx(fire ? 'boom' : 'ice');
-    for (let i = 0; i < 22; i++) { const a = i / 22 * TAU + rr(-0.1, 0.1), v = rr(20, 28); part(P.x, P.y - 0.3, Math.cos(a) * v, Math.sin(a) * v, rr(0.25, 0.4), rr(0.4, 0.7), fire ? '#ff7a1a' : '#6fd8ff', 1, 0); }
-    near(P.x, P.y, 10, (e, dx, dy) => { const d = hyp(dx, dy); delayed.push({ at: t + d / 10 * 0.3, fn: () => fire ? hit(e, 34 * 1.4 * 0.5 * s.dm, 'fire', dx, dy, 12, 0, true) : hit(e, 12 * 1.4 * 0.5 * s.dm, 'frost', dx, dy, 1.5, 3) }); }); return true; }
-  if (id === 'meteor') { const e = cluster(); if (!e) return false; zones.push({ x: e.x, y: e.y, r: 8, ticks: 3, next: t, dmg: 53 * 1.4 * 0.5 * s.dm, end: t + 8.4, falls: [] }); return true; }
-  if (id === 'missile') { if (!nearest(P.x, P.y, 26)) return false; for (let i = 0; i < 4; i++) { const a = -Math.PI / 2 + (i - 1.5) * 0.55; shots.push({ ty: 1, x: tx, y: ty, vx: Math.cos(a) * 9, vy: Math.sin(a) * 9, sp: 9, life: 2.6, dmg: 25 * 1.4 * s.dm, tg: null, tr: [], dl: i * 0.06 }); } sfx('zap'); return true; }
-  return false;
+    const fire = id === 'flame', R = 10 * s.am; let c = 0; near(P.x, P.y, R * 0.8, () => c++); if (c < (fire ? 4 : 3)) return false;
+    const col = fire ? '#ff7a1a' : '#3cc8ff'; ring(P.x, P.y, 0.8, R * 1.04, 0.36, col, 1.5); ring(P.x, P.y, 0.4, R * 0.86, 0.45, fire ? '#ffd24d' : '#bff1ff', 0.6); shake(fire ? 0.14 : 0.07); zoom(fire ? 0.03 : 0.015); P.cast = 1; sfx(fire ? 'boom' : 'ice');
+    for (let i = 0; i < 22; i++) { const a = i / 22 * TAU + rr(-0.1, 0.1), v = rr(2, 2.8) * R; part(P.x, P.y - 0.3, Math.cos(a) * v, Math.sin(a) * v, rr(0.25, 0.4), rr(0.4, 0.7), fire ? '#ff7a1a' : '#6fd8ff', 1, 0); }
+    const dmg = def.dmg * 1.4 * def.tc * s.dm;
+    near(P.x, P.y, R, (e, dx, dy) => { const d = hyp(dx, dy); delayed.push({ at: t + d / R * 0.3, fn: () => fire ? hit(e, dmg, 'fire', dx, dy, 12 * s.du, 0, true) : hit(e, dmg, 'frost', dx, dy, 1.5, 0, false, { freeze: 2 * s.du }) }); }); return true; }
+  if (id === 'rain') {                                                // 一次只落一波（用户 12-07）
+    const e = cluster() || nearest(P.x, P.y, 26); if (!e) return false; const R = 8 * s.am, cnt = 6 + s.n.drops, z = { x: e.x, y: e.y, r: R, br: 2.2 * Math.sqrt(s.am), dmg: def.dmg * 1.4 * def.tc * s.dm, falls: [], pools: [], hits: new Map(), molten: s.on.molten || 0, end: t + 0.3 + cnt * 0.08 + 0.6 };
+    for (let j = 0; j < cnt; j++) { const a = rr(0, TAU), d = Math.sqrt(rnd()) * R * 0.85; z.falls.push({ x: e.x + Math.cos(a) * d, y: e.y + Math.sin(a) * d, at: t + j * 0.08, dur: 0.3 }); }
+    zones.push(z); return true; }
+  if (id === 'thunder') {
+    const cand = []; for (let i = 0; i < ents.length; i++) { const e = ents[i]; if (!e.dead && Math.abs(e.x - P.x) < VW / 2 && Math.abs(e.y - P.y) < VH / 2) cand.push(e); } if (!cand.length) return false;
+    const R = 2 * s.am, dmg = def.dmg * 1.4 * s.dm, n = 3 + s.n.strikes; cand.sort((a, b) => (a.shk > 0) - (b.shk > 0) || rnd() - 0.5);
+    for (let k = 0; k < Math.min(n, cand.length); k++) { const e = cand[k], x = e.x, y = e.y; ring(x, y, R * 0.3, R, 0.25, '#e6d8ff', 0.15);   // 0.25 秒预警
+      delayed.push({ at: t + 0.25 + k * 0.06, fn: () => { arcs.push({ pts: [x + rr(-2, 2), y - 18, x + rr(-1, 1), y - 9, x, y - 0.3], life: 0.18, max: 0.18, col: '#d9c2ff' }); part(x, y - 0.3, 0, 0, 0.14, 4.5, '#e6d8ff', 2, 0); ring(x, y, 0.4, R * 1.3, 0.22, '#ffffff', 0.4); shake(0.03); sfx('zap'); near(x, y, R, (o, dx, dy) => hit(o, dmg, 'storm', dx, dy, 2)); } }); }
+    P.cast = 1; return true; }
 }
 
 // ---------- 一步
@@ -301,7 +395,7 @@ function step(dt) {
   { const h = clamp(P.hp / P.max, 0, 1); if (P.lag <= h) P.lag = h; else if (P.hold > 0) P.hold -= dt; else P.lag = Math.max(h, P.lag - dt * Math.max(0.5, (P.lag - h) * 4)); }   // 延迟血条：先停 0.35 秒，再缩回去
   P.hp = Math.min(P.max, P.hp + (0.8 + 0.08 * (P.lv - 1)) * dt); P.flash -= dt; P.inv -= dt;
   buildGrid(); spawnTick(dt, m);
-  for (const id in P.skills) { const s = P.skills[id]; s.cd -= dt; if (s.cd <= 0) s.cd = cast(id, s) ? SK[id].cd * 1.4 : 0.2; }
+  for (const id in P.skills) { const s = P.skills[id]; s.cd -= dt; if (s.cd <= 0) s.cd = cast(id, s) ? Math.max(0.25, SK[id].cd * 1.4 * s.cdm) : 0.2; }   // 冷却 = 表冷却 × 1.4 × 技能冷却倍率
   for (let i = 0; i < ents.length; i++) {                              // 怪
     const e = ents[i];
     if (e.dead) { e.dead -= dt; if (e.dead <= 0) { removeDead(e); ents[i] = ents[ents.length - 1]; ents.pop(); i--; } continue; }
@@ -309,6 +403,7 @@ function step(dt) {
     if (e.def.elite || e.def.boss) { const h = clamp(e.hp / e.max, 0, 1); if (e.lag <= h) e.lag = h; else if (e.hold > 0) e.hold -= dt; else e.lag = Math.max(h, e.lag - dt * Math.max(0.5, (e.lag - h) * 4)); }
     if (e.ft > 0) { e.ft -= dt; if (e.ft <= 0) emitNum(e); } const dx = P.x - e.x, dy = P.y - e.y, d = hyp(dx, dy) || 1; let sp = e.spd;
     if (e.burn > 0) { e.burn -= dt; e.bt -= dt; if (e.bt <= 0) { e.bt = 0.5; raw(e, e.bdps * 0.5, 0, 0); part(e.x + rr(-0.3, 0.3), e.y - e.r, 0, -3, 0.3, 0.3, '#ff8a3c', 1, 0); if (e.dead) continue; } }
+    e.rcd -= dt; e.shk -= dt; if (e.ch > 0) { e.cht -= dt; if (e.cht <= 0) e.ch = 0; sp *= 1 - 0.15 * e.ch; }   // 寒意每层减速 15%
     if (e.frz > 0) { e.frz -= dt; sp = 0; }
     else if (e.lw > 0) { e.lw -= dt; sp = 0; if (e.lw <= 0) { e.cvx = e.lax * 15; e.cvy = e.lay * 15; e.chg = 0.55; e.lrest = 2.4; } }   // 冲角兽：蓄力 0.5 秒再直线冲
     else if (e.chg > 0) { e.chg -= dt; e.x += e.cvx * dt; e.y += e.cvy * dt; sp = e.spd; }
@@ -323,20 +418,26 @@ function step(dt) {
   }
   for (let i = 0; i < shots.length; i++) {                             // 弹道
     const s = shots[i]; let gone = false;
-    if (s.dl > 0) { s.dl -= dt; continue; }
-    if (s.ty === 1) { if (!s.tg || s.tg.dead) s.tg = nearest(s.x + rr(-4, 4), s.y + rr(-4, 4), 22); s.sp = Math.min(24, s.sp + 40 * dt); if (s.tg) { const dx = s.tg.x - s.x, dy = s.tg.y - 0.4 - s.y, l = hyp(dx, dy) || 1, k = Math.min(1, 10 * dt); s.vx += (dx / l * s.sp - s.vx) * k; s.vy += (dy / l * s.sp - s.vy) * k; } }
-    if (frame % 2 === 0) { s.tr.push(s.x, s.y); if (s.tr.length > 10) s.tr.splice(0, 2); }
+    if (frame % 2 === 0) { s.tr.push(s.x, s.y); if (s.tr.length > (s.ty === 3 ? 6 : 10)) s.tr.splice(0, 2); }
     s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
     if (s.ty === 2) { if (hyp(s.x - P.x, s.y - (P.y - 1)) < 0.9) { hurt(s.dmg); gone = true; sparks(s.x, s.y, 4, '#ff6bd0', 6, 0.25); } }
-    else { let h = null; near(s.x, s.y, 0.3, e => { if (!h) h = e; }); if (h) { gone = true;
-      if (s.ty === 0) { hit(h, s.dmg, 'fire', s.vx, s.vy, 5); near(s.x, s.y, 2.3, (o, dx, dy) => { if (o !== h) hit(o, s.dmg * 0.5, 'fire', dx, dy, 4); }); part(s.x, s.y, 0, 0, 0.14, 5.5, '#ffb84d', 2, 0); ring(s.x, s.y, 0.4, 2.6, 0.22, '#ffd08a', 0.45); shake(0.025); sfx('boom'); }
-      else { hit(h, s.dmg, 'star', s.vx, s.vy, 2.5); part(s.x, s.y, 0, 0, 0.12, 3, '#c59bff', 2, 0); } } }
+    else { let h = null; near(s.x, s.y, 0.3, e => { if (!h && e !== s.skip && !(s.hits && s.hits.indexOf(e) >= 0)) h = e; });
+      if (h) {
+        if (s.ty === 0) { gone = true; hit(h, s.dmg, 'fire', s.vx, s.vy, 5, 0, false, { cdb: s.cdb }); near(s.x, s.y, s.child ? 1.4 : 2.3, (o, dx, dy) => { if (o !== h) hit(o, s.dmg * 0.5, 'fire', dx, dy, 4); }); part(s.x, s.y, 0, 0, 0.14, s.child ? 3 : 5.5, '#ffb84d', 2, 0); ring(s.x, s.y, 0.4, s.child ? 1.5 : 2.6, 0.22, '#ffd08a', 0.45); if (!s.child) shake(0.025); sfx('boom'); }
+        else if (s.ty === 3) { gone = true; hit(h, s.dmg, 'storm', s.vx, s.vy, 2, 0, false, { cr: 0.1, cdb: s.cdb }); part(s.x, s.y, 0, 0, 0.1, s.child ? 1.8 : 2.8, '#e6d8ff', 2, 0); }
+        else { hit(h, s.dmg, 'frost', s.vx, s.vy, 1.5, s.chill); s.hits.push(h); if (--s.pierce < 0) gone = true; }
+        if (gone && s.split > 0 && !s.child) { const k = 1 + s.split, b = Math.atan2(s.vy, s.vx), sp = hyp(s.vx, s.vy) * 0.8;   // 分裂：分出的不再分
+          for (let j = 0; j < k; j++) { const a = b + (k === 1 ? 0 : -0.7 + 1.4 * j / (k - 1)); shots.push({ ty: s.ty, x: s.x, y: s.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.45, dmg: s.dmg * 0.4, tr: [], child: 1, skip: h, cdb: s.cdb }); } }
+      } }
     if (gone || s.life <= 0) { shots[i] = shots[shots.length - 1]; shots.pop(); i--; }
   }
-  for (let i = 0; i < zones.length; i++) {                             // 坠星火雨
+  for (let i = 0; i < zones.length; i++) {                             // 火雨：一波，每颗落地结算；每只怪每波最多吃 2 颗
     const z = zones[i];
-    if (z.ticks > 0 && t >= z.next) { z.ticks--; z.next = t + 2.8; for (let j = 0; j < 6; j++) { const a = rr(0, TAU), d = Math.sqrt(rnd()) * z.r * 0.85; z.falls.push({ x: z.x + Math.cos(a) * d, y: z.y + Math.sin(a) * d, at: t + j * 0.08, dur: 0.3 }); } delayed.push({ at: t + 0.52, fn: () => near(z.x, z.y, z.r, (e, dx, dy) => hit(e, z.dmg, 'fire', dx, dy, 3, 0, true)) }); }
-    for (let j = 0; j < z.falls.length; j++) { const f = z.falls[j]; if (t >= f.at + f.dur) { part(f.x, f.y, 0, 0, 0.16, 6.5, '#ffb84d', 2, 0); ring(f.x, f.y, 0.5, 3.4, 0.25, '#ffd08a', 0.5); sparks(f.x, f.y, 5, '#ff8a3c', 12, 0.35); shake(0.035); zoom(0.008); sfx('boom'); z.falls.splice(j, 1); j--; } }
+    for (let j = 0; j < z.falls.length; j++) { const f = z.falls[j]; if (t >= f.at + f.dur) { part(f.x, f.y, 0, 0, 0.16, 6.5, '#ffb84d', 2, 0); ring(f.x, f.y, 0.5, z.br * 1.5, 0.25, '#ffd08a', 0.5); sparks(f.x, f.y, 5, '#ff8a3c', 12, 0.35); shake(0.035); zoom(0.008); sfx('boom');
+      near(f.x, f.y, z.br, (e, dx, dy) => { const c = z.hits.get(e) || 0; if (c < 2) { z.hits.set(e, c + 1); hit(e, z.dmg, 'fire', dx, dy, 3, 0, true); } });
+      if (z.molten) { z.pools.push({ x: f.x, y: f.y, r: 1.8 * Math.sqrt(z.r / 8), end: t + 2, next: t + 0.5 }); z.end = Math.max(z.end, t + 2); }
+      z.falls.splice(j, 1); j--; } }
+    for (const q of z.pools) if (t >= q.next && t < q.end) { q.next += 0.5; near(q.x, q.y, q.r, (e, dx, dy) => hit(e, z.dmg * 0.2 * z.molten, 'fire', 0, 0, 0)); }   // 熔地
     if (t > z.end && !z.falls.length) { zones.splice(i, 1); i--; }
   }
   for (let i = 0; i < delayed.length; i++) if (delayed[i].at <= t) { const f = delayed[i].fn; delayed[i] = delayed[delayed.length - 1]; delayed.pop(); i--; f(); }
@@ -371,7 +472,8 @@ function draw() {
   for (let i = 0; i < decals.length; i++) { const d = decals[i], w = d.r * 2.4; g.globalAlpha = Math.min(1, d.life / 1.5) * 0.42; g.drawImage(stain(d.col), X(d.x - w / 2), X(d.y - w * 0.31), X(w), X(w * 0.62)); } g.globalAlpha = 1;   // 怪死后的印子：留 3 秒，再用 1.5 秒淡掉
   for (let i = 0; i < ents.length; i++) { const e = ents[i]; if (e.lw <= 0 || e.dead) continue; const k = 1 - e.lw / 0.5, L = 15 * 0.55; g.save(); g.translate(X(e.x), X(e.y)); g.rotate(Math.atan2(e.lay, e.lax)); g.fillStyle = '#ff4a3a'; g.globalAlpha = 0.16; g.fillRect(0, -X(e.r * 0.9), X(L), X(e.r * 1.8)); g.globalAlpha = 0.3; g.fillRect(0, -X(e.r * 0.9), X(L * k), X(e.r * 1.8)); g.restore(); } g.globalAlpha = 1;   // 冲锋预警
   for (const z of zones) {                                            // 火雨落区
-    const a = clamp((z.end - t) / 1.2, 0, 1); g.globalAlpha = 0.2 * a; g.fillStyle = '#5a2a12'; g.beginPath(); g.arc(X(z.x), X(z.y), X(z.r), 0, TAU); g.fill(); g.globalAlpha = 0.5 * a; g.strokeStyle = '#ff8a3c'; g.lineWidth = X(0.12); g.setLineDash([X(0.7), X(0.5)]); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
+    for (const q of z.pools) { if (t >= q.end) continue; const k = clamp((q.end - t) / 0.4, 0, 1), c = glow('#ff7a1a'); g.globalAlpha = 0.45 * k; g.drawImage(c, X(q.x - q.r * 1.2), X(q.y - q.r * 0.7), X(q.r * 2.4), X(q.r * 1.4)); } g.globalAlpha = 1;
+    const a = clamp((Math.min(z.end, t + 1.2) - t) / 1.2, 0, 1) * (z.falls.length ? 1 : 0.4); g.globalAlpha = 0.2 * a; g.fillStyle = '#5a2a12'; g.beginPath(); g.arc(X(z.x), X(z.y), X(z.r), 0, TAU); g.fill(); g.globalAlpha = 0.5 * a; g.strokeStyle = '#ff8a3c'; g.lineWidth = X(0.12); g.setLineDash([X(0.7), X(0.5)]); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
     for (const f of z.falls) { const k = clamp((t - f.at) / f.dur, 0, 1); if (t < f.at) continue; g.globalAlpha = 0.35 * k; g.fillStyle = '#2a1408'; g.beginPath(); g.ellipse(X(f.x), X(f.y), X(1.3 * k), X(0.6 * k), 0, 0, TAU); g.fill(); g.globalAlpha = 1; }
   }
   g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.10; g.drawImage(warm(), X(P.x - AURA * 1.1), X(P.y - AURA * 1.1), X(AURA * 2.2), X(AURA * 2.2)); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
@@ -398,7 +500,7 @@ function draw() {
     let ti = 0; for (let i = 0; i < TIERS.length; i++) if (PLUS >= TIERS[i][0]) ti = i; if (ti) { const c = glow(TIERS[ti][1]), rs = 0.9 + ti * 0.3 + 0.12 * Math.sin(t * 5); g.globalAlpha = 0.75; g.strokeStyle = TIERS[ti][1]; g.lineWidth = X(0.1 + ti * 0.035); g.beginPath(); g.ellipse(X(P.x), X(P.y + 0.95), X(1.5), X(0.62), 0, 0, TAU); g.stroke(); g.globalAlpha = 1; g.drawImage(c, X(tx - rs), X(ty - rs), X(rs * 2), X(rs * 2)); g.drawImage(c, X(lx - rs * 0.8), X(ly - rs * 0.8), X(rs * 1.6), X(rs * 1.6)); for (let i = 0; i < ti * 2; i++) { const a = t * (1.6 + ti * 0.2) + i * TAU / (ti * 2), rx = 1.7 + 0.25 * Math.sin(t * 3 + i); g.drawImage(c, X(P.x + Math.cos(a) * rx - 0.38), X(P.y - 0.7 + Math.sin(a) * rx * 0.45 - 0.38), X(0.76), X(0.76)); } if (ti === 5) { g.globalAlpha = 0.5 * (1 - (t * 0.8) % 1); g.strokeStyle = '#ffd34d'; g.lineWidth = X(0.14); g.beginPath(); g.ellipse(X(P.x), X(P.y + 0.9), X(1 + 2.4 * ((t * 0.8) % 1)), X(0.45 + 1.1 * ((t * 0.8) % 1)), 0, 0, TAU); g.stroke(); g.globalAlpha = 1; } } }
   for (const z of zones) for (const f of z.falls) { if (t < f.at) continue; const k = clamp((t - f.at) / f.dur, 0, 1), mx = f.x + (1 - k) * 5, my = f.y - (1 - k) * 15, c = glow('#ff8a3c'); g.strokeStyle = '#ffb84d'; g.lineWidth = X(0.45); g.globalAlpha = 0.55; g.beginPath(); g.moveTo(X(mx + 1.3), X(my - 3.9)); g.lineTo(X(mx), X(my)); g.stroke(); g.globalAlpha = 1; g.drawImage(c, X(mx - 1.3), X(my - 1.3), X(2.6), X(2.6)); }
   for (let i = 0; i < shots.length; i++) {
-    const s = shots[i]; if (s.dl > 0) continue; const col = s.ty === 0 ? '#ffb84d' : s.ty === 1 ? '#b98cff' : '#ff4fc3', c = glow(col), rs = s.ty === 0 ? 1.15 : s.ty === 1 ? 0.8 : 0.95;
+    const s = shots[i]; const col = s.ty === 0 ? '#ffb84d' : s.ty === 3 ? '#d9c2ff' : s.ty === 4 ? '#9fe3ff' : '#ff4fc3', c = glow(col), rs = (s.ty === 0 ? 1.15 : s.ty === 3 ? 0.7 : s.ty === 4 ? 0.8 : 0.95) * (s.child ? 0.6 : 1);
     for (let j = 0; j < s.tr.length; j += 2) { const k = (j + 2) / (s.tr.length + 2), q = rs * k * 0.8; g.globalAlpha = k * 0.6; g.drawImage(c, X(s.tr[j] - q), X(s.tr[j + 1] - q), X(q * 2), X(q * 2)); }
     g.globalAlpha = 1; g.drawImage(c, X(s.x - rs), X(s.y - rs), X(rs * 2), X(rs * 2));
   }
@@ -430,6 +532,23 @@ function roundBtn(key, label, bx, by, r, k, rdy, col) {              // 右下�
   if (rdy && key === 'burst') { g.globalCompositeOperation = 'lighter'; g.drawImage(glow('#ffd98a'), X(bx - rs * 1.5), X(by - rs * 1.5), X(rs * 3), X(rs * 3)); g.globalCompositeOperation = 'source-over'; }
   txt(label, bx, by, r * 0.42, rdy ? '#fff' : 'rgba(255,255,255,0.55)'); BTN[key] = [bx - r - 0.4, by - r - 0.4, 2 * r + 0.8, 2 * r + 0.8];
 }
+function wrap(str, n) { const out = []; for (let i = 0; i < str.length; i += n) out.push(str.slice(i, i + n)); return out; }
+function drawCards() {                                                // 升级三选一（占位界面，正式界面要出图）
+  for (const k of ['c0', 'c1', 'c2']) delete BTN[k];
+  g.fillStyle = 'rgba(10,12,26,0.62)'; g.fillRect(0, 0, W, H); txt('升级！选一个', VW / 2, VH * 0.17, 1.7, '#ffe9a0', 'center', '900');
+  const w = 12.5, h = 15, gap = 1.4, x0 = VW / 2 - (cards.length * w + (cards.length - 1) * gap) / 2, y0 = VH * 0.26;
+  cards.forEach((c, i) => {
+    const x = x0 + i * (w + gap), rc = RAR[c.r].c, el = c.gold ? null : SK[c.id].el, sc = el ? SCH[el].c : '#ffd34d';
+    g.fillStyle = '#1c2140'; g.beginPath(); rrect(g, X(x), X(y0), X(w), X(h), X(0.8)); g.fill(); g.lineWidth = X(c.r >= 3 ? 0.34 : 0.22); g.strokeStyle = rc; g.stroke();
+    g.save(); g.beginPath(); rrect(g, X(x), X(y0), X(w), X(h), X(0.8)); g.clip(); g.fillStyle = sc; g.globalAlpha = 0.9; g.fillRect(X(x), X(y0), X(w), X(3)); g.restore(); g.globalAlpha = 1;
+    txt(c.gold ? '金币' : SK[c.id].n, x + w / 2, y0 + 1.5, 1.25, '#ffffff', 'center', '900');
+    txt((el ? SCH[el].n + ' · ' : '') + RAR[c.r].n, x + w / 2, y0 + 4.1, 0.72, rc, 'center', '700');
+    if (c.gold) txt('+25', x + w / 2, y0 + 7.5, 1.2, '#ffd34d');
+    else if (c.nw) { txt('新技能', x + w / 2, y0 + 6.0, 1.05, '#ffe9a0', 'center', '900'); wrap(SK[c.id].d, 13).forEach((ln, k) => txt(ln, x + w / 2, y0 + 8.0 + k * 1.15, 0.78, '#dfe6ff', 'center', '600')); }
+    else { const s = P.skills[c.id]; txt('Lv ' + s.lv + ' → ' + (s.lv + 1), x + w / 2, y0 + 6.0, 0.9, '#dfe6ff', 'center', '700'); c.txt.forEach((ln, k) => txt(ln, x + w / 2, y0 + 8.2 + k * 1.6, 1.0, rc, 'center', '900')); }
+    txt('按 ' + (i + 1), x + w / 2, y0 + h - 1.1, 0.68, 'rgba(255,255,255,0.55)', 'center', '600'); BTN['c' + i] = [x, y0, w, h];
+  });
+}
 function hud() {
   g.setTransform(1, 0, 0, 1, 0, 0); g.textBaseline = 'middle';
   const hr = P.hp / P.max, low = hr < 0.3 ? (1 - hr / 0.3 * 0.5) * (0.3 + 0.22 * Math.sin(t * 6.3)) : 0, va = Math.min(1, hurtA + low);   // 挨打泛红 + 低血时红边一跳一跳
@@ -442,31 +561,34 @@ function hud() {
   if (combo >= 10) txt('连杀 ×' + combo, VW - 0.8, 3.3, 0.88 * (1 + 0.35 * comboPop), '#ffe14d', 'right');
   if (boss) { const w = Math.min(VW - 18, 30), bx = X((VW - w) / 2), by = X(3.05), bh = X(0.62); g.fillStyle = 'rgba(18,16,30,0.85)'; g.fillRect(bx - 3, by - 3, X(w) + 6, bh + 6); g.fillStyle = '#ffe9c2'; g.fillRect(bx, by, X(w * boss.lag), bh); g.fillStyle = '#ff4646'; g.fillRect(bx, by, X(w * clamp(boss.hp / boss.max, 0, 1)), bh); }   // 首领血条带残影
   pill('n', '数量 ×' + N, 0.6, 3.0, 5.2); pill('plus', '强化 +' + PLUS, 0.6, 4.8, 5.2); pill('fx', REDUCE ? '特效 省' : '特效 全', 0.6, 6.6, 5.2); pill('jump', '跳 3 分钟', VW - 5.8, 4.4, 5.2);
+  { let y = 8.7; for (const id in P.skills) { const s = P.skills[id], sc = SCH[SK[id].el]; g.fillStyle = sc.c; g.beginPath(); g.arc(X(1.05), X(y), X(0.32), 0, TAU); g.fill(); txt(SK[id].n + ' Lv' + s.lv, 1.65, y, 0.72, '#ffffff', 'left', '700'); y += 1.25; } }   // 已学的技能
   if (banner) { const k = t - banner.t0; if (k > 1.6) banner = null; else { const sc = k < 0.25 ? outBack(k / 0.25, 2.2) : 1; g.globalAlpha = k > 1.3 ? (1.6 - k) / 0.3 : 1; txt(banner.txt, VW / 2, VH * 0.25, 2.3 * sc, '#ffe9a0', 'center', '900'); g.globalAlpha = 1; } }
   { const needC = (80 + 60 * burstN) * N, k = clamp(charge / needC, 0, 1); roundBtn('burst', '灯爆', VW - 10.6, VH - 3.6, 2.2, k, k >= 1, '#ffe9a0'); }
   { const k = 1 - clamp(P.dashCd / DASH.cd, 0, 1); roundBtn('dash', '冲刺', VW - 4.4, VH - 4.8, 2.7, k, k >= 1, '#9fe3ff'); }
   if (joy) { g.globalAlpha = 0.28; g.fillStyle = '#fff'; g.beginPath(); g.arc(joy.x * DPR, joy.y * DPR, X(3), 0, TAU); g.fill(); g.globalAlpha = 0.6; g.beginPath(); g.arc(joy.x * DPR + P.mx * X(2.2), joy.y * DPR + P.my * X(2.2), X(1.3), 0, TAU); g.fill(); g.globalAlpha = 1; }
   else if (!AUTO) { g.globalAlpha = 0.14; g.strokeStyle = '#fff'; g.lineWidth = X(0.18); g.beginPath(); g.arc(X(6.5), X(VH - 6.5), X(3), 0, TAU); g.stroke(); g.globalAlpha = 1; }   // 摇杆跟手，这里只是提示位置
+  if (cards) drawCards();
   txt('怪 ' + alive() + ' · 每帧 ' + perf.toFixed(1) + ' 毫秒' + (deaths ? ' · 倒下 ' + deaths : ''), 0.6, VH - 0.8, 0.62, 'rgba(255,255,255,0.75)', 'left', '600');
 }
 
 // ---------- 输入
 let joy = null; const keys = {};
 function cpos(ev) { const r = cv.getBoundingClientRect(); return { x: ev.clientX - r.left, y: ev.clientY - r.top }; }
-cv.addEventListener('pointerdown', ev => { audioOn(); const p = cpos(ev), ux = p.x * DPR / PPU, uy = p.y * DPR / PPU; for (const k in BTN) { const b = BTN[k]; if (ux >= b[0] && ux <= b[0] + b[2] && uy >= b[1] && uy <= b[1] + b[3]) { if (k === 'burst') burst(); else if (k === 'dash') dash(); else if (k === 'fx') REDUCE = !REDUCE; else if (k === 'n') N = N === 3 ? 1 : 3; else if (k === 'plus') { let i = 0; for (let j = 0; j < TIERS.length; j++) if (PLUS >= TIERS[j][0]) i = j; PLUS = TIERS[(i + 1) % TIERS.length][0]; } else if (k === 'jump') jumpTo(Math.min(15, Math.floor(t / 180) * 3 + 3)); return; } } joy = { id: ev.pointerId, x: p.x, y: p.y }; cv.setPointerCapture(ev.pointerId); });
+cv.addEventListener('pointerdown', ev => { audioOn(); const p = cpos(ev), ux = p.x * DPR / PPU, uy = p.y * DPR / PPU; if (cards) { for (let i = 0; i < 3; i++) { const b = BTN['c' + i]; if (b && ux >= b[0] && ux <= b[0] + b[2] && uy >= b[1] && uy <= b[1] + b[3]) choose(i); } return; } for (const k in BTN) { if (k[0] === 'c' && k.length === 2) continue; const b = BTN[k]; if (ux >= b[0] && ux <= b[0] + b[2] && uy >= b[1] && uy <= b[1] + b[3]) { if (k === 'burst') burst(); else if (k === 'dash') dash(); else if (k === 'fx') REDUCE = !REDUCE; else if (k === 'n') N = N === 3 ? 1 : 3; else if (k === 'plus') { let i = 0; for (let j = 0; j < TIERS.length; j++) if (PLUS >= TIERS[j][0]) i = j; PLUS = TIERS[(i + 1) % TIERS.length][0]; } else if (k === 'jump') jumpTo(Math.min(15, Math.floor(t / 180) * 3 + 3)); return; } } joy = { id: ev.pointerId, x: p.x, y: p.y }; cv.setPointerCapture(ev.pointerId); });
 cv.addEventListener('pointermove', ev => { if (!joy || ev.pointerId !== joy.id) return; const p = cpos(ev), R = X(2.2) / DPR; let dx = (p.x - joy.x) / R, dy = (p.y - joy.y) / R; const l = hyp(dx, dy); if (l > 1) { dx /= l; dy /= l; } P.mx = dx; P.my = dy; });
 const up = ev => { if (joy && ev.pointerId === joy.id) { joy = null; P.mx = P.my = 0; } }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 const kb = () => { if (joy || AUTO) return; P.mx = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0); P.my = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0); };
-addEventListener('keydown', e => { const k = e.key.toLowerCase(); keys[k] = 1; if (k === ' ' || k === 'shift') { dash(); e.preventDefault(); } else if (k === 'e' || k === 'q' || k === 'enter') burst(); kb(); }); addEventListener('keyup', e => { keys[e.key.toLowerCase()] = 0; kb(); });
+addEventListener('keydown', e => { const k = e.key.toLowerCase(); if (cards) { if (k === '1' || k === '2' || k === '3') choose(+k - 1); return; } keys[k] = 1; if (k === ' ' || k === 'shift') { dash(); e.preventDefault(); } else if (k === 'e' || k === 'q' || k === 'enter') burst(); kb(); }); addEventListener('keyup', e => { keys[e.key.toLowerCase()] = 0; kb(); });
 addEventListener('resize', resize);
 
 // ---------- 启动
 let perf = 0, last = 0, acc = 0;
-function loop(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; const t0 = performance.now(); if (freeze > 0) freeze -= dt; else { acc += dt * (slowT > 0 ? slowS : 1); slowT -= dt; let n = 0; while (acc >= 1 / 60 && n < 3) { step(1 / 60); acc -= 1 / 60; n++; } if (n === 3) acc = 0; } draw(); perf += (performance.now() - t0 - perf) * 0.05; requestAnimationFrame(loop); }
-resize(); P.skills.bolt = { lv: 1, dm: 1, ups: 0, cd: 0.5 }; for (let i = 0; i < 4 * N; i++) { const p = spawnPos(0); spawn(0, p[0], p[1]); }
+function loop(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; const t0 = performance.now(); if (cards) { } else if (freeze > 0) freeze -= dt; else { acc += dt * (slowT > 0 ? slowS : 1); slowT -= dt; let n = 0; while (acc >= 1 / 60 && n < 3) { step(1 / 60); acc -= 1 / 60; n++; } if (n === 3) acc = 0; } draw(); perf += (performance.now() - t0 - perf) * 0.05; requestAnimationFrame(loop); }
+resize(); P.skills.bolt = newSkill('bolt', 0); for (let i = 0; i < 4 * N; i++) { const p = spawnPos(0); spawn(0, p[0], p[1]); }
 if (T0 > 0) jumpTo(T0);
 if (SEEK > 0) { SEEKING = true; const a = performance.now(); const n = Math.round(SEEK * 60); for (let i = 0; i < n; i++) step(1 / 60); const b = performance.now(); for (let i = 0; i < 20; i++) draw(); const c = performance.now(); SEEKING = false; perf = (b - a) / n + (c - b) / 20;
   document.title = 'OK ' + JSON.stringify({ t: Math.round(t), lv: P.lv, kills, alive: alive(), ents: ents.length, orbs: orbs.length, parts: parts.length, deaths, stepMs: +((b - a) / n).toFixed(3), drawMs: +((c - b) / 20).toFixed(2), W, H, VW: +VW.toFixed(1), decals: decals.length }); }
+if (QS.get('cards') === '1') { pend = 1; cards = makeCards(); }   // 截图看选卡界面
 last = performance.now(); if (SEEK > 0 && QS.get('hold') === '1') { const again = () => { draw(); requestAnimationFrame(again); }; requestAnimationFrame(again); } else requestAnimationFrame(loop);   // ?hold=1：截图停在跳到的那一帧
 </script>
 </body>
