@@ -100,8 +100,8 @@ const LOOP = { t: 3.2, step: 0.35, minA: 2.5, snap: 1.0, cap: 0.02, capMax: 0.6 
 // 兽栏（docs/06 第 4 节，用户 12-08）：打怪掉金币（小怪每只 coin 枚，按数量档拆小；精英 +8、首领 +40），右边常驻 3 格兽栏，点一下就买（不暂停）。
 // 价格：1 星 = price0 + priceMin × 分钟；招 2 星 ×3.2（6 分钟起）、3 星 ×10（10 分钟起）。刷新 = 价格的 0.3 倍。兽栏只卖现在会刷的怪，剔除的不卖。
 // 精英死了有 chest 的机会掉宝箱。两只同名同星自动合成高一星，种类在兽栏的怪里随机（最高 5 星）；合成 4 星二选一能力，5 星二选一终极技能。队伍满了还买配不上的，自动卖掉一只配不上对的最低星兵，退一半钱。
-const ARMY = { cap0: 8, engage: 7, leash: 11, taken: 0.6, coin: 0.12, price0: 10, priceMin: 1.5, tierX: [1, 3.2, 10], tierAt: [0, 360, 600], reroll: 0.3, chest: 0.35, bans: QS.get('ban') === '3' ? 3 : 2 };
-const STAR = { col: ['#ffffff', '#4cd964', '#3a8bff', '#b05cff', '#ff3b30'], sc: [1, 1.3, 1.6, 2.0, 2.6], P: [1, 3.4, 11, 36, 120], H: [1, 3.2, 10, 32, 100], taunt: [4, 5, 6, 8, 10], hiv: [3, 2.6, 2.2, 1.8, 1.5], heal: [0.08, 0.1, 0.12, 0.14, 0.16], hn: [1, 1, 2, 3, 99] };
+const ARMY = { cap0: 8, engage: 7, leash: 11, taken: 1, hpK: 0.35, revive: [8, 10, 12, 15, 20], coin: 0.12, price0: 10, priceMin: 1.5, tierX: [1, 3.2, 10], tierAt: [0, 360, 600], reroll: 0.3, chest: 0.35, bans: QS.get('ban') === '3' ? 3 : 2 };
+const STAR = { col: ['#ffffff', '#4cd964', '#3a8bff', '#b05cff', '#ff3b30'], sc: [1, 1.3, 1.6, 2.0, 2.6], P: [1, 3.4, 11, 36, 120], H: [1, 1.8, 3, 5, 8], taunt: [4, 5, 6, 8, 10], hiv: [4, 3.6, 3.2, 2.8, 2.4], heal: [0.05, 0.06, 0.07, 0.08, 0.09], hn: [1, 1, 2, 3, 99] };
 const ROLE = { tank: { n: '坦克', c: '#4aa3ff', hp: 2.5, dmg: 0.6 }, heal: { n: '治疗', c: '#5fe07a', hp: 1.1, dmg: 0.35 }, melee: { n: '近战', c: '#ff5a4d', hp: 1.0, dmg: 1.5 }, range: { n: '远程', c: '#ffb84d', hp: 0.8, dmg: 1.2 } };
 const KROLE = ['melee', 'melee', 'tank', 'range', 'heal', 'tank', 'melee', 'range', 'melee', 'tank', 'heal', 'range'];   // DEFS 顺序：雾灵 雾蝠 苔虫 孢雾菇 雾民 石躯傀儡 冲角兽 雾巫 雾影刺客 | 雾巨人 腐根树妖 熔岩巨蛙
 const ABIL = { leech: { n: '吸血', d: '攻击回血 15%' }, crit: { n: '暴击', d: '两成机会双倍伤害' }, splash: { n: '溅射', d: '攻击溅到身边的怪' }, thorns: { n: '反伤', d: '挨打时反击一下' }, rage: { n: '狂暴', d: '攻速 +40%' }, might: { n: '巨力', d: '攻击 +50%' }, iron: { n: '铁皮', d: '生命 +60%' } };
@@ -117,11 +117,11 @@ const HSTAT = { hp: { n: '生命', ic: '命', d: '生命上限 +15%', max: 5 }, 
 // ---------- 状态
 let t = 0, kills = 0, deaths = 0, budget = 3, Kc = 0, nextWave = 60, lastWave = -1, nextElite = 240, bossIdx = 0, boss = null;
 let charge = 0, burstN = 0, combo = 0, comboT = 0, comboPop = 0, freeze = 0, trauma = 0, hurtA = 0, whiteFlash = 0, banner = null, recycled = 0;
-let BYA = false, aKills = 0; let cards = null, pend = 0, hits = 0, encN = 0, encT = 0; let punch = 0, aberr = 0, slowS = 1, slowT = 0, stopT = -9, fxB = 0, annCd = 0;
+let BYA = false, aKills = 0, aIn = 0; let cards = null, pend = 0, hits = 0, encN = 0, encT = 0; let punch = 0, aberr = 0, slowS = 1, slowT = 0, stopT = -9, fxB = 0, annCd = 0;
 const P = { st: {}, sh: 0, shMax: 0, hotT: 0, hotV: 0, rushT: 0, x: 0, y: 0, hp: 215, max: 215, lv: 1, xp: 0, dm: 1, flash: 0, inv: 0, mx: 0, my: 0, face: 1, bob: 0, ma: 0, moving: 0, skills: {}, lag: 1, hold: 0, hacc: 0, dashT: 0, dashCd: 0, ddx: 1, ddy: 0, cast: 0, dust: 0 };
 const ents = [], shots = [], parts = [], rings = [], floats = [], orbs = [], zones = [], arcs = [], delayed = [], decals = [], ghosts = [], rk = [];
 const cam = { x: 0, y: 0 };
-const allies = [], tanks = [], STINT = {}, chests = [], evoQ = [], banned = [], shop = [null, null, null], buffs = {}; let merges = 0, lostA = 0, mergeT = 0, evo = null, evos = 0, TRI = false, best = 1, gold = 0, spent = 0, buys = 0, tier = 0, banLeft = ARMY.bans, banArm = false, press = null, chain = 0, chainT = 0, autoT2 = 0;
+const allies = [], downed = [], tanks = [], STINT = {}, chests = [], evoQ = [], banned = [], shop = [null, null, null], buffs = {}; let merges = 0, lostA = 0, mergeT = 0, evo = null, evos = 0, TRI = false, best = 1, gold = 0, spent = 0, buys = 0, tier = 0, banLeft = ARMY.bans, banArm = false, press = null, chain = 0, chainT = 0, autoT2 = 0;
 const trail = [], loopsFx = []; let loops = 0, capSum = 0, capMax = 0, autoE = null, autoT = 0;
 const thr = {}; // 节流：标签和音效
 function every(key, gap) { if ((thr[key] || -9) + gap > t) return false; thr[key] = t; return true; }
@@ -481,6 +481,7 @@ function loopFire(poly, s) {                                          // 圈爆�
 
 // ---------- 兽栏和兵（docs/06 第 4 节）
 function capN() { return ARMY.cap0 + (buffs.cap || 0); }
+function armyN() { return allies.length + downed.length; }
 function roleCount() { const c = { tank: 0, heal: 0, dps: 0 }; for (const a of allies) c[a.role === 'tank' ? 'tank' : a.role === 'heal' ? 'heal' : 'dps']++; return c; }
 function has(a, k) { return a.ab.indexOf(k) >= 0; }
 function pool() { const m = t / 60, L = []; for (let i = 0; i < NK; i++) if (DEFS[i].t0 <= m && banned.indexOf(i) < 0) L.push(i); return L.length ? L : [0]; }   // 兽栏只卖现在会刷、没被剔除的怪
@@ -491,7 +492,7 @@ function rollSlot(i) { const L = pool(); shop[i] = { di: L[(rnd() * L.length) | 
 function rollShop() { for (let i = 0; i < 3; i++) rollSlot(i); }
 function setAllyStats(a) {
   const d = a.def, m = t / 60, k = a.star - 1, R0 = ROLE[a.role], c = d.cost || 1, b = buffs;
-  a.max = (40 + c * 30) * STAR.H[k] * R0.hp * Math.max(1, 0.8 * Qm(m)) * (has(a, 'iron') ? 1.6 : 1) * (1 + 0.2 * (b.allHp || 0)) * (a.role === 'tank' ? 1 + 0.3 * (b.tankHp || 0) : 1);   // 生命跟着怪的伤害曲线长（每 5 秒重算）
+  a.max = (60 + c * 20) * ARMY.hpK * STAR.H[k] * R0.hp * Qm(m) * (has(a, 'iron') ? 1.6 : 1) * (1 + 0.2 * (b.allHp || 0)) * (a.role === 'tank' ? 1 + 0.3 * (b.tankHp || 0) : 1);   // 生命跟着怪的伤害曲线长（每 5 秒重算）
   a.dmg = (10 + c * 6) * STAR.P[k] * R0.dmg * (has(a, 'might') ? 1.5 : 1) * (1 + 0.15 * (b.allDmg || 0)) * (a.role === 'melee' ? 1 + 0.25 * (b.meleeUp || 0) : 1);
   a.r = Math.min(d.r, 1.2) * STAR.sc[k]; a.sc = a.r / d.r; a.spd = Math.max(6.5, d.spd * 1.5);
   a.iv = (a.role === 'range' ? 1.0 / (1 + 0.2 * (b.rangeUp || 0)) : a.role === 'heal' ? 1.4 : 0.9) * (has(a, 'rage') ? 0.6 : 1); a.ranged = a.role === 'range' || a.role === 'heal';
@@ -505,7 +506,7 @@ function sellOne(keepDi, keepStar) {                                  // 队伍�
 }
 function buy(i) {
   const c = shop[i]; if (!c) return; const cost = price(c.star); if (gold < cost) { floater(P.x, P.y - 3, '金币不够', '#ff8a7a', 0.9, 0.6); return; }
-  const pair = allies.some(a => a.di === c.di && a.star === c.star); if (allies.length >= capN() && !pair && !sellOne(c.di, c.star)) { floater(P.x, P.y - 3, '队伍满了', '#fffbe6', 0.9, 0.6); return; }
+  const pair = allies.some(a => a.di === c.di && a.star === c.star); if (armyN() >= capN() && !pair && !sellOne(c.di, c.star)) { floater(P.x, P.y - 3, '队伍满了', '#fffbe6', 0.9, 0.6); return; }
   gold -= cost; spent += cost; buys++; const a = makeAlly(c.di, P.x + rr(-1.5, 1.5), P.y + rr(1, 2), c.star); a.pop = 0.4;
   ring(a.x, a.y, 0.3, 2.6, 0.3, STAR.col[c.star - 1], 0.4); floater(a.x, a.y - a.r * 2.2, '招募 ' + a.def.n + '（' + ROLE[a.role].n + '）', ROLE[a.role].c, 0.95, 0.8); sfx('pick'); rollSlot(i); mergeT = 0.05;
 }
@@ -561,17 +562,18 @@ function allyAttack(a, e) {
 function allyStep(dt) {
   const back = P.moving ? P.ma + Math.PI : (P.face > 0 ? Math.PI : 0); const c = roleCount(); TRI = c.tank > 0 && c.heal > 0 && c.dps > 0;
   for (let i = 0; i < allies.length; i++) { const a = allies[i];
-    if (a.hp <= 0) { sparks(a.x, a.y - 0.5, 6 + 4 * a.star, STAR.col[a.star - 1], 8, 0.4); decal(a.x, a.y + a.r * 0.3, a.r, 'none'); if (a.star >= 3) floater(a.x, a.y - a.r * 2, '★'.repeat(a.star) + ' ' + a.def.n + ' 倒下', '#ff8a7a', 1.0, 0.9); allies.splice(i, 1); i--; lostA++; continue; }
+    if (a.hp <= 0) { sparks(a.x, a.y - 0.5, 6 + 4 * a.star, STAR.col[a.star - 1], 8, 0.4); decal(a.x, a.y + a.r * 0.3, a.r, 'none'); const rv = ARMY.revive[a.star - 1]; floater(a.x, a.y - a.r * 2, a.def.n + ' 倒下，' + rv + ' 秒后复活', '#ff8a7a', 0.75 + 0.06 * a.star, 0.9); allies.splice(i, 1); i--; lostA++; a.tgt = null; downed.push({ a, at: t + rv }); continue; }   // 兵死了不消失，过一会儿在主角身边复活
     a.flash -= dt; a.atk -= dt; a.lunge = Math.max(0, a.lunge - dt); a.pop = Math.max(0, a.pop - dt); a.reveal = Math.max(0, a.reveal - dt); a.rf = (a.rf || 5) - dt; if (a.rf <= 0) { a.rf = 5; const q = a.hp / a.max; setAllyStats(a); a.hp = a.max * q; }   // 兵跟着时间成长
     if (a.hiv) { a.hcd -= dt; if (a.hcd <= 0) { a.hcd = a.hiv; heal(a); } }
-    const dh = hyp(P.x - a.x, P.y - a.y), eng = a.role === 'tank' ? ARMY.engage + 2 : a.role === 'heal' ? 5 : ARMY.engage;
+    const dh = hyp(P.x - a.x, P.y - a.y), eng = a.role === 'tank' ? ARMY.engage + 2 : a.role === 'heal' ? 6 : a.role === 'range' ? 10 : ARMY.engage;
     if (!a.tgt || a.tgt.dead || hyp(a.tgt.x - a.x, a.tgt.y - a.y) > eng + 2 || dh > ARMY.leash) a.tgt = dh < ARMY.leash ? nearest(a.x, a.y, eng) : null;
     if (a.ult) { a.gcd -= dt; if (a.gcd <= 0) { BYA = true; ultAct(a); BYA = false; } }
     let tx, ty, sp = a.spd;
-    if (a.tgt && a.role !== 'heal') { const e = a.tgt, dx = e.x - a.x, dy = e.y - a.y, d = hyp(dx, dy) || 1, reach = a.ranged ? 7 : a.r + e.r + 0.3; a.face = dx > 0 ? 1 : -1;
+    if (a.tgt && (a.role === 'melee' || a.role === 'tank')) { const e = a.tgt, dx = e.x - a.x, dy = e.y - a.y, d = hyp(dx, dy) || 1, reach = a.ranged ? 7 : a.r + e.r + 0.3; a.face = dx > 0 ? 1 : -1;
       if (d > reach) { tx = e.x; ty = e.y; } else { tx = a.x; ty = a.y; if (a.atk <= 0) { a.atk = a.iv; BYA = true; allyAttack(a, a.tgt); BYA = false; } } }
-    else { const ang = back + (a.slot - 0.5) * (a.role === 'heal' ? 1.2 : 2.4), rad = a.role === 'heal' ? 2.2 : a.role === 'tank' ? 1.8 : 2.4 + a.slot * 2.6; tx = P.x + Math.cos(a.role === 'tank' ? P.ma : ang) * rad; ty = P.y + Math.sin(a.role === 'tank' ? P.ma : ang) * rad; if (dh > 5) sp = Math.max(sp, HERO_SPD * 1.15);   // 治疗跟在身后，坦克走在前面
-      if (a.role === 'heal' && a.tgt && a.atk <= 0) { a.atk = a.iv; BYA = true; allyAttack(a, a.tgt); BYA = false; } }
+    else { const ang = back + (a.slot - 0.5) * (a.role === 'heal' ? 1.2 : 2.4), rad = a.role === 'heal' ? 2.0 : a.role === 'tank' ? 1.8 : a.role === 'range' ? 2.4 + a.slot * 1.6 : 2.4 + a.slot * 2.6; tx = P.x + Math.cos(a.role === 'tank' ? P.ma : ang) * rad; ty = P.y + Math.sin(a.role === 'tank' ? P.ma : ang) * rad; if (dh > 5) sp = Math.max(sp, HERO_SPD * 1.15);   // 治疗跟在身后，坦克走在前面
+      if (a.ranged) { const th = nearest(a.x, a.y, 3.4); if (th) { const ox = a.x - th.x, oy = a.y - th.y, od = hyp(ox, oy) || 1; tx += ox / od * 4; ty += oy / od * 4; sp = Math.max(sp, a.spd * 1.25); } }   // 远程、治疗：怪靠近就躲开
+      if (a.ranged && a.tgt && a.atk <= 0) { a.face = a.tgt.x > a.x ? 1 : -1; a.atk = a.iv; BYA = true; allyAttack(a, a.tgt); BYA = false; } }
     const mx = tx - a.x, my = ty - a.y, md = hyp(mx, my); if (md > 0.15) { const v = Math.min(sp, md / dt); a.x += mx / md * v * dt; a.y += my / md * v * dt; a.ph += dt * 9; if (!a.tgt) a.face = mx > 0 ? 1 : -1; }
     a.x += a.kx * dt; a.y += a.ky * dt; const kd = Math.exp(-9 * dt); a.kx *= kd; a.ky *= kd;
     near(a.x, a.y, a.r * 0.82, (e, ox, oy) => { if (e.def.boss && a.star < 4) return; const dd = hyp(ox, oy) || 0.01, mn = (a.r + e.r) * 0.82; if (dd < mn) { const p = (mn - dd) * 0.5, w = e.def.boss ? 0.2 : 1; e.x += ox / dd * p * w; e.y += oy / dd * p * w; a.x -= ox / dd * p * 0.6; a.y -= oy / dd * p * 0.6; } });   // 兵挡住怪
@@ -582,14 +584,16 @@ function allyStep(dt) {
 function shopStep(dt) {                                               // 兽栏：到点解锁高星；宝箱进提灯光圈就开；自动走位时自动买
   if (tierMax() > 0 && !shopStep.told) { shopStep.told = 1; floater(P.x, P.y - 4, '可以招 2 星了（按 T 或点「招几星」）', '#4cd964', 1.0, 1.4); } if (tierMax() > 1 && shopStep.told === 1) { shopStep.told = 2; floater(P.x, P.y - 4, '可以招 3 星了', '#3a8bff', 1.0, 1.4); }
   for (let i = 0; i < chests.length; i++) { const c = chests[i]; if (hyp(c.x - P.x, c.y - P.y) < AURA) { chests.splice(i, 1); i--; ring(c.x, c.y, 0.4, 3.5, 0.35, '#ffd34d', 0.6); sparks(c.x, c.y - 0.5, 12, '#ffd34d', 10, 0.5); buffPop('开宝箱：选一个兵种能力'); } }
+  for (let i = 0; i < downed.length; i++) { const D = downed[i]; if (t < D.at) continue; downed.splice(i, 1); i--; const a = D.a; a.x = P.x + rr(-1.5, 1.5); a.y = P.y + rr(0.8, 1.8); a.kx = a.ky = 0; setAllyStats(a); a.hp = a.max; a.pop = 0.4; a.born = t; allies.push(a); ring(a.x, a.y, 0.3, 2.6, 0.3, '#c9ffe0', 0.5); floater(a.x, a.y - a.r * 2.2, a.def.n + ' 复活', '#c9ffe0', 0.85, 0.8); mergeT = 0.05; }   // 复活
   if (!AUTO) return; autoT2 -= dt; if (autoT2 > 0) return; autoT2 = 0.5;
-  if (tier < tierMax() && gold > price(tierMax() + 1) * 1.5) setTier(tierMax());
+  const full = armyN() >= capN(), ms = allies.length ? Math.min(...allies.map(a => a.star)) : 1;   // 自动：满了就切到场上最低星那档去凑对；没满、钱够就招最高星
+  if (full) { const w = clamp(ms - 1, 0, tierMax()); if (tier !== w) setTier(w); } else if (tier < tierMax() && gold > price(tierMax() + 1) * 1.5) setTier(tierMax());
   const idx = shop.findIndex(c => c && allies.some(a => a.di === c.di && a.star === c.star));   // 自动：能配对的先买，其次有空位就买第一张，钱多了刷新
   if (idx >= 0 && gold >= price(shop[idx].star)) return buy(idx);
-  if (allies.length < capN() && gold >= price(tier + 1)) return buy(0);
-  if (gold >= price(tier + 1) * 2 + rerollCost()) reroll();
+  if (armyN() < capN() && gold >= price(tier + 1)) return buy(0);
+  if (gold >= price(tier + 1) * (full ? 1 : 2) + rerollCost()) reroll();
 }
-function hurtAlly(a, d, e) { a.hp -= d * ARMY.taken * (a.role === 'tank' ? 0.7 : 1) * (TRI ? 0.85 : 1); a.flash = 0.08; if (e && has(a, 'thorns')) { BYA = true; hit(e, a.dmg * 0.6, 'none', e.x - a.x, e.y - a.y, 3); BYA = false; } }
+function hurtAlly(a, d, e) { const dd = d * ARMY.taken * (a.role === 'tank' ? 0.7 : 1) * (TRI ? 0.85 : 1); aIn += dd; a.hp -= dd; a.flash = 0.08; if (e && has(a, 'thorns')) { BYA = true; hit(e, a.dmg * 0.6, 'none', e.x - a.x, e.y - a.y, 3); BYA = false; } }
 function taunter(e) { for (const k of tanks) { if (e.def.boss && k.star < 4) continue; const q = k.taunt; if (Math.abs(k.x - e.x) < q && Math.abs(k.y - e.y) < q && hyp(k.x - e.x, k.y - e.y) < q) return k; } return null; }   // 坦克把附近的怪引过去（四星以上连首领一起引）
 
 // ---------- 一步
@@ -637,7 +641,7 @@ function step(dt) {
     const s = shots[i]; let gone = false;
     if (frame % 2 === 0) { s.tr.push(s.x, s.y); if (s.tr.length > (s.ty === 3 ? 6 : 10)) s.tr.splice(0, 2); }
     s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
-    if (s.ty === 2) { if (hyp(s.x - P.x, s.y - (P.y - 1)) < 0.9) { hurt(s.dmg); gone = true; sparks(s.x, s.y, 4, '#ff6bd0', 6, 0.25); } }
+    if (s.ty === 2) { if (hyp(s.x - P.x, s.y - (P.y - 1)) < 0.9) { hurt(s.dmg); gone = true; sparks(s.x, s.y, 4, '#ff6bd0', 6, 0.25); } else for (const a of allies) if (hyp(s.x - a.x, s.y - (a.y - a.r)) < a.r + 0.3) { hurtAlly(a, s.dmg); gone = true; sparks(s.x, s.y, 4, '#ff6bd0', 6, 0.25); break; } }   // 怪的弹也打兵
     else { let h = null; near(s.x, s.y, 0.3, e => { if (!h && e !== s.skip && !(s.hits && s.hits.indexOf(e) >= 0)) h = e; });
       if (h) {
         if (s.ty === 0) { gone = true; hit(h, s.dmg, 'fire', s.vx, s.vy, 5, 0, false, { cdb: s.cdb }); near(s.x, s.y, s.child ? 1.4 : 2.3, (o, dx, dy) => { if (o !== h) hit(o, s.dmg * 0.5, 'fire', dx, dy, 4); }); part(s.x, s.y, 0, 0, 0.14, s.child ? 3 : 5.5, '#ffb84d', 2, 0); ring(s.x, s.y, 0.4, s.child ? 1.5 : 2.6, 0.22, '#ffd08a', 0.45); if (!s.child) shake(0.025); sfx('boom'); }
@@ -846,7 +850,7 @@ function hud() {
   { const k = 1 - clamp(P.dashCd / dashMax(), 0, 1); roundBtn('dash', '冲刺', VW - 4.4, VH - 4.8, 2.7, k, k >= 1, '#9fe3ff'); }
   if (joy) { g.globalAlpha = 0.28; g.fillStyle = '#fff'; g.beginPath(); g.arc(joy.x * DPR, joy.y * DPR, X(3), 0, TAU); g.fill(); g.globalAlpha = 0.6; g.beginPath(); g.arc(joy.x * DPR + P.mx * X(2.2), joy.y * DPR + P.my * X(2.2), X(1.3), 0, TAU); g.fill(); g.globalAlpha = 1; }
   else if (!AUTO) { g.globalAlpha = 0.14; g.strokeStyle = '#fff'; g.lineWidth = X(0.18); g.beginPath(); g.arc(X(6.5), X(VH - 6.5), X(3), 0, TAU); g.stroke(); g.globalAlpha = 1; }   // 摇杆跟手，这里只是提示位置
-  if (ARMYM) { const c = roleCount(); txt('兵 ' + allies.length + ' / ' + capN() + '（坦克 ' + c.tank + ' 治疗 ' + c.heal + ' 输出 ' + c.dps + '）' + (TRI ? '　铁三角 ✓' : ''), VW / 2, VH - 2.1, 0.95, TRI ? '#7dffb0' : '#ffd04a', 'center', '900'); drawShop(); }
+  if (ARMYM) { const c = roleCount(); txt('兵 ' + armyN() + ' / ' + capN() + '（坦克 ' + c.tank + ' 治疗 ' + c.heal + ' 输出 ' + c.dps + (downed.length ? '，倒下 ' + downed.length + '：' + Math.ceil(Math.min(...downed.map(D => D.at - t))) + ' 秒后复活' : '') + '）' + (TRI ? '　铁三角 ✓' : ''), VW / 2, VH - 2.1, 0.95, TRI ? '#7dffb0' : '#ffd04a', 'center', '900'); drawShop(); }
   if (P.skills.loop) txt('光圈 ' + loops + ' 次' + (loops ? ' · 平均圈住 ' + (capSum / loops).toFixed(1) + ' · 最多 ' + capMax : ''), VW / 2, VH - 0.9, 0.72, '#ffe9a0', 'center', '700');
   if (evo) drawEvo(); else if (cards) drawCards();
   txt('怪 ' + alive() + ' · 每帧 ' + perf.toFixed(1) + ' 毫秒' + (deaths ? ' · 倒下 ' + deaths : ''), 0.6, VH - 0.8, 0.62, 'rgba(255,255,255,0.75)', 'left', '600');
@@ -872,7 +876,7 @@ resize(); P.skills.bolt = newSkill('bolt', 0); if (ARMYM) { rollShop(); setBanne
 if (QS.get('guard') === '1') for (const id of ['shield', 'heal', 'haste']) P.skills[id] = newSkill(id, 0);   // ?guard=1 开局就带三个保命技能（试玩、截图用）
 if (T0 > 0) jumpTo(T0);
 if (SEEK > 0) { SEEKING = true; const a = performance.now(); const n = Math.round(SEEK * 60); for (let i = 0; i < n; i++) step(1 / 60); const b = performance.now(); for (let i = 0; i < 20; i++) draw(); const c = performance.now(); SEEKING = false; perf = (b - a) / n + (c - b) / 20;
-  document.title = 'OK ' + JSON.stringify({ t: Math.round(t), lv: P.lv, kills, aKills, hst: JSON.stringify(P.st), alive: alive(), ents: ents.length, orbs: orbs.length, parts: parts.length, deaths, hits, allies: allies.length, stars: [1, 2, 3, 4, 5].map(k => allies.filter(a => a.star === k).length).join('/'), roles: JSON.stringify(roleCount()), tri: TRI, best, gold: Math.floor(gold), spent, buys, merges, lostA, evos, buffs: JSON.stringify(buffs), skills2: Object.keys(P.skills).join(' '), loops, capAvg: +(capSum / Math.max(1, loops)).toFixed(1), capMax, skills: Object.keys(P.skills).map(k => k + P.skills[k].lv).join(' '), enc: +(encN / Math.max(1, encT)).toFixed(3), stepMs: +((b - a) / n).toFixed(3), drawMs: +((c - b) / 20).toFixed(2), W, H, VW: +VW.toFixed(1), decals: decals.length }); }
+  document.title = 'OK ' + JSON.stringify({ t: Math.round(t), lv: P.lv, downs: lostA, downNow: downed.length, kills, aKills, hst: JSON.stringify(P.st), alive: alive(), ents: ents.length, orbs: orbs.length, parts: parts.length, deaths, hits, allies: allies.length, stars: [1, 2, 3, 4, 5].map(k => allies.filter(a => a.star === k).length).join('/'), roles: JSON.stringify(roleCount()), tri: TRI, best, gold: Math.floor(gold), spent, buys, merges, lostA, evos, buffs: JSON.stringify(buffs), skills2: Object.keys(P.skills).join(' '), loops, capAvg: +(capSum / Math.max(1, loops)).toFixed(1), capMax, skills: Object.keys(P.skills).map(k => k + P.skills[k].lv).join(' '), enc: +(encN / Math.max(1, encT)).toFixed(3), stepMs: +((b - a) / n).toFixed(3), drawMs: +((c - b) / 20).toFixed(2), W, H, VW: +VW.toFixed(1), decals: decals.length }); }
 if (QS.get('cards') === '1') { pend = 1; cards = makeCards(); }
 if (QS.get('evo') === 'guard') { pend = 1; cards = ['shield', 'heal', 'haste'].map(id => ({ id, nw: 1, r: 0 })); }   // ?evo=guard 截图看三张保命技能卡
 else if (QS.get('evo') === 'lv') { pend = 1; cards = [{ st: 'hp', r: 1 }].concat(makeCards().filter(c => !c.st).slice(0, 2)); }   // ?evo=lv 截图看带保命属性的升级卡
