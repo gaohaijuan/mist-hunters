@@ -1,0 +1,29 @@
+A hero design sheet for an original 2D mobile horde-survivor game: the player character, a young "Lantern Mage", shown in four poses plus the two items it carries. In the game this hero is seen at a small size in the middle of huge crowds of colorful monsters, so it must be instantly findable: one clear silhouette (a pointed hood and a lantern held out in front), one main color that no monster uses (deep royal blue), and one signature feature (the glowing lantern).
+
+THE CHARACTER (identical in all four poses: same face, same proportions, same colors, same outfit):
+- A small chibi mage about 2.5 heads tall, friendly and brave, age not specific.
+- A deep royal blue #2F5BD8 hooded robe; the hood is up and ends in a long pointed tip that flops backward. The robe must be clearly BLUE, not purple, not indigo, not violet.
+- A bright orange #FF8A2B scarf around the neck with one short trailing end, and a thin orange trim along the hood edge and the robe hem.
+- A round cream-colored face with two big dark eyes with white highlights, a small tuft of brown hair showing under the hood, small brown boots.
+- In its right hand: a wooden staff a little taller than the character, with a curled top that holds a small glowing orange gem.
+- In its left hand, held out in front at chest height: a brass lantern with a round glass body and a strong warm yellow #FFD84D glow that lights the front of the robe. The lantern is the hero's signature and must be clearly visible in every pose.
+
+LAYOUT: a clean grid of 3 columns and 2 rows, one item per cell, each centered with wide empty space around it, nothing touching or overlapping. All four character poses are drawn at exactly the same scale, in the same 3/4 top-down front view with the body turned slightly toward the viewer's right, each with a small soft ellipse shadow under it.
+
+ROW 1, left to right:
+1. IDLE: standing relaxed, staff upright at its side, lantern held out, a calm confident smile.
+2. RUN: mid-stride leaning forward, one foot off the ground, the robe hem, the hood tip and the scarf end streaming backward, the lantern swinging on its handle, determined eyes.
+3. CAST: feet planted wide, the staff thrust forward and up, the orange gem flaring with a small star-shaped burst of light, mouth open in a shout, the lantern still held in the other hand.
+
+ROW 2, left to right:
+4. DOWN: knocked out and sitting on the ground, spiral dizzy eyes, the hood askew, the staff lying beside it, the lantern resting on the ground with only a faint dim glow. Comical, no wounds, no blood.
+5. THE STAFF ALONE: the same wooden staff with the curled top and orange gem, drawn upright, larger, no hand.
+6. THE LANTERN ALONE: the same brass lantern with its warm yellow glow, drawn larger, no hand.
+
+RULES: the hero uses three colors only: royal blue, orange, and the warm yellow of the lantern light (plus the cream face and brown details). The pointed hood and the held-out lantern must still be recognizable when a pose is shrunk to 40 pixels tall and when seen in black-and-white.
+
+BACKGROUND: one flat plain light gray #D9DDE5 everywhere, no ground, no scenery, no frames, no grid lines.
+
+RENDERING STYLE: the attached reference image is the monster design sheet of the same game. Draw the hero in exactly the same style so that it belongs next to those monsters: polished hand-painted 2D cartoon game art, chunky rounded shapes, thick dark colored outlines, soft top-left lighting with a small highlight, juicy saturated friendly colors. Do not copy any monster from the reference and do not draw any monster in this image.
+
+Square image. No text, no letters, no numbers, no labels, no UI, no watermark, no logos. Do not reference or imitate any existing game or any existing character design.
