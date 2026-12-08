@@ -127,7 +127,7 @@ const HSTAT = { hp: { n: '生命', ic: '命', d: '生命上限 +15%', max: 5 }, 
 // ---------- 状态
 let t = 0, kills = 0, deaths = 0, budget = 3, Kc = 0, nextWave = 60, lastWave = -1, nextElite = 240, bossIdx = 0, boss = null;
 let charge = 0, burstN = 0, combo = 0, comboT = 0, comboPop = 0, freeze = 0, trauma = 0, hurtA = 0, whiteFlash = 0, banner = null, recycled = 0;
-const downBy = {}, bossLog = [], RUN = { over: null, revived: false, wonAt: 0, endless: false, endNext: 0, endK: 0, endBi: 0, dmgHero: 0, dmgAlly: 0, taken: 0, kE: 0, kB: 0 }, gear = { ring: [], amulet: [] }, GS = {}; let goldIn = 0, chestP = GEAR.chest0, chestN = 0, spentG = 0; let BYA = false, aKills = 0, aIn = 0, teleHits = 0, teleN = 0, teleTold = false; let cards = null, pend = 0, hits = 0, encN = 0, encT = 0; let punch = 0, aberr = 0, slowS = 1, slowT = 0, stopT = -9, fxB = 0, annCd = 0;
+const downBy = {}, bossLog = [], RUN = { ads: { pair: 0, more: 0, revive: 0, settle: 0 }, dbl: false, over: null, revived: false, wonAt: 0, endless: false, endNext: 0, endK: 0, endBi: 0, dmgHero: 0, dmgAlly: 0, taken: 0, kE: 0, kB: 0 }, gear = { ring: [], amulet: [] }, GS = {}; let goldIn = 0, chestP = GEAR.chest0, chestN = 0, spentG = 0; let BYA = false, aKills = 0, aIn = 0, teleHits = 0, teleN = 0, teleTold = false; let cards = null, pend = 0, hits = 0, encN = 0, encT = 0; let punch = 0, aberr = 0, slowS = 1, slowT = 0, stopT = -9, fxB = 0, annCd = 0;
 const P = { st: {}, sh: 0, shMax: 0, hotT: 0, hotV: 0, rushT: 0, x: 0, y: 0, hp: 215, max: 215, lv: 1, xp: 0, dm: 1, flash: 0, inv: 0, mx: 0, my: 0, face: 1, bob: 0, ma: 0, moving: 0, skills: {}, lag: 1, hold: 0, hacc: 0, dashT: 0, dashCd: 0, ddx: 1, ddy: 0, cast: 0, dust: 0 };
 const tele = [], ents = [], shots = [], parts = [], rings = [], floats = [], orbs = [], zones = [], arcs = [], delayed = [], decals = [], ghosts = [], rk = [];
 const cam = { x: 0, y: 0 };
@@ -377,7 +377,7 @@ function removeDead(e) {
   for (let i = 0; i < big; i++) { const a = rr(0, TAU), v = rr(3, 9) * (d.boss ? 1.6 : 1); part(e.x, e.y - e.r * 0.4, Math.cos(a) * v + e.dx * 7, Math.sin(a) * v + e.dy * 7 - 4, rr(0.35, 0.6), e.r * rr(0.22, 0.34), i % 3 ? d.body : d.dark, 0, 26); }
   if (fxB-- > 0) ring(e.x, e.y - e.r * 0.3, e.r * 0.5, e.r * 2.2, 0.2, '#ffffff', 0.2);
   decal(e.x, e.y + e.r * 0.3, e.r, e.el);
-  if (d.boss) { stop(0.14); slow(0.35, 0.45); zoom(0.08); shake(0.7); whiteFlash = 0.18; ring(e.x, e.y, 1, 16, 0.5, '#ffd34d', 0.9); sparks(e.x, e.y, 30, '#ffd34d', 22, 0.7); for (let i = 0; i < 14; i++) orb(e.x + rr(-2, 2), e.y + rr(-2, 2), Math.ceil((60 + 20 * (bossIdx + 1)) / 14 * (e.byA ? XP.ally : 1))); boss = null; bossIdx++; RUN.kB++; sfx('burst'); setBanner('首领倒下'); if (ARMYM) buffPop('打死首领：选一个兵种能力'); if (bossIdx === BOSSES.length && !RUN.wonAt) { RUN.wonAt = t; setBanner('过关！'); if (!AUTO) RUN.over = { won: true }; } }
+  if (d.boss) { stop(0.14); slow(0.35, 0.45); zoom(0.08); shake(0.7); whiteFlash = 0.18; ring(e.x, e.y, 1, 16, 0.5, '#ffd34d', 0.9); sparks(e.x, e.y, 30, '#ffd34d', 22, 0.7); for (let i = 0; i < 14; i++) orb(e.x + rr(-2, 2), e.y + rr(-2, 2), Math.ceil((60 + 20 * (bossIdx + 1)) / 14 * (e.byA ? XP.ally : 1))); boss = null; bossIdx++; RUN.kB++; sfx('burst'); setBanner('首领倒下'); if (ARMYM) buffPop('打死首领：选一个兵种能力', true); if (bossIdx === BOSSES.length && !RUN.wonAt) { RUN.wonAt = t; setBanner('过关！'); if (!AUTO) RUN.over = { won: true }; } }
   else if (d.elite) { if (ARMYM && rnd() < ARMY.chest) chests.push({ x: e.x, y: e.y, t0: t }); stop(0.06); zoom(0.03); shake(0.35); ring(e.x, e.y, 0.8, 7, 0.35, '#ffd34d', 0.5); sparks(e.x, e.y, 12, '#ffd34d', 14, 0.5); for (let i = 0; i < 5; i++) orb(e.x + rr(-1, 1), e.y + rr(-1, 1), Math.ceil(d.xp / 5 * (e.byA ? XP.ally : 1))); sfx('boom'); }
   else { let v = d.xp * 1.65 / N * (e.byA ? XP.ally : 1); v = Math.floor(v) + (rnd() < v % 1 ? 1 : 0); if (v > 0) orb(e.x, e.y, v); }
 }
@@ -602,6 +602,11 @@ function ban(i) {
   const c = shop[i]; if (!c || banLeft <= 0) { floater(P.x, P.y - 3, '剔除次数用完了', '#ff8a7a', 0.9, 0.7); return; }
   banned.push(c.di); banLeft--; setBanner('剔除 ' + DEFS[c.di].n); for (let k = 0; k < 3; k++) if (shop[k] && shop[k].di === c.di) rollSlot(k); sfx('hurt');
 }
+const ADS = { pair: 3, more: 3 }, ADS_AUTO = QS.get('ads') === '1';   // 局内激励位每局上限（docs/07 第 4 节）；?ads=1 让自动走位每次都看
+function adFx(s) { floater(P.x, P.y - 3.6, '▶ 看了广告：' + s, '#7dffb0', 0.9, 1.0); sfx('pick'); }   // 样机里不放广告，直接发奖
+function pairCands() { const m = tierMax() + 1, seen = {}, L = []; for (const a of allies) { const k = a.di + '_' + a.star; if (a.star < 5 && a.star <= m && !seen[k]) { seen[k] = 1; L.push({ di: a.di, star: a.star }); } } return L; }
+function adPair() { if (RUN.ads.pair >= ADS.pair) return; const L = pairCands(); if (!L.length) { floater(P.x, P.y - 3, '场上还没有能凑对的兵', '#ff8a7a', 0.9, 0.6); return; } RUN.ads.pair++; L.sort((a, b) => b.star - a.star); for (let i = 0; i < 3; i++) shop[i] = Object.assign({}, L[i % L.length]); adFx('这一手都能合成'); }   // 凑对刷新：3 张都是场上已有的兵种和星级
+function adMore(E) { if (!E || !E.ad || E.extra || RUN.ads.more >= ADS.more) return; RUN.ads.more++; E.extra = true; adFx('这次能拿两张'); }   // 首领奖励再拿一个
 function reroll(free) { const c = rerollCost(); if (!free) { if (gold < c) { floater(P.x, P.y - 3, '金币不够', '#ff8a7a', 0.9, 0.6); return; } gold -= c; spent += c; } rollShop(); sfx('pick'); }
 function setTier(k) { tier = clamp(k, 0, tierMax()); for (let i = 0; i < 3; i++) if (shop[i]) shop[i].star = tier + 1; }
 // ---- 合成：两只同名同星 → 高一星，种类在兽栏的怪里随机（「幸运合成」有机会多升一星）；连着能合就接着合（连锁）
@@ -617,9 +622,9 @@ function mergeStep() {
       return; } }
 }
 // ---- 弹窗：兵种能力三选一（首领、宝箱）、4 星二选一能力、5 星二选一终极技能。同时来几个就排队
-function popup(P0) { if (evo) evoQ.push(P0); else evo = P0; if (evo === P0 && (AUTO || SEEKING)) popPick(0); }
-function popPick(i) { const E = evo; if (!E) return; const o = E.opts[i]; if (!o) return; evo = null; evos++; E.pick(o); if (evoQ.length) { evo = evoQ.shift(); if (AUTO || SEEKING) popPick(0); } }
-function buffPop(title) { const L = BUFF.slice(), opts = []; while (opts.length < 3) opts.push(L.splice((rnd() * L.length) | 0, 1)[0]); popup({ title, sub: '可以叠加，已有：' + (Object.keys(buffs).map(k => BUFF.find(b => b.id === k).n + '×' + buffs[k]).join('、') || '无'), col: '#ffe9a0', opts, pick: o => { buffs[o.id] = (buffs[o.id] || 0) + 1; for (const a of allies) { const q = a.hp / a.max; setAllyStats(a); a.hp = a.max * q; } floater(P.x, P.y - 3.4, o.n, '#ffe9a0', 1.2, 1.0); } }); }
+function popup(P0) { if (evo) evoQ.push(P0); else evo = P0; if (evo === P0 && (AUTO || SEEKING)) { if (ADS_AUTO && AUTO) adMore(P0); popPick(0); if (evo === P0) popPick(0); } }
+function popPick(i) { const E = evo; if (!E) return; const o = E.opts[i]; if (!o) return; if (E.extra && E.opts.length > 1) { E.extra = false; E.ad = null; evos++; E.pick(o); E.opts = E.opts.filter(x => x !== o); E.title = '再拿一个'; E.sub = '刚拿了「' + o.n + '」，剩下两张再选一张'; return; } evo = null; evos++; E.pick(o); if (evoQ.length) { evo = evoQ.shift(); if (AUTO || SEEKING) popPick(0); } }
+function buffPop(title, ad) { const L = BUFF.slice(), opts = []; while (opts.length < 3) opts.push(L.splice((rnd() * L.length) | 0, 1)[0]); popup({ ad: ad ? 'more' : null, title, sub: '可以叠加，已有：' + (Object.keys(buffs).map(k => BUFF.find(b => b.id === k).n + '×' + buffs[k]).join('、') || '无'), col: '#ffe9a0', opts, pick: o => { buffs[o.id] = (buffs[o.id] || 0) + 1; for (const a of allies) { const q = a.hp / a.max; setAllyStats(a); a.hp = a.max * q; } floater(P.x, P.y - 3.4, o.n, '#ffe9a0', 1.2, 1.0); } }); }
 function starPop(a) {
   const col = STAR.col[a.star - 1];
   if (a.star === 5) { const L = Object.keys(ULT), opts = []; while (opts.length < 2) opts.push(L.splice((rnd() * L.length) | 0, 1)[0]); popup({ title: '五星 ' + a.def.n + '（' + ROLE[a.role].n + '）：选一个终极技能', sub: '每隔几秒自动放', col, a, opts: opts.map(k => ({ id: k, n: ULT[k].n, d: ULT[k].d })), pick: o => { a.ult = o.id; floater(a.x, a.y - a.r * 2.6, '终极：' + o.n, col, 1.4, 1.1); } }); return; }
@@ -683,6 +688,7 @@ function shopStep(dt) {                                               // 兽栏�
   if (idx >= 0 && gold >= price(shop[idx].star)) return buy(idx);
   if (armyN() < capN() && gold >= price(tier + 1)) return buy(0);
   if (PLAN === 'mix' && full && gold >= chestP) return buyChest();
+  if (ADS_AUTO && RUN.ads.pair < ADS.pair && t > 240 && pairCands().some(c => gold >= price(c.star))) return adPair();   // ?ads=1：没有能配对的、钱够就看广告凑对
   if (gold >= price(tier + 1) * (full ? 1 : 2) + rerollCost()) reroll();
 }
 function hurtAlly(a, d, e) { const dd = d * ARMY.taken * (a.role === 'tank' ? 0.7 : 1) * (TRI ? 0.85 : 1); aIn += dd; a.hp -= dd; a.flash = 0.08; if (e && has(a, 'thorns')) { BYA = true; hit(e, a.dmg * 0.6, 'none', e.x - a.x, e.y - a.y, 3); BYA = false; } }
@@ -857,6 +863,7 @@ function aberrate(px) {                                              // 主角�
 const BTN = {};
 function txtF(s, x, y, size, col, align, weight) { g.font = (weight || '800') + ' ' + X(size) + 'px system-ui,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif'; g.textAlign = align || 'center'; g.fillStyle = col; g.fillText(s, X(x), X(y)); }   // 不描边：亮底按钮上的深色字用这个，描边会糊
 function txt(s, x, y, size, col, align, weight) { g.font = (weight || '800') + ' ' + X(size) + 'px system-ui,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif'; g.textAlign = align || 'center'; g.lineWidth = X(size * 0.2); g.strokeStyle = 'rgba(20,16,40,0.85)'; g.strokeText(s, X(x), X(y)); g.fillStyle = col; g.fillText(s, X(x), X(y)); }
+function adPill(key, s, x, y, w, h, on, sz) { h = h || 1.5; g.fillStyle = on ? 'rgba(46,160,96,0.92)' : 'rgba(40,46,70,0.6)'; g.beginPath(); rrect(g, X(x), X(y), X(w), X(h), X(h / 2)); g.fill(); txt(s, x + w / 2, y + h / 2 + 0.03, sz || 0.74, on ? '#ffffff' : '#8a8fa8', 'center', '800'); BTN[key] = [x, y, w, h]; }   // 激励视频键：绿底，用完变灰
 function pill(key, s, x, y, w) { g.fillStyle = 'rgba(20,24,44,0.62)'; g.beginPath(); rrect(g, X(x), X(y), X(w), X(1.5), X(0.75)); g.fill(); txt(s, x + w / 2, y + 0.78, 0.78, '#fff', 'center', '700'); BTN[key] = [x, y, w, 1.5]; }
 function roundBtn(key, label, bx, by, r, k, rdy, col) {              // 右下角的圆按钮：一圈进度，好了就发光
   const rs = r * (rdy ? 1 + 0.05 * Math.sin(t * 8) : 1); g.fillStyle = 'rgba(20,24,44,0.62)'; g.beginPath(); g.arc(X(bx), X(by), X(rs), 0, TAU); g.fill();
@@ -935,7 +942,7 @@ function drawCards() {                                                // 升级�
   skillRow();
 }
 function drawEvo() {                                                  // 装备箱、兵种能力、4 星能力、5 星终极技能
-  for (const k of ['e0', 'e1', 'e2']) delete BTN[k];
+  for (const k of ['e0', 'e1', 'e2', 'ea']) delete BTN[k];
   const E = evo, gearK = E.kind === 'gear';
   pickBack(gearK ? '第 ' + chestN + ' 个' : E.a ? '★'.repeat(E.a.star) : '兵种', E.title, E.sub, E.col);
   const n = E.opts.length, w = 11, h = 13.2, gap = 1.2, x0 = VW / 2 - (n * w + (n - 1) * gap) / 2, y0 = VH * 0.245;
@@ -948,19 +955,23 @@ function drawEvo() {                                                  // 装备�
       o = { col: E.col, r: 0, rar: '', icon: img ? (cx, cy, rr0) => { const sc = X(rr0 * 5) / Math.max(img.width, img.height); g.drawImage(img, X(cx) - img.width * sc / 2, X(cy) - img.height * sc / 2, img.width * sc, img.height * sc); } : glyphIcon(op.n[0], E.col), name: op.n, body: wrap(op.d, 12), foot: A ? A.def.n + '（' + ROLE[A.role].n + '）' : '全队都加，可以叠' }; }
     const x = x0 + i * (w + gap); drawPick(x, y0, w, h, o, i); BTN['e' + i] = [x, y0, w, h];
   });
+  if (E.ad && !E.extra) { const left = ADS.more - RUN.ads.more; adPill('ea', left > 0 ? '▶ 看广告 再拿一个（还剩 ' + left + ' 次）' : '这局的「再拿一个」用完了', VW / 2 - 7, y0 + h + 0.7, 14, 1.7, left > 0, 0.78); } else if (E.extra) txt('看过广告：这次能拿两张', VW / 2, y0 + h + 1.55, 0.85, '#7dffb0', 'center', '900');
   if (gearK) pickRow('装备', ['ring', 'ring', 'amulet', 'amulet'].map((slot, i) => { const g0 = gear[slot][i % 2]; return g0 ? gearIcon(slot, '#ffe9a0') : null; })); else skillRow();
 }
 // ---- 一局的头尾（docs/01 第 9–11 条）：倒下 → 看广告复活（每局 1 次，样机里免费）或结算；打死第 5 个首领 → 过关结算，可以继续无尽；结算 → 再来一局
-function reviveAd() { RUN.revived = true; RUN.over = null; P.hp = P.max * 0.5; P.lag = 1; P.inv = 3; setBanner('复活'); ring(P.x, P.y, 1, 12, 0.4, '#ffe9a0', 0.8); near(P.x, P.y, 11, (e, dx, dy) => { if (e.def.boss || e.def.elite) { e.kx += dx * 2; e.ky += dy * 2; } else raw(e, 1e9, dx, dy); }); }
+function reviveAd() { RUN.revived = true; RUN.ads.revive++; RUN.over = null; P.hp = P.max * 0.5; P.lag = 1; P.inv = 3; setBanner('复活'); ring(P.x, P.y, 1, 12, 0.4, '#ffe9a0', 0.8); near(P.x, P.y, 11, (e, dx, dy) => { if (e.def.boss || e.def.elite) { e.kx += dx * 2; e.ky += dy * 2; } else raw(e, 1e9, dx, dy); }); }
 function goEndless() { RUN.over = null; RUN.endless = true; RUN.endNext = t + 300; setBanner('无尽：每 5 分钟来一个首领'); }
 function overBtns() { const O = RUN.over; if (!O) return [];
   if (!O.won && !O.done) return RUN.revived ? [{ n: '结算', fn: () => { O.done = true; } }] : [{ n: '看广告复活', sub: '每局 1 次 · 样机里免费', fn: reviveAd }, { n: '结算', fn: () => { O.done = true; } }];
-  return O.won && !RUN.endless ? [{ n: '继续（无尽）', sub: '每 5 分钟来一个首领', fn: goEndless }, { n: '再来一局', fn: () => location.reload() }] : [{ n: '再来一局', fn: () => location.reload() }];
+  const dbl = RUN.dbl ? [] : [{ n: '▶ 看广告 ×2', sub: '天赋经验翻倍', ad: 1, fn: adSettle }];
+  return (O.won && !RUN.endless ? [{ n: '继续（无尽）', sub: '每 5 分钟来一个首领', fn: goEndless }] : []).concat(dbl, [{ n: '再来一局', fn: () => location.reload() }]);
 }
 function overTest() { const o = QS.get('over'); if (!o) return; if (o === 'win') { RUN.wonAt = RUN.wonAt || t; RUN.over = { won: true }; } else if (o === 'used') { RUN.revived = true; RUN.over = { won: false }; } else if (o === 'end') RUN.over = { won: false, done: true }; else RUN.over = { won: false }; }   // 截图：?over=win 过关结算，?over=die 倒下，?over=used 复活用过了，?over=end 倒下后的结算
+function talentXp() { const b = Math.round(t / 60 * 12) + Math.round(kills / 2 * 0.1) + 40 * RUN.kB + (RUN.wonAt ? 200 : 0); return b * (RUN.dbl ? 2 : 1); }   // docs/02 第 8.1 节：存活 + 击杀（÷ 密度 2）+ 首领 + 胜利
+function adSettle() { if (RUN.dbl) return; RUN.dbl = true; RUN.ads.settle++; adFx('天赋经验 ×2'); }
 function fmtN(v) { return v >= 1e8 ? (v / 1e8).toFixed(1) + ' 亿' : v >= 1e4 ? (v / 1e4).toFixed(1) + ' 万' : String(Math.round(v)); }
 function drawOver() {
-  for (const k of ['o0', 'o1']) delete BTN[k]; const O = RUN.over, B = overBtns();
+  for (const k of ['o0', 'o1', 'o2']) delete BTN[k]; const O = RUN.over, B = overBtns();
   const down = !O.won && !O.done, col = O.won ? '#ffd77a' : '#ff8a7a', gold2 = '#ffd77a';
   pickBack(down ? '主角倒下' : '结算', down ? '倒下了' : O.won ? '过关！' : RUN.endless ? '无尽结束' : '倒下了', down ? (RUN.revived ? '这局的复活已经用过了' : '看一次激励视频可以原地复活：回一半血、清掉身边的怪、3 秒无敌') : '', col);
   if (!down) { const mm = Math.floor(t / 60), ss = Math.floor(t % 60), L = [
@@ -969,18 +980,21 @@ function drawOver() {
       ['主角伤害', fmtN(RUN.dmgHero)], ['兵的伤害', fmtN(RUN.dmgAlly)],
       ['金币', '挣 ' + Math.round(goldIn) + ' · 招兵 ' + spent + ' · 装备 ' + spentG], ['装备箱', chestN + ' 个'],
       ['招兵', buys + ' 只 · 合成 ' + merges + ' 次'], ['最高星', best + ' 星'],
-      ['兵倒下', lostA + ' 次'], ['主角倒下', deaths + ' 次' + (RUN.revived ? '（复活过 1 次）' : '')]];
-    const x0 = VW / 2 - 15, y0 = VH * 0.3; g.fillStyle = 'rgba(18,21,42,0.92)'; g.beginPath(); rrect(g, X(x0 - 1), X(y0 - 1.2), X(32), X(L.length / 2 * 1.45 + 1.4), X(0.5)); g.fill();
-    L.forEach((r, i) => { const x = x0 + (i % 2) * 16, y = y0 + Math.floor(i / 2) * 1.45; txt(r[0], x, y, 0.7, '#aab4d6', 'left', '700'); txt(r[1], x + 4.2, y, 0.74, '#ffffff', 'left', '800'); }); }
+      ['兵倒下', lostA + ' 次'], ['主角倒下', deaths + ' 次' + (RUN.revived ? '（复活过 1 次）' : '')],
+      ['天赋经验', '+' + talentXp() + (RUN.dbl ? '（看广告翻倍了）' : '')], ['看广告', (RUN.ads.pair + RUN.ads.more + RUN.ads.revive + RUN.ads.settle) + ' 次']];
+    const x0 = VW / 2 - 15, y0 = VH * 0.3; g.fillStyle = 'rgba(18,21,42,0.92)'; g.beginPath(); rrect(g, X(x0 - 1), X(y0 - 1.2), X(32), X(L.length / 2 * 1.45 + 2.3), X(0.5)); g.fill();
+    L.forEach((r, i) => { const x = x0 + (i % 2) * 16, y = y0 + Math.floor(i / 2) * 1.45; txt(r[0], x, y, 0.7, '#aab4d6', 'left', '700'); txt(r[1], x + 4.2, y, 0.74, '#ffffff', 'left', '800'); });
+    txt('看广告：凑对刷新 ' + RUN.ads.pair + ' · 首领再拿 ' + RUN.ads.more + ' · 复活 ' + RUN.ads.revive + ' · 结算翻倍 ' + RUN.ads.settle, VW / 2, y0 + L.length / 2 * 1.45 + 0.1, 0.6, '#7dffb0', 'center', '700'); }
   const bw = 10, gap = 1.6, bx0 = VW / 2 - (B.length * bw + (B.length - 1) * gap) / 2, by = VH * (down ? 0.42 : 0.8);
-  B.forEach((b, i) => { const x = bx0 + i * (bw + gap); const T = i === 0 ? txtF : txt; g.fillStyle = i === 0 ? gold2 : 'rgba(40,46,80,0.95)'; g.beginPath(); rrect(g, X(x), X(by), X(bw), X(2.3), X(0.6)); g.fill(); T(b.n, x + bw / 2, by + (b.sub ? 0.85 : 1.15), 0.95, i === 0 ? '#1a1408' : '#ffffff', 'center', '900'); if (b.sub) T(b.sub, x + bw / 2, by + 1.72, 0.55, i === 0 ? '#5a4318' : '#aab4d6', 'center', '700'); T(String(i + 1), x + 0.6, by + 0.5, 0.5, i === 0 ? '#5a4318' : '#aab4d6', 'center', '700'); BTN['o' + i] = [x, by, bw, 2.3]; });
+  B.forEach((b, i) => { const x = bx0 + i * (bw + gap); const T = i === 0 ? txtF : txt; g.fillStyle = i === 0 ? gold2 : b.ad ? 'rgba(46,160,96,0.95)' : 'rgba(40,46,80,0.95)'; g.beginPath(); rrect(g, X(x), X(by), X(bw), X(2.3), X(0.6)); g.fill(); T(b.n, x + bw / 2, by + (b.sub ? 0.85 : 1.15), 0.95, i === 0 ? '#1a1408' : '#ffffff', 'center', '900'); if (b.sub) T(b.sub, x + bw / 2, by + 1.72, 0.55, i === 0 ? '#5a4318' : '#aab4d6', 'center', '700'); T(String(i + 1), x + 0.6, by + 0.5, 0.5, i === 0 ? '#5a4318' : '#aab4d6', 'center', '700'); BTN['o' + i] = [x, by, bw, 2.3]; });
 }
 function drawShop() {                                                 // 兽栏：右边常驻 3 格，点买、长按或右键剔除；上面是金币、刷新、招几星
-  for (const k of ['s0', 's1', 's2', 'sr', 'st', 'gb']) delete BTN[k];
+  for (const k of ['s0', 's1', 's2', 'sr', 'st', 'gb', 'adp']) delete BTN[k];
   const w = 5.2, h = 3.7, x = VW - w - 0.6, y0 = 6.4; txt('金币 ' + Math.floor(gold), x + w, 4.95, 0.95, '#ffd04a', 'right', '900');
   pill('sr', '刷新 ' + rerollCost(), x - 5.6, 6.4, 4.8); if (tierMax() > 0) pill('st', '招 ' + (tier + 1) + ' 星', x - 5.6, 8.2, 4.8); txt('剔除 ' + banLeft, x - 3.2, 10.9, 0.7, banLeft ? '#c9d2ee' : '#ff8a7a', 'center', '700');
   if (banArm) txt('再按 1/2/3 剔除', x - 3.2, 12.0, 0.7, '#ff8a7a', 'center', '800');
   pill('gb', '装备箱 ' + chestP, x - 5.6, 13.0, 4.8); txt('（B）', x - 3.2, 14.6, 0.6, gold >= chestP ? '#ffd04a' : '#8a8fa8', 'center', '700');   // 金币开装备箱
+  if (allies.length) { const left = ADS.pair - RUN.ads.pair; adPill('adp', '▶ 凑对 ' + left, x - 5.6, 15.4, 4.8, 1.5, left > 0); txt('（G）', x - 3.2, 17.4, 0.6, left > 0 ? '#7dffb0' : '#8a8fa8', 'center', '700'); }   // 看广告刷一手都能合成的（docs/07 第 4 节）
   for (let i = 0; i < 3; i++) { const c = shop[i], y = y0 + i * (h + 0.35); if (!c) continue; const col = STAR.col[c.star - 1], cost = price(c.star), ok = gold >= cost, pr = press && press.i === i ? clamp((performance.now() - press.t0) / 450, 0, 1) : 0;
     g.beginPath(); rrect(g, X(x), X(y), X(w), X(h), X(0.5)); g.fillStyle = ok ? 'rgba(24,28,51,0.88)' : 'rgba(24,28,51,0.6)'; g.fill(); g.lineWidth = X(0.2); g.strokeStyle = col; g.stroke();
     const key = c.di + '_' + (c.star - 1), S = STINT[key] || (STINT[key] = tint(SPR[c.di].n, hexA(col, c.star > 1 ? 0.5 : 0.25))), sc = Math.min(1, 2.6 / (DEFS[c.di].r * 4.4)) * 1.15; g.globalAlpha = ok ? 1 : 0.55; g.drawImage(S, X(x + 1.4) - S.width * sc / 2, X(y + h / 2) - S.height * sc / 2, S.width * sc, S.height * sc); g.globalAlpha = 1;
@@ -1018,15 +1032,15 @@ function hud() {
 // ---------- 输入
 let joy = null; const keys = {};
 function cpos(ev) { const r = cv.getBoundingClientRect(); return { x: ev.clientX - r.left, y: ev.clientY - r.top }; }
-cv.addEventListener('pointerdown', ev => { audioOn(); const p = cpos(ev), ux = p.x * DPR / PPU, uy = p.y * DPR / PPU; if (RUN.over) { const B = overBtns(); for (let i = 0; i < B.length; i++) { const b = BTN['o' + i]; if (b && ux >= b[0] && ux <= b[0] + b[2] && uy >= b[1] && uy <= b[1] + b[3]) { B[i].fn(); break; } } return; } if (evo) { for (const k of ['e0', 'e1', 'e2']) { const b = BTN[k]; if (b && ux >= b[0] && ux <= b[0] + b[2] && uy >= b[1] && uy <= b[1] + b[3]) { popPick(+k[1]); break; } } return; } if (cards) { for (let i = 0; i < 3; i++) { const b = BTN['c' + i]; if (b && ux >= b[0] && ux <= b[0] + b[2] && uy >= b[1] && uy <= b[1] + b[3]) choose(i); } return; } for (const k in BTN) { if ((k[0] === 'c' && k.length === 2) || k[0] === 'e') continue; const b = BTN[k]; if (ux >= b[0] && ux <= b[0] + b[2] && uy >= b[1] && uy <= b[1] + b[3]) { if (k[0] === 's' && k.length === 2 && k !== 'sr' && k !== 'st') { if (ev.button === 2) ban(+k[1]); else press = { i: +k[1], id: ev.pointerId, t0: performance.now() }; return; } if (k === 'sr') reroll(); else if (k === 'gb') buyChest(); else if (k === 'st') setTier(tier + 1 > tierMax() ? 0 : tier + 1); else if (k === 'burst') burst(); else if (k === 'dash') dash(); else if (k === 'fx') REDUCE = !REDUCE; else if (k === 'n') N = N === 1 ? 2 : N === 2 ? 3 : 1; else if (k === 'plus') { let i = 0; for (let j = 0; j < TIERS.length; j++) if (PLUS >= TIERS[j][0]) i = j; PLUS = TIERS[(i + 1) % TIERS.length][0]; } else if (k === 'jump') jumpTo(Math.min(15, Math.floor(t / 180) * 3 + 3)); return; } } if (joy) return; joy = { id: ev.pointerId, x: p.x, y: p.y }; cv.setPointerCapture(ev.pointerId); });   // 已有手指在摇杆上时，其他手指只能按按钮，不抢摇杆（#18）
+cv.addEventListener('pointerdown', ev => { audioOn(); const p = cpos(ev), ux = p.x * DPR / PPU, uy = p.y * DPR / PPU; if (RUN.over) { const B = overBtns(); for (let i = 0; i < B.length; i++) { const b = BTN['o' + i]; if (b && ux >= b[0] && ux <= b[0] + b[2] && uy >= b[1] && uy <= b[1] + b[3]) { B[i].fn(); break; } } return; } if (evo) { const ba = BTN.ea; if (ba && evo.ad && ux >= ba[0] && ux <= ba[0] + ba[2] && uy >= ba[1] && uy <= ba[1] + ba[3]) { adMore(evo); return; } for (const k of ['e0', 'e1', 'e2']) { const b = BTN[k]; if (b && ux >= b[0] && ux <= b[0] + b[2] && uy >= b[1] && uy <= b[1] + b[3]) { popPick(+k[1]); break; } } return; } if (cards) { for (let i = 0; i < 3; i++) { const b = BTN['c' + i]; if (b && ux >= b[0] && ux <= b[0] + b[2] && uy >= b[1] && uy <= b[1] + b[3]) choose(i); } return; } for (const k in BTN) { if ((k[0] === 'c' && k.length === 2) || k[0] === 'e') continue; const b = BTN[k]; if (ux >= b[0] && ux <= b[0] + b[2] && uy >= b[1] && uy <= b[1] + b[3]) { if (k[0] === 's' && k.length === 2 && k !== 'sr' && k !== 'st') { if (ev.button === 2) ban(+k[1]); else press = { i: +k[1], id: ev.pointerId, t0: performance.now() }; return; } if (k === 'sr') reroll(); else if (k === 'adp') adPair(); else if (k === 'gb') buyChest(); else if (k === 'st') setTier(tier + 1 > tierMax() ? 0 : tier + 1); else if (k === 'burst') burst(); else if (k === 'dash') dash(); else if (k === 'fx') REDUCE = !REDUCE; else if (k === 'n') N = N === 1 ? 2 : N === 2 ? 3 : 1; else if (k === 'plus') { let i = 0; for (let j = 0; j < TIERS.length; j++) if (PLUS >= TIERS[j][0]) i = j; PLUS = TIERS[(i + 1) % TIERS.length][0]; } else if (k === 'jump') jumpTo(Math.min(15, Math.floor(t / 180) * 3 + 3)); return; } } if (joy) return; joy = { id: ev.pointerId, x: p.x, y: p.y }; cv.setPointerCapture(ev.pointerId); });   // 已有手指在摇杆上时，其他手指只能按按钮，不抢摇杆（#18）
 cv.addEventListener('pointermove', ev => { if (!joy || ev.pointerId !== joy.id) return; const p = cpos(ev), R = X(2.2) / DPR; let dx = (p.x - joy.x) / R, dy = (p.y - joy.y) / R; const l = hyp(dx, dy); if (l > 1) { dx /= l; dy /= l; } P.mx = dx; P.my = dy; });
 const up = ev => { if (press && ev.pointerId === press.id) { const long = performance.now() - press.t0 >= 450; if (long) ban(press.i); else buy(press.i); press = null; } if (joy && ev.pointerId === joy.id) { joy = null; P.mx = P.my = 0; } };   // 兽栏：短按买，长按剔除
 cv.addEventListener('contextmenu', ev => ev.preventDefault()); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 const kb = () => { if (joy || AUTO) return; P.mx = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0); P.my = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0); };
 addEventListener('keydown', e => { const k = e.key.toLowerCase(), first = !keys[k] && !e.repeat; keys[k] = 1; if (k === ' ') e.preventDefault(); if (!first) return;   // 按住时浏览器会重复发按键：只认第一下，松开再按才算下一次（#18）
   if (RUN.over) { const B = overBtns(), i = k === 'enter' ? 0 : +k - 1; if (B[i]) B[i].fn(); return; }
-  if (evo) { if (k === '1' || k === '2' || (k === '3' && evo.opts.length > 2)) popPick(+k - 1); return; }
-  if (cards) { if (k === '1' || k === '2' || k === '3') choose(+k - 1); return; } if (ARMYM && (k === '1' || k === '2' || k === '3')) { if (banArm) { banArm = false; ban(+k - 1); } else buy(+k - 1); return; } if (ARMYM && k === 'r') return reroll(); if (ARMYM && k === 'b') return buyChest(); if (ARMYM && k === 't') return setTier(tier + 1 > tierMax() ? 0 : tier + 1); if (ARMYM && k === 'x') { banArm = !banArm; return; } if (k === ' ' || k === 'shift') dash(); else if (k === 'e' || k === 'q' || k === 'enter') burst(); kb(); }); addEventListener('keyup', e => { keys[e.key.toLowerCase()] = 0; kb(); });
+  if (evo) { if (k === 'g') adMore(evo); else if (k === '1' || k === '2' || (k === '3' && evo.opts.length > 2)) popPick(+k - 1); return; }
+  if (cards) { if (k === '1' || k === '2' || k === '3') choose(+k - 1); return; } if (ARMYM && (k === '1' || k === '2' || k === '3')) { if (banArm) { banArm = false; ban(+k - 1); } else buy(+k - 1); return; } if (ARMYM && k === 'r') return reroll(); if (ARMYM && k === 'g') return adPair(); if (ARMYM && k === 'b') return buyChest(); if (ARMYM && k === 't') return setTier(tier + 1 > tierMax() ? 0 : tier + 1); if (ARMYM && k === 'x') { banArm = !banArm; return; } if (k === ' ' || k === 'shift') dash(); else if (k === 'e' || k === 'q' || k === 'enter') burst(); kb(); }); addEventListener('keyup', e => { keys[e.key.toLowerCase()] = 0; kb(); });
 addEventListener('resize', resize);
 
 // ---------- 启动
@@ -1036,11 +1050,12 @@ resize(); P.skills.bolt = newSkill('bolt', 0); if (ARMYM) { rollShop(); setBanne
 if (QS.get('guard') === '1') for (const id of ['shield', 'heal', 'haste']) P.skills[id] = newSkill(id, 0);   // ?guard=1 开局就带三个保命技能（试玩、截图用）
 if (T0 > 0) jumpTo(T0);
 if (SEEK > 0) { SEEKING = true; const a = performance.now(); const n = Math.round(SEEK * 60); for (let i = 0; i < n; i++) step(1 / 60); overTest(); const b = performance.now(); for (let i = 0; i < 20; i++) draw(); const c = performance.now(); SEEKING = false; perf = (b - a) / n + (c - b) / 20;
-  document.title = 'OK ' + JSON.stringify({ t: Math.round(t), lv: P.lv, downs: lostA, downBy: JSON.stringify(downBy), downNow: downed.length, teleN, teleHits, bossLog: bossLog.join(' '), wonAt: Math.round(RUN.wonAt), over: RUN.over ? (RUN.over.won ? 'won' : 'down') : '', chestN, spentG, goldIn: Math.round(goldIn), kills2: kills, gs: Object.keys(GS).map(k => k + Math.round(GS[k] * 100) / 100).join(' '), kills, aKills, hst: JSON.stringify(P.st), alive: alive(), ents: ents.length, orbs: orbs.length, parts: parts.length, deaths, hits, allies: allies.length, stars: [1, 2, 3, 4, 5].map(k => allies.filter(a => a.star === k).length).join('/'), roles: JSON.stringify(roleCount()), tri: TRI, best, gold: Math.floor(gold), spent, buys, merges, lostA, evos, buffs: JSON.stringify(buffs), skills2: Object.keys(P.skills).join(' '), loops, capAvg: +(capSum / Math.max(1, loops)).toFixed(1), capMax, skills: Object.keys(P.skills).map(k => k + P.skills[k].lv).join(' '), enc: +(encN / Math.max(1, encT)).toFixed(3), stepMs: +((b - a) / n).toFixed(3), drawMs: +((c - b) / 20).toFixed(2), W, H, VW: +VW.toFixed(1), decals: decals.length }); }
+  document.title = 'OK ' + JSON.stringify({ t: Math.round(t), lv: P.lv, downs: lostA, downBy: JSON.stringify(downBy), downNow: downed.length, teleN, teleHits, ads: JSON.stringify(RUN.ads), bossLog: bossLog.join(' '), wonAt: Math.round(RUN.wonAt), over: RUN.over ? (RUN.over.won ? 'won' : 'down') : '', chestN, spentG, goldIn: Math.round(goldIn), kills2: kills, gs: Object.keys(GS).map(k => k + Math.round(GS[k] * 100) / 100).join(' '), kills, aKills, hst: JSON.stringify(P.st), alive: alive(), ents: ents.length, orbs: orbs.length, parts: parts.length, deaths, hits, allies: allies.length, stars: [1, 2, 3, 4, 5].map(k => allies.filter(a => a.star === k).length).join('/'), roles: JSON.stringify(roleCount()), tri: TRI, best, gold: Math.floor(gold), spent, buys, merges, lostA, evos, buffs: JSON.stringify(buffs), skills2: Object.keys(P.skills).join(' '), loops, capAvg: +(capSum / Math.max(1, loops)).toFixed(1), capMax, skills: Object.keys(P.skills).map(k => k + P.skills[k].lv).join(' '), enc: +(encN / Math.max(1, encT)).toFixed(3), stepMs: +((b - a) / n).toFixed(3), drawMs: +((c - b) / 20).toFixed(2), W, H, VW: +VW.toFixed(1), decals: decals.length }); }
 if (QS.get('cards') === '1') { pend = 1; cards = makeCards(); }
 if (!(SEEK > 0)) overTest();
 if (QS.get('evo') === 'gear') { gold = 999; buyChest(); }   // ?evo=gear 截图看装备箱三选一
 else if (QS.get('evo') === 'guard') { pend = 1; cards = ['shield', 'heal', 'haste'].map(id => ({ id, nw: 1, r: 0 })); }   // ?evo=guard 截图看三张保命技能卡
+else if (QS.get('evo') === 'boss' || QS.get('evo') === 'boss2') { buffPop('打死首领：选一个兵种能力', true); if (QS.get('evo') === 'boss2') { adMore(evo); popPick(0); } }   // ?evo=boss 首领奖励带「再拿一个」键，?evo=boss2 看过广告、拿了一张以后
 else if (QS.get('evo') === 'lv') { pend = 1; cards = [{ st: 'hp', r: 1 }].concat(makeCards().filter(c => !c.st).slice(0, 2)); }   // ?evo=lv 截图看带保命属性的升级卡
 else if (QS.get('evo')) { const k = +QS.get('evo'); if (k === 1) buffPop('截图：兵种能力三选一'); else { const a = makeAlly(5, P.x + 2, P.y, Math.max(4, k)); starPop(a); } }   // 截图看弹窗：?evo=1 兵种能力，?evo=4 四星能力，?evo=5 终极技能
 last = performance.now(); if (SEEK > 0 && QS.get('hold') === '1') { const again = () => { draw(); requestAnimationFrame(again); }; requestAnimationFrame(again); } else requestAnimationFrame(loop);   // ?hold=1：截图停在跳到的那一帧
