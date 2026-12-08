@@ -43,6 +43,7 @@ const outCubic = x => 1 - Math.pow(1 - x, 3), outBack = (x, s = 1.7) => 1 + (s +
 const VW0 = 25, cv = document.getElementById('c'), g = cv.getContext('2d');
 let W = 0, H = 0, PPU = 1, VW = VW0, VH = 54, DPR = 1;
 const X = v => v * PPU;
+const TOUCH = matchMedia('(pointer: coarse)').matches, KH = s => TOUCH ? '' : s;   // 手机上不显示键盘提示（Dots #28 建议）
 
 // ---------- 数据（docs/02）
 const ZC = 0.82, AURA = 9, HERO_SPD = 8.4, MOB_SPD = 1.0, DASH = { dist: 4.5, time: 0.15, inv: 0.25, cd: 4 };   // 用户 12-07：主角 8.4；怪放慢到主角的 0.4–0.5 倍（快怪 0.8 倍），加冲刺
@@ -129,7 +130,7 @@ const HSTAT = { hp: { n: '生命', ic: '命', d: '生命上限 +15%', max: 5 }, 
 // ---------- 状态
 let t = 0, kills = 0, deaths = 0, budget = 3, Kc = 0, nextWave = 60, lastWave = -1, nextElite = 240, bossIdx = 0, boss = null;
 let charge = 0, burstN = 0, combo = 0, comboT = 0, comboPop = 0, freeze = 0, trauma = 0, hurtA = 0, whiteFlash = 0, banner = null, recycled = 0;
-const downBy = {}, bossLog = [], RUN = { ads: { skR: 0, skB: 0, gR: 0, gB: 0, pair: 0, wash: 0, revive: 0, settle: 0 }, dbl: false, loot: [], stones: 0, kL: 0, over: null, revived: false, wonAt: 0, endless: false, endNext: 0, endK: 0, endBi: 0, dmgHero: 0, dmgAlly: 0, taken: 0, kE: 0, kB: 0 }, gear = { ring: [], amulet: [] }, GS = {}; let goldIn = 0, chestP = GEAR.chest0, chestN = 0, spentG = 0; let BYA = false, aKills = 0, aIn = 0, teleHits = 0, teleN = 0, teleTold = false; let cards = null, pend = 0, hits = 0, encN = 0, encT = 0; let punch = 0, aberr = 0, slowS = 1, slowT = 0, stopT = -9, fxB = 0, annCd = 0;
+const downBy = {}, bossLog = [], RUN = { lootPg: 0, ads: { skR: 0, skB: 0, gR: 0, gB: 0, pair: 0, wash: 0, revive: 0, settle: 0 }, dbl: false, loot: [], stones: 0, kL: 0, over: null, revived: false, wonAt: 0, endless: false, endNext: 0, endK: 0, endBi: 0, dmgHero: 0, dmgAlly: 0, taken: 0, kE: 0, kB: 0 }, gear = { ring: [], amulet: [] }, GS = {}; let goldIn = 0, chestP = GEAR.chest0, chestN = 0, spentG = 0; let BYA = false, aKills = 0, aIn = 0, teleHits = 0, teleN = 0, teleTold = false; let cards = null, pend = 0, hits = 0, encN = 0, encT = 0; let punch = 0, aberr = 0, slowS = 1, slowT = 0, stopT = -9, fxB = 0, annCd = 0;
 const P = { st: {}, sh: 0, shMax: 0, hotT: 0, hotV: 0, rushT: 0, x: 0, y: 0, hp: 215, max: 215, lv: 1, xp: 0, dm: 1, flash: 0, inv: 0, mx: 0, my: 0, face: 1, bob: 0, ma: 0, moving: 0, skills: {}, lag: 1, hold: 0, hacc: 0, dashT: 0, dashCd: 0, ddx: 1, ddy: 0, cast: 0, dust: 0 };
 const tele = [], ents = [], shots = [], parts = [], rings = [], floats = [], orbs = [], zones = [], arcs = [], delayed = [], decals = [], ghosts = [], rk = [];
 const cam = { x: 0, y: 0 };
@@ -897,12 +898,13 @@ function txtF(s, x, y, size, col, align, weight) { g.font = (weight || '800') + 
 function txt(s, x, y, size, col, align, weight) { g.font = (weight || '800') + ' ' + X(size) + 'px system-ui,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif'; g.textAlign = align || 'center'; g.lineWidth = X(size * 0.2); g.strokeStyle = 'rgba(20,16,40,0.85)'; g.strokeText(s, X(x), X(y)); g.fillStyle = col; g.fillText(s, X(x), X(y)); }
 function adPill(key, s, x, y, w, h, on, sz) { h = h || 1.5; g.fillStyle = on ? 'rgba(46,160,96,0.92)' : 'rgba(40,46,70,0.6)'; g.beginPath(); rrect(g, X(x), X(y), X(w), X(h), X(h / 2)); g.fill(); txt(s, x + w / 2, y + h / 2 + 0.03, sz || 0.74, on ? '#ffffff' : '#8a8fa8', 'center', '800'); BTN[key] = [x, y, w, h]; }   // 激励视频键：绿底，用完变灰
 function choiceAds(kr, kb, y, freeN, rLeft, bLeft, mode) {          // 三选一下面一排：刷新（先免费再广告）、屏蔽（广告）
-  const w = 10, gap = 1.4, x0 = VW / 2 - w - gap / 2;
-  if (freeN > 0) pill(kr, '刷新（免费 ' + freeN + '）· R', x0, y, w); else adPill(kr, rLeft > 0 ? '▶ 刷新 ' + rLeft + ' · R' : '刷新用完了', x0, y, w, 1.5, rLeft > 0);
-  adPill(kb, mode ? '取消屏蔽 · X' : bLeft > 0 ? '▶ 屏蔽 ' + bLeft + ' · X' : '屏蔽用完了', x0 + w + gap, y, w, 1.5, bLeft > 0 || mode);
-  if (mode) txt('看了广告：点一张卡屏蔽它，这局不再出', VW / 2, y + 2.3, 0.75, '#ff9a8a', 'center', '800');
+  const w = 10, gap = 1.4, x0 = VW / 2 - w - gap / 2, h = 2.2;   // 手机上点得准：高 2.2 u（约 35 像素）
+  if (freeN > 0) pill(kr, '刷新（免费 ' + freeN + '）' + KH(' · R'), x0, y, w, h); else adPill(kr, rLeft > 0 ? '▶ 刷新 ' + rLeft + KH(' · R') : '刷新用完了', x0, y, w, h, rLeft > 0, 0.8);
+  adPill(kb, mode ? '取消屏蔽' + KH(' · X') : bLeft > 0 ? '▶ 屏蔽 ' + bLeft + KH(' · X') : '屏蔽用完了', x0 + w + gap, y, w, h, bLeft > 0 || mode, 0.8);
+  if (mode) txt('现在点一张卡：它这局不再出现，然后重发一手', VW / 2, y + h + 0.85, 0.75, '#ff9a8a', 'center', '800');
+  else txt('刷新：换一手　屏蔽：点了以后再点一张卡，这局不再出', VW / 2, y + h + 0.85, 0.6, '#8a93b8', 'center', '700');
 }
-function pill(key, s, x, y, w) { g.fillStyle = 'rgba(20,24,44,0.62)'; g.beginPath(); rrect(g, X(x), X(y), X(w), X(1.5), X(0.75)); g.fill(); txt(s, x + w / 2, y + 0.78, 0.78, '#fff', 'center', '700'); BTN[key] = [x, y, w, 1.5]; }
+function pill(key, s, x, y, w, h) { h = h || 1.5; g.fillStyle = 'rgba(20,24,44,0.62)'; g.beginPath(); rrect(g, X(x), X(y), X(w), X(h), X(h / 2)); g.fill(); txt(s, x + w / 2, y + h / 2 + 0.03, 0.78, '#fff', 'center', '700'); BTN[key] = [x, y, w, h]; }
 function roundBtn(key, label, bx, by, r, k, rdy, col) {              // 右下角的圆按钮：一圈进度，好了就发光
   const rs = r * (rdy ? 1 + 0.05 * Math.sin(t * 8) : 1); g.fillStyle = 'rgba(20,24,44,0.62)'; g.beginPath(); g.arc(X(bx), X(by), X(rs), 0, TAU); g.fill();
   g.strokeStyle = rdy ? col : 'rgba(255,255,255,0.45)'; g.lineWidth = X(0.4); g.beginPath(); g.arc(X(bx), X(by), X(rs - 0.25), -Math.PI / 2, -Math.PI / 2 + TAU * k); g.stroke();
@@ -1022,32 +1024,35 @@ function reviveAd() { RUN.revived = true; RUN.ads.revive++; RUN.over = null; P.h
 function goEndless() { RUN.over = null; RUN.endless = true; RUN.endNext = t + 300; setBanner('无尽：每 5 分钟来一个首领'); }
 function overBtns() { const O = RUN.over; if (!O) return [];
   if (!O.won && !O.done) return RUN.revived ? [{ n: '结算', fn: () => { O.done = true; } }] : [{ n: '看广告复活', sub: '每局 1 次 · 样机里免费', fn: reviveAd }, { n: '结算', fn: () => { O.done = true; } }];
-  if (lootPage(O)) return RUN.loot.slice(0, 6).map((it, i) => ({ n: '▶ 洗炼', fn: () => wash(i) })).concat([{ n: '下一步：结算', fn: () => { O.lootDone = true; } }]);
+  if (lootPage(O)) { const G = lootPager(), B = []; for (let i = G.pg * G.per; i < Math.min(RUN.loot.length, (G.pg + 1) * G.per); i++) B.push({ n: '▶ 洗炼', fn: () => wash(i), idx: i }); if (G.pages > 1) B.push({ n: '‹ 上一页', pager: 1, fn: () => { RUN.lootPg = Math.max(0, G.pg - 1); } }, { n: '下一页 ›', pager: 1, fn: () => { RUN.lootPg = Math.min(G.pages - 1, G.pg + 1); } }); B.push({ n: '下一步：结算', fn: () => { O.lootDone = true; } }); return B; }   // 战利品多了分页（Dots #28：无尽攒到第 7 件以后原来不显示）
   const dbl = RUN.dbl ? [] : [{ n: '▶ 看广告 ×2', sub: '天赋经验翻倍', ad: 1, fn: adSettle }];
   return (O.won && !RUN.endless ? [{ n: '继续（无尽）', sub: '每 5 分钟来一个首领', fn: goEndless }] : []).concat(dbl, [{ n: '再来一局', fn: () => location.reload() }]);
 }
 function lootPage(O) { return O && (O.won || O.done) && !O.lootDone && (RUN.loot.length || RUN.stones) > 0; }   // 结算前先看「战利品」：带出局的装备可以看广告洗炼
+function lootPager() { const y0 = VH * 0.145 + 4.2, per = clamp(Math.floor((VH - y0 - 10) / 4.85), 3, 6), pages = Math.max(1, Math.ceil(RUN.loot.length / per)); RUN.lootPg = Math.min(RUN.lootPg || 0, pages - 1); return { per, pages, pg: RUN.lootPg }; }
 function drawLoot(B) {                                                // 战利品页（竖屏）：每件一行，右边洗炼键
-  const L = RUN.loot.slice(0, 6), n = L.length;
+  const G = lootPager(), items = B.filter(b => b.idx != null), n = items.length;
   pickBack('战利品', '带出局的装备', '每件可以看一次广告洗炼：35% 升一档品质，没中再 50% 追加一条词条，都没中给 2 颗炼星石', '#ffd77a');
   const h = 4.3, gap = 0.55, x = 0.8, w = VW - 1.6, y0 = VH * 0.145 + 4.2;
-  L.forEach((it, i) => { const y = y0 + i * (h + gap), col = RAR[it.q].c;
+  items.forEach((b, i) => { const it = RUN.loot[b.idx], y = y0 + i * (h + gap), col = RAR[it.q].c;
     g.beginPath(); rrect(g, X(x), X(y), X(w), X(h), X(0.5)); g.fillStyle = '#12152a'; g.fill(); g.lineWidth = X(0.2); g.strokeStyle = col; g.stroke();
     txt(RAR[it.q].n + ' · 局外装备', x + 0.8, y + 0.95, 0.62, col, 'left', '800'); txt(it.slot, x + 0.8, y + 2.6, 1.3, '#ffffff', 'left', '900');
     const ax = x + 6.2; if (it.aff.length) it.aff.slice(0, 2).forEach((a, k) => txt(a, ax, y + 1.0 + k * 0.95, 0.68, '#7dffb0', 'left', '800')); else txt('没有副词条', ax, y + 1.0, 0.64, '#6a7398', 'left', '700');
     if (it.res) txt(it.res, ax, y + h - 0.8, 0.66, it.res.indexOf('没中') === 0 ? '#c9d2ee' : '#ffd77a', 'left', '900');
     const bw = 6.2, bx = x + w - bw - 0.5, byy = y + (h - 1.6) / 2;
     if (it.w) { g.fillStyle = 'rgba(40,46,70,0.6)'; g.beginPath(); rrect(g, X(bx), X(byy), X(bw), X(1.6), X(0.8)); g.fill(); txt('洗炼过了', bx + bw / 2, byy + 0.8, 0.72, '#8a8fa8', 'center', '800'); }
-    else adPill('o' + i, '▶ 洗炼 · ' + (i + 1), bx, byy, bw, 1.6, true, 0.76); });
-  const sy = y0 + n * (h + gap) + 0.9; txt('炼星石 ×' + RUN.stones + '（给局外装备升星）', VW / 2, sy, 0.78, '#bfe0ff', 'center', '900');
-  const bw = 15, bx = VW / 2 - bw / 2, by = Math.max(sy + 2, VH - 6); g.fillStyle = '#ffd77a'; g.beginPath(); rrect(g, X(bx), X(by), X(bw), X(2.2), X(0.6)); g.fill(); txtF('下一步：结算 · 回车', VW / 2, by + 1.1, 0.88, '#1a1408', 'center', '900'); BTN['o' + (B.length - 1)] = [bx, by, bw, 2.2];
+    else adPill('o' + B.indexOf(b), '▶ 洗炼' + KH(' · ' + (i + 1)), bx, byy, bw, 1.6, true, 0.76); });
+  let sy = y0 + n * (h + gap) + 0.4;
+  if (G.pages > 1) { const left = RUN.loot.filter(it => !it.w).length; B.forEach((b, k) => { if (!b.pager) return; const prev = b.n[0] === '‹', bw2 = 6.4, bx2 = prev ? 0.8 : VW - 0.8 - bw2, on = prev ? G.pg > 0 : G.pg < G.pages - 1; pill('o' + k, b.n, bx2, sy, bw2, 2.0); if (!on) { g.fillStyle = 'rgba(8,10,22,0.55)'; g.beginPath(); rrect(g, X(bx2), X(sy), X(bw2), X(2.0), X(1.0)); g.fill(); } }); txt('第 ' + (G.pg + 1) + ' / ' + G.pages + ' 页 · 共 ' + RUN.loot.length + ' 件' + (left ? ' · ' + left + ' 件没洗' : ''), VW / 2, sy + 1.0, 0.64, '#c9d2ee', 'center', '800'); sy += 2.6; }
+  sy += 0.5; txt('炼星石 ×' + RUN.stones + '（给局外装备升星）', VW / 2, sy, 0.78, '#bfe0ff', 'center', '900');
+  const bw = 15, bx = VW / 2 - bw / 2, by = Math.max(sy + 2, VH - 6); g.fillStyle = '#ffd77a'; g.beginPath(); rrect(g, X(bx), X(by), X(bw), X(2.2), X(0.6)); g.fill(); txtF('下一步：结算' + KH(' · 回车'), VW / 2, by + 1.1, 0.88, '#1a1408', 'center', '900'); BTN['o' + (B.length - 1)] = [bx, by, bw, 2.2];
 }
 function overTest() { const o = QS.get('over'); if (!o) return; if (o === 'win' || o === 'win2') { RUN.wonAt = RUN.wonAt || t; RUN.over = { won: true, lootDone: o === 'win2' }; } else if (o === 'used') { RUN.revived = true; RUN.over = { won: false }; } else if (o === 'end') RUN.over = { won: false, done: true }; else RUN.over = { won: false }; }   // 截图：?over=win 过关结算，?over=die 倒下，?over=used 复活用过了，?over=end 倒下后的结算
 function talentXp() { const b = Math.round(t / 60 * 12) + Math.round(kills / 2 * 0.1) + 40 * RUN.kB + (RUN.wonAt ? 200 : 0); return b * (RUN.dbl ? 2 : 1); }   // docs/02 第 8.1 节：存活 + 击杀（÷ 密度 2）+ 首领 + 胜利
 function adSettle() { if (RUN.dbl) return; RUN.dbl = true; RUN.ads.settle++; adFx('天赋经验 ×2'); }
 function fmtN(v) { return v >= 1e8 ? (v / 1e8).toFixed(1) + ' 亿' : v >= 1e4 ? (v / 1e4).toFixed(1) + ' 万' : String(Math.round(v)); }
 function drawOver() {
-  for (let i = 0; i < 8; i++) delete BTN['o' + i]; const O = RUN.over, B = overBtns(); if (lootPage(O)) return drawLoot(B);
+  for (let i = 0; i < 12; i++) delete BTN['o' + i]; const O = RUN.over, B = overBtns(); if (lootPage(O)) return drawLoot(B);
   const down = !O.won && !O.done, col = O.won ? '#ffd77a' : '#ff8a7a', gold2 = '#ffd77a';
   pickBack(down ? '主角倒下' : '结算', down ? '倒下了' : O.won ? '过关！' : RUN.endless ? '无尽结束' : '倒下了', down ? (RUN.revived ? '这局的复活已经用过了' : '看一次激励视频可以原地复活：回一半血、清掉身边的怪、3 秒无敌') : '', col);
   if (!down) { const mm = Math.floor(t / 60), ss = Math.floor(t % 60), L = [
@@ -1140,6 +1145,7 @@ if (SEEK > 0) { SEEKING = true; const a = performance.now(); const n = Math.roun
   document.title = 'OK ' + JSON.stringify({ t: Math.round(t), lv: P.lv, downs: lostA, downBy: JSON.stringify(downBy), downNow: downed.length, teleN, teleHits, ads: JSON.stringify(RUN.ads), loot: RUN.loot.map(it => RAR[it.q].n + it.slot).join(' '), stones: RUN.stones, lairK, flicks, lairLog: lairLog.join(' '), bossLog: bossLog.join(' '), wonAt: Math.round(RUN.wonAt), over: RUN.over ? (RUN.over.won ? 'won' : 'down') : '', chestN, spentG, goldIn: Math.round(goldIn), kills2: kills, gs: Object.keys(GS).map(k => k + Math.round(GS[k] * 100) / 100).join(' '), kills, aKills, hst: JSON.stringify(P.st), alive: alive(), ents: ents.length, orbs: orbs.length, parts: parts.length, deaths, hits, allies: allies.length, stars: [1, 2, 3, 4, 5].map(k => allies.filter(a => a.star === k).length).join('/'), roles: JSON.stringify(roleCount()), tri: TRI, best, gold: Math.floor(gold), spent, buys, merges, lostA, evos, buffs: JSON.stringify(buffs), skills2: Object.keys(P.skills).join(' '), loops, capAvg: +(capSum / Math.max(1, loops)).toFixed(1), capMax, skills: Object.keys(P.skills).map(k => k + P.skills[k].lv).join(' '), enc: +(encN / Math.max(1, encT)).toFixed(3), stepMs: +((b - a) / n).toFixed(3), drawMs: +((c - b) / 20).toFixed(2), W, H, VW: +VW.toFixed(1), decals: decals.length }); }
 if (QS.get('cards') === '1') { pend = 1; cards = makeCards(); }
 if (!(SEEK > 0)) overTest();
+if (QS.get('loot') === 'demo9') { for (let i = 0; i < 9; i++) RUN.loot.push({ slot: LOOT.slots[i % 5], q: i % 3, aff: [] }); RUN.stones = 12; }   // ?loot=demo9 九件，看分页
 if (QS.get('loot') === 'demo') { RUN.loot.push({ slot: '兜帽', q: 0, aff: [] }, { slot: '手套', q: 1, aff: ['暴击 +1%'] }, { slot: '法杖', q: 0, aff: [] }); RUN.stones = 5; }   // ?loot=demo 截图看战利品页
 if (QS.get('lair') === 'near') { P.x = LAIR.pos[0][0] + 9; P.y = LAIR.pos[0][1]; cam.x = P.x; cam.y = P.y; }   // ?lair=near 站到第一个巢穴旁边
 if (QS.get('evo') === 'gear') { gold = 999; buyChest(); }   // ?evo=gear 截图看装备箱三选一
