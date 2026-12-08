@@ -7,16 +7,14 @@
 <style>
 html,body{margin:0;height:100%;background:#10131c;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);touch-action:none}
-#rot{display:none;position:absolute;left:0;right:0;bottom:9%;text-align:center;color:#fff;font:700 17px system-ui,"PingFang SC","Microsoft YaHei",sans-serif;pointer-events:none}
-@media (orientation:portrait){#rot{display:block}}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="rot">把手机横过来玩</div>
 <script>
 'use strict';
-/* 兽潮爆发 卖点样机「兽栏」（docs/06-卖点.md）：打怪掉金币，在右边常驻的兽栏里花金币招募怪物当队友（不暂停）；两只同名同星的怪自动合成高一星的随机怪（最高 5 星）；
+/* 兽潮爆发 卖点样机「兽栏」（docs/06-卖点.md），竖屏版（用户 12-08，docs/00 决定 #45；横屏版在提交 d4c4d35）：拖动走位、快速一划松手 = 冲刺，兽栏在屏幕下方。
+   打怪掉金币，在右边常驻的兽栏里花金币招募怪物当队友（不暂停）；两只同名同星的怪自动合成高一星的随机怪（最高 5 星）；
    中后期可以花更多金币直接招 2 星（6 分钟起）、3 星（10 分钟起）。长按或右键兽栏里的卡 = 剔除这种怪（本局不再出现在兽栏，默认 2 次，?ban=3 试 3 次）。
    主角自己放法术（升级三选一），「光圈」是其中一个可选技能。打死首领、开宝箱（精英掉）给兵种能力三选一；合成 4 星二选一能力，合成 5 星二选一终极技能。
    键盘：1/2/3 招募、R 刷新、T 切换招几星、X 再按 1/2/3 = 剔除。上一版「圈怪成军」（画圈收兵、三只合一只、叛变）已取代，见 docs/06 和 PR #30、#31。从爽感样机 prototypes/feel 复制改出来，手感、怪潮、技能照旧。
@@ -41,9 +39,9 @@ function rnd() { seed = seed + 0x6D2B79F5 | 0; let x = Math.imul(seed ^ seed >>>
 const rr = (a, b) => a + (b - a) * rnd(), clamp = (v, a, b) => v < a ? a : v > b ? b : v, hyp = Math.hypot, TAU = Math.PI * 2;
 const outCubic = x => 1 - Math.pow(1 - x, 3), outBack = (x, s = 1.7) => 1 + (s + 1) * Math.pow(x - 1, 3) + s * Math.pow(x - 1, 2);
 
-// ---------- 画布：横屏，一屏高 28 u，16:9 时宽约 50 u
-const VH = 28, cv = document.getElementById('c'), g = cv.getContext('2d');
-let W = 0, H = 0, PPU = 1, VW = 49.8, DPR = 1;
+// ---------- 画布：竖屏（用户 12-08，docs/00 决定 #45），一屏宽 25 u，高随比例（19.5:9 时约 54 u）。横屏样机在提交 d4c4d35
+const VW0 = 25, cv = document.getElementById('c'), g = cv.getContext('2d');
+let W = 0, H = 0, PPU = 1, VW = VW0, VH = 54, DPR = 1;
 const X = v => v * PPU;
 
 // ---------- 数据（docs/02）
@@ -196,9 +194,9 @@ function buildSprites() {
   mg.addColorStop(0, 'rgba(40,70,150,0)'); mg.addColorStop(0.5, 'rgba(40,70,150,0.16)'); mg.addColorStop(1, 'rgba(36,58,140,0.3)'); mx.fillStyle = mg; mx.fillRect(0, 0, mw, mh);
 }
 function resize() {
-  let w = innerWidth, h = innerHeight; if (w / h > 2.34) w = h * 2.34; else if (w / h < 4 / 3) h = w * 3 / 4;   // 横屏：4:3 到 21:9
+  let w = innerWidth, h = innerHeight; if (w / h > 9 / 16) w = h * 9 / 16; else if (w / h < 9 / 21) h = w * 21 / 9;   // 竖屏：9:21 到 9:16，电脑和平板左右留边
   DPR = Math.min(devicePixelRatio || 1, 2); cv.style.width = w + 'px'; cv.style.height = h + 'px';
-  W = cv.width = Math.round(w * DPR); H = cv.height = Math.round(h * DPR); PPU = H / VH; VW = W / PPU; buildSprites();
+  W = cv.width = Math.round(w * DPR); H = cv.height = Math.round(h * DPR); PPU = W / VW0; VW = VW0; VH = H / PPU; buildSprites();
 }
 
 // ---------- 声音（第一次触屏后才有）
@@ -306,7 +304,7 @@ function dash() {                                                               
 
 // ---------- 刷怪（docs/02 第 4 节；数量档 N：只数 ×N，单只生命、伤害、经验 ÷N）
 function edge(a) { return Math.min((VW / 2) / Math.abs(Math.cos(a) || 1e-6), (VH / 2) / Math.abs(Math.sin(a) || 1e-6)); }
-function spawnPos(bias) { const a = (P.moving && rnd() < bias) ? P.ma + rr(-1.2, 1.2) : rr(0, TAU), d = Math.max(edge(a), VH * 0.75) + rr(2, 5);   // 用户 12-07：没走几步又被包围。不往前方偏刷，竖直方向刷远一点
+function spawnPos(bias) { const a = (P.moving && rnd() < bias) ? P.ma + rr(-1.2, 1.2) : rr(0, TAU), d = Math.max(edge(a), Math.min(VW, VH) * 0.75) + rr(2, 5);   // 用户 12-07：没走几步又被包围。不往前方偏刷，竖直方向刷远一点
    return [P.x + Math.cos(a) * d, P.y + Math.sin(a) * d]; }
 function spawn(di, x, y) {
   const d = DEFS[di], m = t / 60, small = !d.elite && !d.boss;
@@ -609,7 +607,7 @@ function ban(i) {
   const c = shop[i]; if (!c || banLeft <= 0) { floater(P.x, P.y - 3, '剔除次数用完了', '#ff8a7a', 0.9, 0.7); return; }
   banned.push(c.di); banLeft--; setBanner('剔除 ' + DEFS[c.di].n); for (let k = 0; k < 3; k++) if (shop[k] && shop[k].di === c.di) rollSlot(k); sfx('hurt');
 }
-const LAIR = { at: 90, re: 240, leash: 12, pos: [[-30, -17], [30, -17], [-30, 17], [30, 17]], hpK: 1.0, dmgK: 1.4, size: 1.35, grow: 0.5 };   // 巢穴首领（docs/07 第 5.1 节、docs/02 第 4.4 节）：4 个固定巢穴，1:30 起有，打死 240 秒重生；血 = 下一个定时首领 × 1.0 × (1 + 0.5 × 已杀数)
+const LAIR = { at: 90, re: 240, leash: 12, pos: [[-24, -26], [24, -26], [-24, 26], [24, 26]], hpK: 1.0, dmgK: 1.4, size: 1.35, grow: 0.5 };   // 巢穴首领（docs/07 第 5.1 节、docs/02 第 4.4 节）：4 个固定巢穴，1:30 起有，打死 240 秒重生；血 = 下一个定时首领 × 1.0 × (1 + 0.5 × 已杀数)
 const LOOT = { p: 0.6, slots: ['兜帽', '法袍', '手套', '靴子', '提灯'], last: '法杖', stoneP: 0.7, up: 0.35, aff: 0.5, keep: 2, subs: ['伤害 +3%', '暴击 +1%', '生命 +10', '减伤 +1.5%', '冷却 -2%', '回复 +0.3', '移速 +2%', '范围 +4%'] };   // 定时首领掉局外装备和炼星石；洗炼 35% 升品，否则 50% 加词条，否则 2 颗炼星石（docs/02 第 8.7 节）
 const lairs = LAIR.pos.map(q => ({ x: q[0], y: q[1], k: 0, next: LAIR.at, e: null })), lairLog = []; let lairK = 0; const LAIR_HUNT = QS.get('lair') === 'hunt';   // ?lair=hunt 让自动走位没首领时去打巢穴
 const ADS = { skR: 3, skB: 3, gR: 3, gB: 3, pair: 3 }, SK_FREE = 3, ADS_AUTO = QS.get('ads') === '1';   // 激励位每局上限（docs/07 第 4 节）：刷新技能、屏蔽技能、刷新装备、屏蔽装备、凑对；技能先有 3 次免费刷新；?ads=1 让自动走位能看就看
@@ -934,11 +932,31 @@ function roleIcon(role, cx, cy, r) {                                // 职责图
 // ---- 选择弹窗（升级三选一、装备箱、兵种能力、4 星能力、5 星终极技能）：布局参考《艾泽拉斯幸存者》的升级窗再简化（用户 12-08）。占位图，正式图以后出
 function pickBack(badge, title, sub, col) {                           // 压暗 + 背后放射光 + 顶上小标签、大标题、一行说明
   g.globalAlpha = 1; g.fillStyle = 'rgba(8,10,22,0.9)'; g.fillRect(0, 0, W, H);   // 先把透明度复位，不然前面画的东西留下的半透明会让遮罩变淡
-  g.save(); g.translate(X(VW / 2), X(VH * 0.52)); g.rotate(t * 0.04); g.fillStyle = col; g.globalAlpha = 0.06; for (let i = 0; i < 18; i++) { const a = i / 18 * TAU; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, X(VW), a, a + 0.1); g.closePath(); g.fill(); } g.restore();
+  g.save(); g.translate(X(VW / 2), X(VH * 0.52)); g.rotate(t * 0.04); g.fillStyle = col; g.globalAlpha = 0.06; for (let i = 0; i < 18; i++) { const a = i / 18 * TAU; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, X(Math.max(VW, VH)), a, a + 0.1); g.closePath(); g.fill(); } g.restore();
   if (badge) { g.font = '800 ' + X(0.62) + 'px system-ui,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif'; const bw = g.measureText(badge).width / PPU + 1.2; g.fillStyle = col; g.beginPath(); rrect(g, X(VW / 2 - bw / 2), X(VH * 0.055), X(bw), X(0.95), X(0.2)); g.fill(); txtF(badge, VW / 2, VH * 0.055 + 0.5, 0.62, '#1a1408', 'center', '900'); }
-  txt(title, VW / 2, VH * 0.145, 1.9, col, 'center', '900'); if (sub) txt(sub, VW / 2, VH * 0.145 + 1.55, 0.7, '#c9d2ee', 'center', '600');
+  txt(title, VW / 2, VH * 0.145, Math.min(1.9, (VW - 1.5) / Math.max(1, title.length)), col, 'center', '900'); if (sub) subLines(sub, VW - 2, 0.7).forEach((ln, i) => txt(ln, VW / 2, VH * 0.145 + 1.55 + i * 0.95, 0.7, '#c9d2ee', 'center', '600'));
+}
+function subLines(str, maxW, size) { if (str.length * size <= maxW) return [str]; let best = -1; for (let i = 0; i < str.length; i++) if ('，、；·'.indexOf(str[i]) >= 0 && (best < 0 || Math.abs(i - str.length / 2) < Math.abs(best - str.length / 2))) best = i; const k = best >= 0 ? best + 1 : Math.ceil(str.length / 2); return [str.slice(0, k), str.slice(k)]; }   // 竖屏说明太长时在中间的逗号处折成两行
+function cardRect(n, i) { const top = VH * 0.145 + 4.0, h = Math.min(9.2, (VH - top - 9) / n - 0.7); return [0.8, top + i * (h + 0.7), VW - 1.6, h]; }   // 竖屏三选一：竖排横条卡
+function drawPickH(x, y, w, h, o, i) {                                // 一张横条卡（竖屏）：左边方图标，中间稀有度、名字、副标题、说明，右边绿色加成，右下一行小字
+  const col = o.col, hi = o.r >= 3;
+  if (hi) { const gw = glow(col); g.globalAlpha = o.r === 4 ? 0.5 + 0.15 * Math.sin(t * 5) : 0.32; g.drawImage(gw, X(x - 1.5), X(y - 1.5), X(w + 3), X(h + 3)); g.globalAlpha = 1; }
+  g.beginPath(); rrect(g, X(x), X(y), X(w), X(h), X(0.55)); g.fillStyle = '#12152a'; g.fill();
+  g.save(); g.clip(); const gr = g.createLinearGradient(X(x), 0, X(x + w), 0); gr.addColorStop(0, hexA(col, 0.26)); gr.addColorStop(0.5, hexA(col, 0.05)); gr.addColorStop(1, hexA(col, 0.1)); g.fillStyle = gr; g.fillRect(X(x), X(y), X(w), X(h)); g.restore();
+  g.beginPath(); rrect(g, X(x), X(y), X(w), X(h), X(0.55)); g.lineWidth = X(hi ? 0.26 : 0.18); g.strokeStyle = col; g.stroke();
+  const is = Math.min(4.2, h - 2.6), ix = x + 0.9 + is / 2 + 0.3, iy = y + h / 2; g.globalAlpha = 0.45; g.drawImage(glow(col), X(ix - is), X(iy - is), X(is * 2), X(is * 2)); g.globalAlpha = 1;
+  g.fillStyle = '#0b0d1c'; g.beginPath(); rrect(g, X(ix - is / 2), X(iy - is / 2), X(is), X(is), X(0.35)); g.fill(); g.lineWidth = X(0.12); g.strokeStyle = hexA(col, 0.9); g.stroke(); if (o.icon) o.icon(ix, iy, is * 0.36);
+  g.fillStyle = '#0b0d1c'; g.beginPath(); g.arc(X(x + 0.8), X(y + 0.8), X(0.5), 0, TAU); g.fill(); g.lineWidth = X(0.07); g.strokeStyle = 'rgba(255,255,255,0.35)'; g.stroke(); txt(String(i + 1), x + 0.8, y + 0.82, 0.6, '#ffffff', 'center', '800');
+  if (o.tag) { g.font = '900 ' + X(0.52) + 'px system-ui,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif'; const tw = g.measureText(o.tag).width / PPU * 1.15 + 0.6; g.fillStyle = col; g.fillRect(X(x + w - 0.45 - tw), X(y + 0.45), X(tw), X(0.9)); txtF(o.tag, x + w - 0.45 - tw / 2, y + 0.91, 0.6, '#0b0d1c', 'center', '900'); }
+  const tx = ix + is / 2 + 0.9; let ty = y + 1.1;
+  if (o.rar) { txt(o.rar, tx, ty, 0.68, col, 'left', '800'); ty += 1.2; }
+  txt(o.name, tx, ty + 0.2, 1.3, o.r > 0 ? col : '#ffffff', 'left', '900'); ty += 1.55; if (o.sub) { txt(o.sub, tx, ty, 0.7, '#aab4d6', 'left', '600'); ty += 1.0; }
+  for (const ln of (o.body || []).slice(0, 2)) { if (ty > y + h - 0.6) break; txt(ln, tx, ty, 0.72, '#d8def0', 'left', '600'); ty += 0.95; }
+  let ey = y + h / 2 - ((o.eff || []).length - 1) * 0.65; for (const e of (o.eff || [])) { txt(e, x + w - 0.7, ey, 1.05, '#5fe07a', 'right', '900'); ey += 1.3; }
+  if (o.foot) txt(o.foot, x + w - 0.7, y + h - 0.65, 0.62, '#aab4d6', 'right', '700');
 }
 function drawPick(x, y, w, h, o, i) {                                 // 一张竖卡：编号、右上标签、方图标、稀有度、名字、副标题、分隔线、说明、绿色加成、卡底一条
+  if (w > h) return drawPickH(x, y, w, h, o, i);
   const col = o.col, cx = x + w / 2, hi = o.r >= 3;
   if (hi) { const gw = glow(col); g.globalAlpha = o.r === 4 ? 0.5 + 0.15 * Math.sin(t * 5) : 0.32; g.drawImage(gw, X(x - 2), X(y - 2), X(w + 4), X(h + 4)); g.globalAlpha = 1; }
   g.beginPath(); rrect(g, X(x), X(y), X(w), X(h), X(0.55)); g.fillStyle = '#12152a'; g.fill();
@@ -970,14 +988,14 @@ function skillRow() { const own = Object.keys(P.skills); pickRow('技能', [0, 1
 function drawCards() {                                                // 升级三选一
   for (const k of ['c0', 'c1', 'c2', 'cr', 'cb']) delete BTN[k];
   pickBack('等级 ' + P.lv, '升级！', '选一个，边框颜色就是稀有度，越稀有加得越多', '#ffd77a');
-  const n = cards.length, w = 11, h = 13.2, gap = 1.2, x0 = VW / 2 - (n * w + (n - 1) * gap) / 2, y0 = VH * 0.245, own = Object.keys(P.skills).length;
+  const n = cards.length, own = Object.keys(P.skills).length, h = cardRect(n, 0)[3], y0 = cardRect(n, n - 1)[1];   // y0 + h = 最后一张卡的底
   cards.forEach((c, i) => {
     const r = Math.max(0, c.r), col = RAR[r].c, o = { col, r, rar: RAR[r].n };
     if (c.gold) Object.assign(o, { icon: glyphIcon('金', '#ffd34d'), name: '金币', sub: '技能都满了', eff: ['+25 金'] });
     else if (c.st) { const S0 = HSTAT[c.st], k = P.st[c.st] || 0; Object.assign(o, { col: '#7dffb0', r: 1, rar: '保命属性', tag: '属性', icon: glyphIcon(S0.ic, '#7dffb0'), name: S0.n, sub: '第 ' + (k + 1) + ' 层（最多 ' + S0.max + '）', eff: [S0.d], foot: '不占技能栏' }); }
     else if (c.nw) { const D = SK[c.id]; Object.assign(o, { tag: '新', icon: (cx, cy, rr0) => schoolIcon(D.el, cx, cy, rr0), name: D.n, sub: '新技能 · ' + SCH[D.el].n, body: wrap(D.d, 12), eff: r ? ['+' + Math.round(([1, 1.18, 1.25, 1.34, 1.46][r] - 1) * 100) + '% 伤害'] : [], foot: '占技能栏 · ' + (own + 1) + '/6' }); }
     else { const s = P.skills[c.id], D = SK[c.id]; Object.assign(o, { tag: 'Lv ' + (s.lv + 1), icon: (cx, cy, rr0) => schoolIcon(D.el, cx, cy, rr0), name: D.n, sub: SCH[D.el].n + ' · Lv ' + s.lv + ' → ' + (s.lv + 1), body: c.ex.filter(Boolean), eff: c.txt, foot: '已有技能' }); }
-    const x = x0 + i * (w + gap); drawPick(x, y0, w, h, o, i); BTN['c' + i] = [x, y0, w, h];
+    const [x, y, w] = cardRect(n, i); drawPick(x, y, w, h, o, i); BTN['c' + i] = [x, y, w, h];
   });
   choiceAds('cr', 'cb', y0 + h + 0.7, skFree, ADS.skR - RUN.ads.skR, ADS.skB - RUN.ads.skB, banMode === 'sk');
   skillRow();
@@ -986,7 +1004,7 @@ function drawEvo() {                                                  // 装备�
   for (const k of ['e0', 'e1', 'e2', 'er', 'eb']) delete BTN[k];
   const E = evo, gearK = E.kind === 'gear';
   pickBack(gearK ? (E.lair ? '巢穴首领' : '第 ' + chestN + ' 个') : E.a ? '★'.repeat(E.a.star) : '兵种', E.title, E.sub, E.col);
-  const n = E.opts.length, w = 11, h = 13.2, gap = 1.2, x0 = VW / 2 - (n * w + (n - 1) * gap) / 2, y0 = VH * 0.245;
+  const n = E.opts.length, h = cardRect(n, 0)[3], y0 = cardRect(n, n - 1)[1];
   E.opts.forEach((op, i) => {
     let o;
     if (gearK && op.c) { const st = op.c.st, slot = op.c.slot, col = RAR[op.q].c, cnt = gear[slot].length;
@@ -994,7 +1012,7 @@ function drawEvo() {                                                  // 装备�
     else if (gearK) o = { col: '#ffd04a', r: 0, rar: '', icon: glyphIcon('金', '#ffd34d'), name: '金币', sub: '没有能升的装备了', eff: [op.d] };
     else { const A = E.a, img = A ? (STINT[A.di + '_' + (A.star - 1)] || SPR[A.di].n) : null;
       o = { col: E.col, r: 0, rar: '', icon: img ? (cx, cy, rr0) => { const sc = X(rr0 * 5) / Math.max(img.width, img.height); g.drawImage(img, X(cx) - img.width * sc / 2, X(cy) - img.height * sc / 2, img.width * sc, img.height * sc); } : glyphIcon(op.n[0], E.col), name: op.n, body: wrap(op.d, 12), foot: A ? A.def.n + '（' + ROLE[A.role].n + '）' : '全队都加，可以叠' }; }
-    const x = x0 + i * (w + gap); drawPick(x, y0, w, h, o, i); BTN['e' + i] = [x, y0, w, h];
+    const [x, y, w] = cardRect(n, i); drawPick(x, y, w, h, o, i); BTN['e' + i] = [x, y, w, h];
   });
   if (gearK) choiceAds('er', 'eb', y0 + h + 0.7, 0, ADS.gR - RUN.ads.gR, ADS.gB - RUN.ads.gB, banMode === 'g');
   if (gearK) pickRow('装备', ['ring', 'ring', 'amulet', 'amulet'].map((slot, i) => { const g0 = gear[slot][i % 2]; return g0 ? gearIcon(slot, '#ffe9a0') : null; })); else skillRow();
@@ -1009,19 +1027,20 @@ function overBtns() { const O = RUN.over; if (!O) return [];
   return (O.won && !RUN.endless ? [{ n: '继续（无尽）', sub: '每 5 分钟来一个首领', fn: goEndless }] : []).concat(dbl, [{ n: '再来一局', fn: () => location.reload() }]);
 }
 function lootPage(O) { return O && (O.won || O.done) && !O.lootDone && (RUN.loot.length || RUN.stones) > 0; }   // 结算前先看「战利品」：带出局的装备可以看广告洗炼
-function drawLoot(B) {
+function drawLoot(B) {                                                // 战利品页（竖屏）：每件一行，右边洗炼键
   const L = RUN.loot.slice(0, 6), n = L.length;
   pickBack('战利品', '带出局的装备', '每件可以看一次广告洗炼：35% 升一档品质，没中再 50% 追加一条词条，都没中给 2 颗炼星石', '#ffd77a');
-  const w = 7.6, h = 9.6, gap = 1.0, x0 = VW / 2 - (n * w + (n - 1) * gap) / 2, y0 = VH * 0.25;
-  L.forEach((it, i) => { const x = x0 + i * (w + gap), col = RAR[it.q].c;
-    g.beginPath(); rrect(g, X(x), X(y0), X(w), X(h), X(0.5)); g.fillStyle = '#12152a'; g.fill(); g.lineWidth = X(0.22); g.strokeStyle = col; g.stroke();
-    txt(RAR[it.q].n, x + w / 2, y0 + 1.0, 0.62, col, 'center', '800'); txt(it.slot, x + w / 2, y0 + 2.5, 1.15, '#ffffff', 'center', '900'); txt('局外装备', x + w / 2, y0 + 3.7, 0.55, '#8a93b8', 'center', '700');
-    if (it.aff.length) it.aff.forEach((a, k) => txt(a, x + w / 2, y0 + 5.0 + k * 0.9, 0.6, '#7dffb0', 'center', '800')); else txt('没有副词条', x + w / 2, y0 + 5.0, 0.58, '#6a7398', 'center', '700');
-    if (it.res) txt(it.res, x + w / 2, y0 + h - 1.0, 0.56, it.res.indexOf('没中') === 0 ? '#c9d2ee' : '#ffd77a', 'center', '900');
-    if (it.w) { g.fillStyle = 'rgba(40,46,70,0.6)'; g.beginPath(); rrect(g, X(x + 0.6), X(y0 + h + 0.6), X(w - 1.2), X(1.6), X(0.8)); g.fill(); txt('洗炼过了', x + w / 2, y0 + h + 1.4, 0.68, '#8a8fa8', 'center', '800'); }
-    else adPill('o' + i, '▶ 洗炼 · ' + (i + 1), x + 0.6, y0 + h + 0.6, w - 1.2, 1.6, true, 0.72); });
-  txt('炼星石 ×' + RUN.stones + '（给局外装备升星）', VW / 2, y0 + h + 3.4, 0.8, '#bfe0ff', 'center', '900');
-  const bw = 12, bx = VW / 2 - bw / 2, by = VH * 0.82; g.fillStyle = '#ffd77a'; g.beginPath(); rrect(g, X(bx), X(by), X(bw), X(2.2), X(0.6)); g.fill(); txtF('下一步：结算 · 回车', VW / 2, by + 1.1, 0.9, '#1a1408', 'center', '900'); BTN['o' + (B.length - 1)] = [bx, by, bw, 2.2];
+  const h = 4.3, gap = 0.55, x = 0.8, w = VW - 1.6, y0 = VH * 0.145 + 4.2;
+  L.forEach((it, i) => { const y = y0 + i * (h + gap), col = RAR[it.q].c;
+    g.beginPath(); rrect(g, X(x), X(y), X(w), X(h), X(0.5)); g.fillStyle = '#12152a'; g.fill(); g.lineWidth = X(0.2); g.strokeStyle = col; g.stroke();
+    txt(RAR[it.q].n + ' · 局外装备', x + 0.8, y + 0.95, 0.62, col, 'left', '800'); txt(it.slot, x + 0.8, y + 2.6, 1.3, '#ffffff', 'left', '900');
+    const ax = x + 6.2; if (it.aff.length) it.aff.slice(0, 2).forEach((a, k) => txt(a, ax, y + 1.0 + k * 0.95, 0.68, '#7dffb0', 'left', '800')); else txt('没有副词条', ax, y + 1.0, 0.64, '#6a7398', 'left', '700');
+    if (it.res) txt(it.res, ax, y + h - 0.8, 0.66, it.res.indexOf('没中') === 0 ? '#c9d2ee' : '#ffd77a', 'left', '900');
+    const bw = 6.2, bx = x + w - bw - 0.5, byy = y + (h - 1.6) / 2;
+    if (it.w) { g.fillStyle = 'rgba(40,46,70,0.6)'; g.beginPath(); rrect(g, X(bx), X(byy), X(bw), X(1.6), X(0.8)); g.fill(); txt('洗炼过了', bx + bw / 2, byy + 0.8, 0.72, '#8a8fa8', 'center', '800'); }
+    else adPill('o' + i, '▶ 洗炼 · ' + (i + 1), bx, byy, bw, 1.6, true, 0.76); });
+  const sy = y0 + n * (h + gap) + 0.9; txt('炼星石 ×' + RUN.stones + '（给局外装备升星）', VW / 2, sy, 0.78, '#bfe0ff', 'center', '900');
+  const bw = 15, bx = VW / 2 - bw / 2, by = Math.max(sy + 2, VH - 6); g.fillStyle = '#ffd77a'; g.beginPath(); rrect(g, X(bx), X(by), X(bw), X(2.2), X(0.6)); g.fill(); txtF('下一步：结算 · 回车', VW / 2, by + 1.1, 0.88, '#1a1408', 'center', '900'); BTN['o' + (B.length - 1)] = [bx, by, bw, 2.2];
 }
 function overTest() { const o = QS.get('over'); if (!o) return; if (o === 'win' || o === 'win2') { RUN.wonAt = RUN.wonAt || t; RUN.over = { won: true, lootDone: o === 'win2' }; } else if (o === 'used') { RUN.revived = true; RUN.over = { won: false }; } else if (o === 'end') RUN.over = { won: false, done: true }; else RUN.over = { won: false }; }   // 截图：?over=win 过关结算，?over=die 倒下，?over=used 复活用过了，?over=end 倒下后的结算
 function talentXp() { const b = Math.round(t / 60 * 12) + Math.round(kills / 2 * 0.1) + 40 * RUN.kB + (RUN.wonAt ? 200 : 0); return b * (RUN.dbl ? 2 : 1); }   // docs/02 第 8.1 节：存活 + 击杀（÷ 密度 2）+ 首领 + 胜利
@@ -1039,25 +1058,25 @@ function drawOver() {
       ['招兵', buys + ' 只 · 合成 ' + merges + ' 次'], ['最高星', best + ' 星'],
       ['倒下', '主角 ' + deaths + (RUN.revived ? '（复活 1）' : '') + ' · 兵 ' + lostA], ['带出局', RUN.loot.length + ' 件装备 · 炼星石 ' + RUN.stones],
       ['天赋经验', '+' + talentXp() + (RUN.dbl ? '（看广告翻倍了）' : '')], ['看广告', Object.values(RUN.ads).reduce((a, b) => a + b, 0) + ' 次']];
-    const x0 = VW / 2 - 15, y0 = VH * 0.3; g.fillStyle = 'rgba(18,21,42,0.92)'; g.beginPath(); rrect(g, X(x0 - 1), X(y0 - 1.2), X(32), X(L.length / 2 * 1.45 + 2.3), X(0.5)); g.fill();
-    L.forEach((r, i) => { const x = x0 + (i % 2) * 16, y = y0 + Math.floor(i / 2) * 1.45; txt(r[0], x, y, 0.7, '#aab4d6', 'left', '700'); txt(r[1], x + 4.2, y, 0.74, '#ffffff', 'left', '800'); });
-    const A = RUN.ads; txt('看广告：刷新技能 ' + A.skR + ' · 屏蔽技能 ' + A.skB + ' · 刷新装备 ' + A.gR + ' · 屏蔽装备 ' + A.gB + ' · 凑对 ' + A.pair + ' · 洗炼 ' + A.wash + ' · 复活 ' + A.revive + ' · 翻倍 ' + A.settle, VW / 2, y0 + L.length / 2 * 1.45 + 0.1, 0.6, '#7dffb0', 'center', '700'); }
-  const bw = 10, gap = 1.6, bx0 = VW / 2 - (B.length * bw + (B.length - 1) * gap) / 2, by = VH * (down ? 0.42 : 0.8);
-  B.forEach((b, i) => { const x = bx0 + i * (bw + gap); const T = i === 0 ? txtF : txt; g.fillStyle = i === 0 ? gold2 : b.ad ? 'rgba(46,160,96,0.95)' : 'rgba(40,46,80,0.95)'; g.beginPath(); rrect(g, X(x), X(by), X(bw), X(2.3), X(0.6)); g.fill(); T(b.n, x + bw / 2, by + (b.sub ? 0.85 : 1.15), 0.95, i === 0 ? '#1a1408' : '#ffffff', 'center', '900'); if (b.sub) T(b.sub, x + bw / 2, by + 1.72, 0.55, i === 0 ? '#5a4318' : '#aab4d6', 'center', '700'); T(String(i + 1), x + 0.6, by + 0.5, 0.5, i === 0 ? '#5a4318' : '#aab4d6', 'center', '700'); BTN['o' + i] = [x, by, bw, 2.3]; });
+    const x0 = 1.8, y0 = VH * 0.145 + 3.2, lh = Math.min(1.5, (VH * 0.855 - 15.5) / 14); g.fillStyle = 'rgba(18,21,42,0.92)'; g.beginPath(); rrect(g, X(0.8), X(y0 - 1.0), X(VW - 1.6), X(L.length * lh + 2.8), X(0.5)); g.fill();   // 竖屏：一列
+    L.forEach((r, i) => { const y = y0 + i * lh; txt(r[0], x0, y, 0.76, '#aab4d6', 'left', '700'); txt(r[1], x0 + 5.0, y, 0.8, '#ffffff', 'left', '800'); });
+    const A = RUN.ads, ay = y0 + L.length * lh + 0.1; txt('看广告：刷新技能 ' + A.skR + ' · 屏蔽技能 ' + A.skB + ' · 刷新装备 ' + A.gR + ' · 屏蔽装备 ' + A.gB, VW / 2, ay, 0.62, '#7dffb0', 'center', '700'); txt('凑对 ' + A.pair + ' · 洗炼 ' + A.wash + ' · 复活 ' + A.revive + ' · 翻倍 ' + A.settle, VW / 2, ay + 0.9, 0.62, '#7dffb0', 'center', '700'); }
+  const bw = 16, x = VW / 2 - bw / 2, by0 = down ? VH * 0.36 : VH * 0.145 + 3.2 + 14 * Math.min(1.5, (VH * 0.855 - 15.5) / 14) + 2.8;   // 竖屏：按钮竖着排
+  B.forEach((b, i) => { const by = by0 + i * 2.9; const T = i === 0 ? txtF : txt; g.fillStyle = i === 0 ? gold2 : b.ad ? 'rgba(46,160,96,0.95)' : 'rgba(40,46,80,0.95)'; g.beginPath(); rrect(g, X(x), X(by), X(bw), X(2.3), X(0.6)); g.fill(); T(b.n, x + bw / 2, by + (b.sub ? 0.85 : 1.15), 0.95, i === 0 ? '#1a1408' : '#ffffff', 'center', '900'); if (b.sub) T(b.sub, x + bw / 2, by + 1.72, 0.55, i === 0 ? '#5a4318' : '#aab4d6', 'center', '700'); T(String(i + 1), x + 0.6, by + 0.5, 0.5, i === 0 ? '#5a4318' : '#aab4d6', 'center', '700'); BTN['o' + i] = [x, by, bw, 2.3]; });
 }
-function drawShop() {                                                 // 兽栏：右边常驻 3 格，点买、长按或右键剔除；上面是金币、刷新、招几星
+function drawShop() {                                                 // 兽栏（竖屏）：屏幕下方 3 张卡一排，点买、长按或右键剔除；上面一排小键：刷新、招几星、装备箱、凑对
   for (const k of ['s0', 's1', 's2', 'sr', 'st', 'gb', 'adp']) delete BTN[k];
-  const w = 5.2, h = 3.7, x = VW - w - 0.6, y0 = 6.4; txt('金币 ' + Math.floor(gold), x + w, 4.95, 0.95, '#ffd04a', 'right', '900');
-  pill('sr', '刷新 ' + rerollCost(), x - 5.6, 6.4, 4.8); if (tierMax() > 0) pill('st', '招 ' + (tier + 1) + ' 星', x - 5.6, 8.2, 4.8); txt('剔除 ' + banLeft, x - 3.2, 10.9, 0.7, banLeft ? '#c9d2ee' : '#ff8a7a', 'center', '700');
-  if (banArm) txt('再按 1/2/3 剔除', x - 3.2, 12.0, 0.7, '#ff8a7a', 'center', '800');
-  pill('gb', '装备箱 ' + chestP, x - 5.6, 13.0, 4.8); txt('（B）', x - 3.2, 14.6, 0.6, gold >= chestP ? '#ffd04a' : '#8a8fa8', 'center', '700');   // 金币开装备箱
-  if (allies.length) { const left = ADS.pair - RUN.ads.pair; adPill('adp', '▶ 凑对 ' + left, x - 5.6, 15.4, 4.8, 1.5, left > 0); txt('（G）', x - 3.2, 17.4, 0.6, left > 0 ? '#7dffb0' : '#8a8fa8', 'center', '700'); }   // 看广告刷一手都能合成的（docs/07 第 4 节）
-  for (let i = 0; i < 3; i++) { const c = shop[i], y = y0 + i * (h + 0.35); if (!c) continue; const col = STAR.col[c.star - 1], cost = price(c.star), ok = gold >= cost, pr = press && press.i === i ? clamp((performance.now() - press.t0) / 450, 0, 1) : 0;
-    g.beginPath(); rrect(g, X(x), X(y), X(w), X(h), X(0.5)); g.fillStyle = ok ? 'rgba(24,28,51,0.88)' : 'rgba(24,28,51,0.6)'; g.fill(); g.lineWidth = X(0.2); g.strokeStyle = col; g.stroke();
-    const key = c.di + '_' + (c.star - 1), S = STINT[key] || (STINT[key] = tint(SPR[c.di].n, hexA(col, c.star > 1 ? 0.5 : 0.25))), sc = Math.min(1, 2.6 / (DEFS[c.di].r * 4.4)) * 1.15; g.globalAlpha = ok ? 1 : 0.55; g.drawImage(S, X(x + 1.4) - S.width * sc / 2, X(y + h / 2) - S.height * sc / 2, S.width * sc, S.height * sc); g.globalAlpha = 1;
-    txt(DEFS[c.di].n, x + 3.5, y + 0.95, 0.72, '#ffffff', 'center', '800'); roleIcon(KROLE[c.di], x + 2.85, y + 2.0, 0.32); txt(ROLE[KROLE[c.di]].n, x + 3.85, y + 2.0, 0.6, ROLE[KROLE[c.di]].c, 'center', '700');
-    txt('★'.repeat(c.star) + ' ' + cost, x + 3.5, y + 3.0, 0.62, ok ? '#ffd04a' : '#8a8fa8', 'center', '800'); txt(String(i + 1), x + 0.45, y + 0.6, 0.55, 'rgba(255,255,255,0.5)', 'center', '700');
-    if (allies.some(a => a.di === c.di && a.star === c.star)) txt('可合成', x + w / 2, y - 0.05, 0.55, '#ffe14d', 'center', '900');
+  const gap = 0.4, w = (VW - 1.0 - 2 * gap) / 3, h = 4.0, y = VH - h - 0.5, by = y - 2.05, bw = (VW - 1.0 - 3 * 0.35) / 4;
+  txt('金币 ' + Math.floor(gold), VW - 0.6, by - 0.95, 0.9, '#ffd04a', 'right', '900'); txt('剔除 ' + banLeft + (banArm ? ' · 再按 1/2/3' : '') + ' · 长按卡', 0.6, by - 0.95, 0.6, banArm ? '#ff8a7a' : banLeft ? '#c9d2ee' : '#ff8a7a', 'left', '700');
+  pill('sr', '刷新 ' + rerollCost(), 0.5, by, bw); if (tierMax() > 0) pill('st', '招 ' + (tier + 1) + ' 星', 0.5 + (bw + 0.35), by, bw);
+  pill('gb', '装备箱 ' + chestP, 0.5 + 2 * (bw + 0.35), by, bw);   // 金币开装备箱（B）
+  if (allies.length) { const left = ADS.pair - RUN.ads.pair; adPill('adp', '▶ 凑对 ' + left, 0.5 + 3 * (bw + 0.35), by, bw, 1.5, left > 0); }   // 看广告刷一手都能合成的（docs/07 第 4 节，G）
+  for (let i = 0; i < 3; i++) { const c = shop[i], x = 0.5 + i * (w + gap); if (!c) continue; const col = STAR.col[c.star - 1], cost = price(c.star), ok = gold >= cost, pr = press && press.i === i ? clamp((performance.now() - press.t0) / 450, 0, 1) : 0;
+    g.beginPath(); rrect(g, X(x), X(y), X(w), X(h), X(0.5)); g.fillStyle = ok ? 'rgba(24,28,51,0.9)' : 'rgba(24,28,51,0.62)'; g.fill(); g.lineWidth = X(0.2); g.strokeStyle = col; g.stroke();
+    const key = c.di + '_' + (c.star - 1), S = STINT[key] || (STINT[key] = tint(SPR[c.di].n, hexA(col, c.star > 1 ? 0.5 : 0.25))), sc = Math.min(1, 2.4 / (DEFS[c.di].r * 4.4)) * 1.1; g.globalAlpha = ok ? 1 : 0.55; g.drawImage(S, X(x + 1.6) - S.width * sc / 2, X(y + h / 2) - S.height * sc / 2, S.width * sc, S.height * sc); g.globalAlpha = 1;
+    txt(DEFS[c.di].n, x + w * 0.64, y + 0.9, 0.74, '#ffffff', 'center', '800'); roleIcon(KROLE[c.di], x + w * 0.64 - 0.85, y + 2.0, 0.32); txt(ROLE[KROLE[c.di]].n, x + w * 0.64 + 0.35, y + 2.0, 0.64, ROLE[KROLE[c.di]].c, 'center', '700');
+    txt('★'.repeat(c.star) + ' ' + cost, x + w * 0.64, y + 3.15, 0.66, ok ? '#ffd04a' : '#8a8fa8', 'center', '800'); txt(String(i + 1), x + 0.45, y + 0.55, 0.5, 'rgba(255,255,255,0.5)', 'center', '700');
+    if (allies.some(a => a.di === c.di && a.star === c.star)) { g.fillStyle = '#ffe14d'; g.beginPath(); rrect(g, X(x + w / 2 - 1.6), X(y - 0.45), X(3.2), X(0.8), X(0.3)); g.fill(); txtF('可合成', x + w / 2, y - 0.05, 0.5, '#1a1408', 'center', '900'); }
     if (pr > 0) { g.globalAlpha = 0.5; g.fillStyle = '#ff4a3a'; g.fillRect(X(x), X(y + h - 0.3), X(w * pr), X(0.3)); g.globalAlpha = 1; }
     BTN['s' + i] = [x, y, w, h]; }
 }
@@ -1065,7 +1084,7 @@ function drawLairs() {                                                // 巢穴�
   if (evo || cards || RUN.over) return;
   for (const L of lairs) { const dx = L.x - cam.x, dy = L.y - cam.y, on = Math.abs(dx) < VW / 2 - 1 && Math.abs(dy) < VH / 2 - 1;
     if (on) { if (L.e) txt('巢穴首领', VW / 2 + L.e.x - cam.x, VH / 2 + L.e.y - cam.y - L.e.r * 2.9, 0.7, '#ffb46a', 'center', '900'); else if (t < L.next) txt('巢穴 ' + Math.ceil(L.next - t) + ' 秒后重生', VW / 2 + dx, VH / 2 + dy, 0.6, '#c9a27a', 'center', '700'); continue; }
-    if (!L.e) continue; const a = Math.atan2(dy, dx), k = Math.min((VW / 2 - 2.2) / Math.abs(Math.cos(a) || 1e-6), (VH / 2 - 2.2) / Math.abs(Math.sin(a) || 1e-6)), ax = VW / 2 + Math.cos(a) * k, ay = VH / 2 + Math.sin(a) * k;
+    if (!L.e) continue; const a = Math.atan2(dy, dx), k = Math.min((VW / 2 - 2.2) / Math.abs(Math.cos(a) || 1e-6), (VH / 2 - 2.2) / Math.abs(Math.sin(a) || 1e-6)), ax = clamp(VW / 2 + Math.cos(a) * k, 1.6, VW - 1.6), ay = clamp(VH / 2 + Math.sin(a) * k, 8.5, VH - 11.5);   // 竖屏：箭头不压到顶上的调试键和底下的兽栏
     g.save(); g.translate(X(ax), X(ay)); g.rotate(a); g.fillStyle = '#ff9a3a'; g.beginPath(); g.moveTo(X(0.7), 0); g.lineTo(X(-0.45), X(-0.5)); g.lineTo(X(-0.45), X(0.5)); g.closePath(); g.fill(); g.restore();
     txt('巢穴 ' + Math.round(hyp(dx, dy)) + 'm', ax - Math.cos(a) * 1.6, ay - Math.sin(a) * 1.1, 0.55, '#ffb46a', 'center', '800'); }
 }
@@ -1078,30 +1097,30 @@ function hud() {
   const mm = Math.floor(t / 60), ss = Math.floor(t % 60); if (!(evo || cards || RUN.over)) txt((mm < 10 ? '0' : '') + mm + ':' + (ss < 10 ? '0' : '') + ss, VW / 2, 1.9, 1.6, '#fff');
   if (bossIdx < BOSSES.length && !boss && !(evo || cards || RUN.over)) { const left = Math.max(0, BOSSES[bossIdx].at * 60 - t); txt('首领 ' + Math.floor(left / 60) + ':' + ('0' + Math.floor(left % 60)).slice(-2), VW / 2, 3.35, 0.78, '#ffd9a0', 'center', '700'); }
   txt('Lv ' + P.lv, 0.8, 1.8, 1.1, '#7dffb0', 'left'); txt('击杀 ' + kills, VW - 0.8, 1.8, 1.0, '#fff', 'right');
-  if (combo >= 10) txt('连杀 ×' + combo, VW - 0.8, 3.3, 0.88 * (1 + 0.35 * comboPop), '#ffe14d', 'right');
-  if (boss) { const w = Math.min(VW - 18, 30), bx = X((VW - w) / 2), by = X(3.05), bh = X(0.62); g.fillStyle = 'rgba(18,16,30,0.85)'; g.fillRect(bx - 3, by - 3, X(w) + 6, bh + 6); g.fillStyle = '#ffe9c2'; g.fillRect(bx, by, X(w * boss.lag), bh); g.fillStyle = '#ff4646'; g.fillRect(bx, by, X(w * clamp(boss.hp / boss.max, 0, 1)), bh); }   // 首领血条带残影
-  pill('n', '数量 ×' + N, 0.6, 3.0, 5.2); pill('plus', '强化 +' + PLUS, 0.6, 4.8, 5.2); pill('fx', REDUCE ? '特效 省' : '特效 全', 0.6, 6.6, 5.2); pill('jump', '跳 3 分钟', ARMYM ? 0.6 : VW - 5.8, ARMYM ? 8.4 : 4.4, 5.2);
-  { let y = ARMYM ? 10.8 : 8.7; for (const id in P.skills) { const s = P.skills[id]; schoolIcon(SK[id].el, 1.05, y, 0.42); txt(SK[id].n + ' Lv' + s.lv, 1.65, y, 0.72, '#ffffff', 'left', '700'); y += 1.25; } for (const slot in gear) for (const g0 of gear[slot]) { const st = GST.find(q => q.id === g0.st); txt(GEAR.slotN[slot] + ' ' + st.n + ' ' + gearTxt(st, g0.v), 0.7, y, 0.62, '#ffd04a', 'left', '700'); y += 0.95; } }   // 已学的技能，下面是装备
-  if (banner) { const k = t - banner.t0; if (k > 1.6) banner = null; else { const sc = k < 0.25 ? outBack(k / 0.25, 2.2) : 1; g.globalAlpha = k > 1.3 ? (1.6 - k) / 0.3 : 1; txt(banner.txt, VW / 2, VH * 0.25, 2.3 * sc, '#ffe9a0', 'center', '900'); g.globalAlpha = 1; } }
-  { const needC = (80 + 60 * burstN) * N, k = clamp(charge / needC, 0, 1); roundBtn('burst', '灯爆', VW - 10.6, VH - 3.6, 2.2, k, k >= 1, '#ffe9a0'); }
-  { const k = 1 - clamp(P.dashCd / dashMax(), 0, 1); roundBtn('dash', '冲刺', VW - 4.4, VH - 4.8, 2.7, k, k >= 1, '#9fe3ff'); }
+  if (combo >= 10) txt('连杀 ×' + combo, VW - 0.8, 6.4, 0.88 * (1 + 0.35 * comboPop), '#ffe14d', 'right');
+  if (boss) { const w = VW - 4, bx = X((VW - w) / 2), by = X(3.05), bh = X(0.62); g.fillStyle = 'rgba(18,16,30,0.85)'; g.fillRect(bx - 3, by - 3, X(w) + 6, bh + 6); g.fillStyle = '#ffe9c2'; g.fillRect(bx, by, X(w * boss.lag), bh); g.fillStyle = '#ff4646'; g.fillRect(bx, by, X(w * clamp(boss.hp / boss.max, 0, 1)), bh); }   // 首领血条带残影
+  { const pw = (VW - 1.0 - 3 * 0.35) / 4, py = 4.3; pill('n', '数量 ×' + N, 0.5, py, pw); pill('plus', '强化 +' + PLUS, 0.5 + (pw + 0.35), py, pw); pill('fx', REDUCE ? '特效 省' : '特效 全', 0.5 + 2 * (pw + 0.35), py, pw); pill('jump', '跳 3 分钟', 0.5 + 3 * (pw + 0.35), py, pw); }   // 竖屏：调试键一排放在顶上
+  { let y = 7.5; for (const id in P.skills) { const s = P.skills[id]; schoolIcon(SK[id].el, 1.05, y, 0.42); txt(SK[id].n + ' Lv' + s.lv, 1.65, y, 0.72, '#ffffff', 'left', '700'); y += 1.25; } for (const slot in gear) for (const g0 of gear[slot]) { const st = GST.find(q => q.id === g0.st); txt(GEAR.slotN[slot] + ' ' + st.n + ' ' + gearTxt(st, g0.v), 0.7, y, 0.62, '#ffd04a', 'left', '700'); y += 0.95; } }   // 已学的技能，下面是装备
+  if (banner) { const k = t - banner.t0; if (k > 1.6) banner = null; else { const sc = k < 0.25 ? outBack(k / 0.25, 2.2) : 1; g.globalAlpha = k > 1.3 ? (1.6 - k) / 0.3 : 1; txt(banner.txt, VW / 2, VH * 0.25, Math.min(2.3, (VW - 2) / Math.max(1, banner.txt.length)) * sc, '#ffe9a0', 'center', '900'); g.globalAlpha = 1; } }
+  { const needC = (80 + 60 * burstN) * N, k = clamp(charge / needC, 0, 1); roundBtn('burst', '灯爆', VW - 3.0, VH - 17.6, 1.9, k, k >= 1, '#ffe9a0'); }   // 竖屏：右侧中下方，兽栏上面
+  { const k = 1 - clamp(P.dashCd / dashMax(), 0, 1); roundBtn('dash', '冲刺', VW - 3.3, VH - 12.6, 2.4, k, k >= 1, '#9fe3ff'); }
   if (joy) { g.globalAlpha = 0.28; g.fillStyle = '#fff'; g.beginPath(); g.arc(joy.x * DPR, joy.y * DPR, X(3), 0, TAU); g.fill(); g.globalAlpha = 0.6; g.beginPath(); g.arc(joy.x * DPR + P.mx * X(2.2), joy.y * DPR + P.my * X(2.2), X(1.3), 0, TAU); g.fill(); g.globalAlpha = 1; }
-  else if (!AUTO) { g.globalAlpha = 0.14; g.strokeStyle = '#fff'; g.lineWidth = X(0.18); g.beginPath(); g.arc(X(6.5), X(VH - 6.5), X(3), 0, TAU); g.stroke(); g.globalAlpha = 1; }   // 摇杆跟手，这里只是提示位置
+  else if (!AUTO) { g.globalAlpha = 0.14; g.strokeStyle = '#fff'; g.lineWidth = X(0.18); g.beginPath(); g.arc(X(VW / 2 - 3), X(VH - 15), X(3), 0, TAU); g.stroke(); g.globalAlpha = 1; txt('拖动走位 · 快速一划冲刺', VW / 2 - 3, VH - 15, 0.55, 'rgba(255,255,255,0.35)', 'center', '700'); }   // 摇杆跟手，这里只是提示位置
   const POP = !!(evo || cards || RUN.over);   // 弹窗打开时不画底栏和计时器，免得和弹窗叠在一起
-  if (ARMYM && !POP) { const c = roleCount(); txt('兵 ' + armyN() + ' / ' + capN() + '（坦克 ' + c.tank + ' 治疗 ' + c.heal + ' 输出 ' + c.dps + (downed.length ? '，倒下 ' + downed.length + '：' + Math.ceil(Math.min(...downed.map(D => D.at - t))) + ' 秒后复活' : '') + '）' + (TRI ? '　铁三角 ✓' : ''), VW / 2, VH - 2.1, 0.95, TRI ? '#7dffb0' : '#ffd04a', 'center', '900'); drawShop(); }
-  if (P.skills.loop && !POP) txt('光圈 ' + loops + ' 次' + (loops ? ' · 平均圈住 ' + (capSum / loops).toFixed(1) + ' · 最多 ' + capMax : ''), VW / 2, VH - 0.9, 0.72, '#ffe9a0', 'center', '700');
+  if (ARMYM && !POP) { const c = roleCount(); txt('兵 ' + armyN() + ' / ' + capN() + '（坦克 ' + c.tank + ' 治疗 ' + c.heal + ' 输出 ' + c.dps + (downed.length ? '，倒下 ' + downed.length + '：' + Math.ceil(Math.min(...downed.map(D => D.at - t))) + ' 秒后复活' : '') + '）' + (TRI ? '　铁三角 ✓' : ''), VW / 2, VH - 9.1, 0.72, TRI ? '#7dffb0' : '#ffd04a', 'center', '900'); drawShop(); }
+  if (P.skills.loop && !POP) txt('光圈 ' + loops + ' 次' + (loops ? ' · 平均圈住 ' + (capSum / loops).toFixed(1) + ' · 最多 ' + capMax : ''), VW / 2, VH - 10.1, 0.6, '#ffe9a0', 'center', '700');
   drawLairs();
   if (RUN.over) drawOver(); else if (evo) drawEvo(); else if (cards) drawCards();
-  txt('怪 ' + alive() + ' · 每帧 ' + perf.toFixed(1) + ' 毫秒' + (deaths ? ' · 倒下 ' + deaths : ''), 0.6, VH - 0.8, 0.62, 'rgba(255,255,255,0.75)', 'left', '600');
+  if (!(evo || cards || RUN.over)) txt('怪 ' + alive() + ' · 每帧 ' + perf.toFixed(1) + ' 毫秒' + (deaths ? ' · 倒下 ' + deaths : ''), 0.6, 6.35, 0.5, 'rgba(255,255,255,0.7)', 'left', '600');
 }
 
 // ---------- 输入
-let joy = null; const keys = {};
+let joy = null, flicks = 0; const keys = {}, FLICK = { ms: 220, d: 1.2 };   // 快速一划：0.22 秒内划出 1.2 u 以上再松手
 function cpos(ev) { const r = cv.getBoundingClientRect(); return { x: ev.clientX - r.left, y: ev.clientY - r.top }; }
 cv.addEventListener('pointerdown', ev => { audioOn(); const p = cpos(ev), ux = p.x * DPR / PPU, uy = p.y * DPR / PPU; if (RUN.over) { const B = overBtns(); for (let i = 0; i < B.length; i++) { const b = BTN['o' + i]; if (b && ux >= b[0] && ux <= b[0] + b[2] && uy >= b[1] && uy <= b[1] + b[3]) { B[i].fn(); break; } } return; } const inB = k => { const b = BTN[k]; return b && ux >= b[0] && ux <= b[0] + b[2] && uy >= b[1] && uy <= b[1] + b[3]; };
-  if (evo) { if (evo.kind === 'gear') { if (inB('er')) return gRefresh(); if (inB('eb')) { if (banMode === 'g') banMode = null; else if (RUN.ads.gB < ADS.gB) banMode = 'g'; return; } } for (const k of ['e0', 'e1', 'e2']) { const b = BTN[k]; if (b && ux >= b[0] && ux <= b[0] + b[2] && uy >= b[1] && uy <= b[1] + b[3]) { popPick(+k[1]); break; } } return; } if (cards) { if (inB('cr')) return skRefresh(); if (inB('cb')) { if (banMode === 'sk') banMode = null; else if (RUN.ads.skB < ADS.skB) banMode = 'sk'; return; } for (let i = 0; i < 3; i++) { const b = BTN['c' + i]; if (b && ux >= b[0] && ux <= b[0] + b[2] && uy >= b[1] && uy <= b[1] + b[3]) choose(i); } return; } for (const k in BTN) { if ((k[0] === 'c' && k.length === 2) || k[0] === 'e') continue; const b = BTN[k]; if (ux >= b[0] && ux <= b[0] + b[2] && uy >= b[1] && uy <= b[1] + b[3]) { if (k[0] === 's' && k.length === 2 && k !== 'sr' && k !== 'st') { if (ev.button === 2) ban(+k[1]); else press = { i: +k[1], id: ev.pointerId, t0: performance.now() }; return; } if (k === 'sr') reroll(); else if (k === 'adp') adPair(); else if (k === 'gb') buyChest(); else if (k === 'st') setTier(tier + 1 > tierMax() ? 0 : tier + 1); else if (k === 'burst') burst(); else if (k === 'dash') dash(); else if (k === 'fx') REDUCE = !REDUCE; else if (k === 'n') N = N === 1 ? 2 : N === 2 ? 3 : 1; else if (k === 'plus') { let i = 0; for (let j = 0; j < TIERS.length; j++) if (PLUS >= TIERS[j][0]) i = j; PLUS = TIERS[(i + 1) % TIERS.length][0]; } else if (k === 'jump') jumpTo(Math.min(15, Math.floor(t / 180) * 3 + 3)); return; } } if (joy) return; joy = { id: ev.pointerId, x: p.x, y: p.y }; cv.setPointerCapture(ev.pointerId); });   // 已有手指在摇杆上时，其他手指只能按按钮，不抢摇杆（#18）
+  if (evo) { if (evo.kind === 'gear') { if (inB('er')) return gRefresh(); if (inB('eb')) { if (banMode === 'g') banMode = null; else if (RUN.ads.gB < ADS.gB) banMode = 'g'; return; } } for (const k of ['e0', 'e1', 'e2']) { const b = BTN[k]; if (b && ux >= b[0] && ux <= b[0] + b[2] && uy >= b[1] && uy <= b[1] + b[3]) { popPick(+k[1]); break; } } return; } if (cards) { if (inB('cr')) return skRefresh(); if (inB('cb')) { if (banMode === 'sk') banMode = null; else if (RUN.ads.skB < ADS.skB) banMode = 'sk'; return; } for (let i = 0; i < 3; i++) { const b = BTN['c' + i]; if (b && ux >= b[0] && ux <= b[0] + b[2] && uy >= b[1] && uy <= b[1] + b[3]) choose(i); } return; } for (const k in BTN) { if ((k[0] === 'c' && k.length === 2) || k[0] === 'e') continue; const b = BTN[k]; if (ux >= b[0] && ux <= b[0] + b[2] && uy >= b[1] && uy <= b[1] + b[3]) { if (k[0] === 's' && k.length === 2 && k !== 'sr' && k !== 'st') { if (ev.button === 2) ban(+k[1]); else press = { i: +k[1], id: ev.pointerId, t0: performance.now() }; return; } if (k === 'sr') reroll(); else if (k === 'adp') adPair(); else if (k === 'gb') buyChest(); else if (k === 'st') setTier(tier + 1 > tierMax() ? 0 : tier + 1); else if (k === 'burst') burst(); else if (k === 'dash') dash(); else if (k === 'fx') REDUCE = !REDUCE; else if (k === 'n') N = N === 1 ? 2 : N === 2 ? 3 : 1; else if (k === 'plus') { let i = 0; for (let j = 0; j < TIERS.length; j++) if (PLUS >= TIERS[j][0]) i = j; PLUS = TIERS[(i + 1) % TIERS.length][0]; } else if (k === 'jump') jumpTo(Math.min(15, Math.floor(t / 180) * 3 + 3)); return; } } if (joy) return; joy = { id: ev.pointerId, x: p.x, y: p.y, t0: performance.now() }; cv.setPointerCapture(ev.pointerId); });   // 已有手指在摇杆上时，其他手指只能按按钮，不抢摇杆（#18）
 cv.addEventListener('pointermove', ev => { if (!joy || ev.pointerId !== joy.id) return; const p = cpos(ev), R = X(2.2) / DPR; let dx = (p.x - joy.x) / R, dy = (p.y - joy.y) / R; const l = hyp(dx, dy); if (l > 1) { dx /= l; dy /= l; } P.mx = dx; P.my = dy; });
-const up = ev => { if (press && ev.pointerId === press.id) { const long = performance.now() - press.t0 >= 450; if (long) ban(press.i); else buy(press.i); press = null; } if (joy && ev.pointerId === joy.id) { joy = null; P.mx = P.my = 0; } };   // 兽栏：短按买，长按剔除
+const up = ev => { if (press && ev.pointerId === press.id) { const long = performance.now() - press.t0 >= 450; if (long) ban(press.i); else buy(press.i); press = null; } if (joy && ev.pointerId === joy.id) { const p = cpos(ev), dx = (p.x - joy.x) * DPR / PPU, dy = (p.y - joy.y) * DPR / PPU, d = hyp(dx, dy); if (performance.now() - joy.t0 < FLICK.ms && d > FLICK.d) { P.mx = dx / d; P.my = dy / d; dash(); flicks++; } joy = null; P.mx = P.my = 0; } };   // 兽栏：短按买，长按剔除；摇杆快速一划再松手 = 朝那个方向冲刺
 cv.addEventListener('contextmenu', ev => ev.preventDefault()); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 const kb = () => { if (joy || AUTO) return; P.mx = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0); P.my = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0); };
 addEventListener('keydown', e => { const k = e.key.toLowerCase(), first = !keys[k] && !e.repeat; keys[k] = 1; if (k === ' ') e.preventDefault(); if (!first) return;   // 按住时浏览器会重复发按键：只认第一下，松开再按才算下一次（#18）
@@ -1117,7 +1136,7 @@ resize(); P.skills.bolt = newSkill('bolt', 0); if (ARMYM) { rollShop(); setBanne
 if (QS.get('guard') === '1') for (const id of ['shield', 'heal', 'haste']) P.skills[id] = newSkill(id, 0);   // ?guard=1 开局就带三个保命技能（试玩、截图用）
 if (T0 > 0) jumpTo(T0);
 if (SEEK > 0) { SEEKING = true; const a = performance.now(); const n = Math.round(SEEK * 60); for (let i = 0; i < n; i++) step(1 / 60); overTest(); const b = performance.now(); for (let i = 0; i < 20; i++) draw(); const c = performance.now(); SEEKING = false; perf = (b - a) / n + (c - b) / 20;
-  document.title = 'OK ' + JSON.stringify({ t: Math.round(t), lv: P.lv, downs: lostA, downBy: JSON.stringify(downBy), downNow: downed.length, teleN, teleHits, ads: JSON.stringify(RUN.ads), loot: RUN.loot.map(it => RAR[it.q].n + it.slot).join(' '), stones: RUN.stones, lairK, lairLog: lairLog.join(' '), bossLog: bossLog.join(' '), wonAt: Math.round(RUN.wonAt), over: RUN.over ? (RUN.over.won ? 'won' : 'down') : '', chestN, spentG, goldIn: Math.round(goldIn), kills2: kills, gs: Object.keys(GS).map(k => k + Math.round(GS[k] * 100) / 100).join(' '), kills, aKills, hst: JSON.stringify(P.st), alive: alive(), ents: ents.length, orbs: orbs.length, parts: parts.length, deaths, hits, allies: allies.length, stars: [1, 2, 3, 4, 5].map(k => allies.filter(a => a.star === k).length).join('/'), roles: JSON.stringify(roleCount()), tri: TRI, best, gold: Math.floor(gold), spent, buys, merges, lostA, evos, buffs: JSON.stringify(buffs), skills2: Object.keys(P.skills).join(' '), loops, capAvg: +(capSum / Math.max(1, loops)).toFixed(1), capMax, skills: Object.keys(P.skills).map(k => k + P.skills[k].lv).join(' '), enc: +(encN / Math.max(1, encT)).toFixed(3), stepMs: +((b - a) / n).toFixed(3), drawMs: +((c - b) / 20).toFixed(2), W, H, VW: +VW.toFixed(1), decals: decals.length }); }
+  document.title = 'OK ' + JSON.stringify({ t: Math.round(t), lv: P.lv, downs: lostA, downBy: JSON.stringify(downBy), downNow: downed.length, teleN, teleHits, ads: JSON.stringify(RUN.ads), loot: RUN.loot.map(it => RAR[it.q].n + it.slot).join(' '), stones: RUN.stones, lairK, flicks, lairLog: lairLog.join(' '), bossLog: bossLog.join(' '), wonAt: Math.round(RUN.wonAt), over: RUN.over ? (RUN.over.won ? 'won' : 'down') : '', chestN, spentG, goldIn: Math.round(goldIn), kills2: kills, gs: Object.keys(GS).map(k => k + Math.round(GS[k] * 100) / 100).join(' '), kills, aKills, hst: JSON.stringify(P.st), alive: alive(), ents: ents.length, orbs: orbs.length, parts: parts.length, deaths, hits, allies: allies.length, stars: [1, 2, 3, 4, 5].map(k => allies.filter(a => a.star === k).length).join('/'), roles: JSON.stringify(roleCount()), tri: TRI, best, gold: Math.floor(gold), spent, buys, merges, lostA, evos, buffs: JSON.stringify(buffs), skills2: Object.keys(P.skills).join(' '), loops, capAvg: +(capSum / Math.max(1, loops)).toFixed(1), capMax, skills: Object.keys(P.skills).map(k => k + P.skills[k].lv).join(' '), enc: +(encN / Math.max(1, encT)).toFixed(3), stepMs: +((b - a) / n).toFixed(3), drawMs: +((c - b) / 20).toFixed(2), W, H, VW: +VW.toFixed(1), decals: decals.length }); }
 if (QS.get('cards') === '1') { pend = 1; cards = makeCards(); }
 if (!(SEEK > 0)) overTest();
 if (QS.get('loot') === 'demo') { RUN.loot.push({ slot: '兜帽', q: 0, aff: [] }, { slot: '手套', q: 1, aff: ['暴击 +1%'] }, { slot: '法杖', q: 0, aff: [] }); RUN.stones = 5; }   // ?loot=demo 截图看战利品页
