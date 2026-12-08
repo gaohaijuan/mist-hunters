@@ -1,0 +1,26 @@
+A monster design sheet for an original 2D mobile horde-survivor game: the nine small monsters of Map 1, "Mistwood Meadow". Players see these creatures at a tiny size in huge crowds and can also recruit them as allies, so every monster must be instantly recognizable and impossible to confuse with another: each one has its OWN silhouette, its OWN main color and ONE exaggerated signature feature that shows what it does in battle.
+
+LAYOUT: a clean 3 x 3 grid, one monster per cell, each centered in its cell with wide empty space around it, nothing touching or overlapping, all facing the viewer in the same 3/4 top-down front view, each with a small soft ellipse shadow under it. Relative sizes matter and are described below.
+
+ROW 1, left to right:
+1. MIST WISP (basic biter, small): a teardrop-shaped ghost of purple mist #8A63E8 with a curled wispy tail on top like a flame, two huge white oval eyes and a tiny open mouth with two fangs. Round and simple; the mascot of the horde.
+2. MIST BAT (fast flyer, the smallest): a tiny round body in hot pink-magenta #E0489A, two very large pointed ears and wide thin wings spread open, one fang. Light and thin; the silhouette is a wide flat "M" shape.
+3. MOSS BEETLE (tank, medium, wide and low): a broad dome shell in teal #1FA89A covered on top with a thick cushion of bright green moss and two tiny mushrooms, short stubby legs, small yellow eyes peeking from under the shell rim like from under a helmet. The silhouette is a wide half-circle; it looks hard to hurt.
+
+ROW 2, left to right:
+4. SPORE SHROOM (ranged shooter, medium, upright): a cream-colored stalk body with small feet and a big red cap #E8503A with white dots; the cap has a round cannon-like hole on top puffing a small cloud of orange spores, and its cheeks are puffed as if about to spit. The silhouette is a classic mushroom.
+5. SPROUT FOLK (healer, small, soft and round): a warm butter-yellow #FFE27A round little villager (the body must be yellow, NOT green, so that it stands out on green grass) with rosy cheeks and a single big bright green leaf sprouting from its head, closed happy eyes, holding a tiny glowing green bud in both hands, a few small green plus-shaped sparkles around it. Clearly gentle and helpful.
+6. STONE GOLEM (heavy tank, the biggest of the nine, about 1.6 times the Mist Wisp): a square blocky body of blue-gray stone #7D8799 with very wide shoulders, two huge forearms shaped like stone shields held in front, a small head sunk between the shoulders with two glowing orange eyes, a patch of moss on one shoulder. The silhouette is a wide square.
+
+ROW 3, left to right:
+7. HORN CHARGER (charging attacker, medium): a stocky orange #E0812B boar-like beast leaning forward on four short legs, with ONE oversized ivory horn on its nose, as long as its body, pointing forward, angry white eyes, a small puff of dust behind its back legs. The silhouette is a wedge pointing forward.
+8. MIST WITCH (ranged caster, medium, tall and thin): a small figure in a long pale mist-white #EEF1F6 robe with soft light-blue shading and a very tall crooked pointed hat of the same mist-white, the hem of the robe fading into curls of white mist instead of feet, a pitch-dark face opening with two round glowing cyan eyes, holding a staff topped with a glowing yellow #FFD84D star. It must NOT be purple or indigo anywhere. The silhouette is a tall narrow triangle.
+9. SHADE REAVER (heavy melee brute, large, about 1.4 times the Mist Wisp): a hunched crimson #B8324A creature with two long curved blade-like claws, one on each arm, a torn dark scarf, a jagged grin and narrow yellow eyes. The silhouette is a wide "W" made by the two raised blades.
+
+RULES FOR ALL NINE: no two monsters share a main color or a silhouette. Each uses at most three colors. Each has big readable eyes and a clear expression. Each must still be recognizable when shrunk to 40 pixels tall and when seen in black-and-white.
+
+BACKGROUND: one flat plain light gray #D9DDE5 everywhere, no ground, no scenery, no frames, no grid lines.
+
+RENDERING STYLE: the attached reference image is the previous version of this same sheet. Keep monsters 1 to 4 and 6 to 9 exactly as they are drawn there (same designs, colors, poses and positions), including the mist-white Mist Witch. Recolor only monster 5, the Sprout Folk: its body becomes butter-yellow as described above, while its green leaf, green bud and green plus-shaped sparkles stay. Same polished hand-painted 2D cartoon game art, chunky rounded shapes, thick dark colored outlines, soft top-left lighting with a small highlight, juicy saturated friendly colors. Cute but dangerous, not scary, not realistic.
+
+Square image. No text, no letters, no numbers, no labels, no UI, no watermark, no logos. Do not reference or imitate any existing game or any existing creature design.
