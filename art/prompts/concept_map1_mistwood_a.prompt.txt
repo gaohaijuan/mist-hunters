@@ -1,0 +1,19 @@
+A portrait 9:16 gameplay concept illustration for an original 2D mobile horde-survivor game. It shows exactly what the player sees in the middle of a run on Map 1, "Mistwood Meadow", a bright open meadow inside a misty forest in daylight. It must look like a real in-game moment seen through the game camera, with NO interface at all.
+
+CAMERA: flat top-down 3/4 game view (orthographic, like a 2D game screenshot). The whole image is ground seen from above; no horizon, no sky. Every character is a small 3/4 front-facing sprite standing on the ground with a soft dark ellipse shadow under it.
+
+HERO (exactly one, horizontally centered, at 55% from the top, about 5% of the image height): a tiny cute mage with a big round head, a hooded robe in saturated blue-violet #4A5BE0 with orange #FF9A2E trim, holding a wooden staff in one hand and a glowing brass lantern in the other. Around the hero on the ground is the LANTERN LIGHT: a soft warm circle of light with a thin pale-gold rim, radius about one third of the image width.
+
+ENEMY HORDE (70 to 90 small monsters, each the same size as the hero or smaller, pouring in from every edge of the image, densest at the top and the two sides, leaving small gaps to dodge through): round purple mist spirits #8A63E8 with two big white eyes; small violet bats #A04BD0 with spread wings; teal moss beetles #1FA89A with a dome shell; red-capped spore mushrooms #E8503A with cream stems and tiny feet; pink-gray hooded mist folk #C98BB0. Monsters inside the lantern circle are fully colored and crisp; monsters outside it are slightly veiled by pale mist.
+
+TAMED ALLIES (exactly 7, fighting right next to the hero, this is the game's signature): the same monster species, but each one stands on a glowing ring painted on the ground and has two or three tiny gold stars floating above its head. Two big blue stone golems #5C8FE6 on blue rings #3A8BFF stand in front as tanks; three purple mist spirits on green rings #4CD964 bite enemies; one green-tinted healer mushroom on a green ring stays behind the hero; one violet bat on a blue ring flies beside the hero. The allies face outward and clearly fight the enemy horde.
+
+BOSS (exactly one, in the upper third, about five times the hero's size): a horned mist beast with a dark crimson #6A1F3A round body, gold #F2B632 horns and a small gold crown, angry yellow eyes. On the ground in front of it, a large translucent red #FF3B2A warning circle with a brighter red rim reaches toward the hero, plus two smaller red warning circles nearby (its attack telegraphs).
+
+SPELLS IN THE AIR: three orange fireballs with short flame trails flying from the hero toward the horde, one small explosion; one pale-cyan ice ring bursting around a cluster of frozen blue-white monsters; one jagged yellow lightning chain linking four monsters. Scattered on the ground: small green diamond-shaped experience gems and a few gold coins.
+
+GROUND: bright soft grass #8FD06A with gentle lighter and darker patches, tiny pale pebbles and small clover shapes, thin white mist wisps near the edges. Only at the very edges: two mossy tree stumps, a few pale-blue mist flowers, one broken stone lantern post. The ground is calm, low-contrast and never more saturated than the characters. Keep the bottom 18% of the image calmer, with fewer monsters and no props.
+
+RENDERING STYLE: polished hand-painted 2D cartoon game art with a premium mobile-game finish. Chunky rounded shapes, thick dark colored outlines on every character, two or three main colors per creature, big expressive eyes, soft top-left lighting with a small highlight on each character, juicy saturated friendly colors, glowing spell effects. Every character stays readable at a tiny size. Not flat vector, not pixel art, not realistic, not 3D render.
+
+No text, no letters, no numbers, no UI, no buttons, no health bars, no icons, no frames, no watermark, no logos. Do not reference or imitate any existing game.
