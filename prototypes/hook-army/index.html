@@ -20,7 +20,7 @@ canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);touch-a
    中后期可以花更多金币直接招 2 星（6 分钟起）、3 星（10 分钟起）。长按或右键兽栏里的卡 = 剔除这种怪（本局不再出现在兽栏，默认 2 次，?ban=3 试 3 次）。
    主角自己放法术（升级三选一），「光圈」是其中一个可选技能。打死首领、开宝箱（精英掉）给兵种能力三选一；合成 4 星二选一能力，合成 5 星二选一终极技能。
    键盘：1/2/3 招募、R 刷新、T 切换招几星、X 再按 1/2/3 = 剔除。上一版「圈怪成军」（画圈收兵、三只合一只、叛变）已取代，见 docs/06 和 PR #30、#31。从爽感样机 prototypes/feel 复制改出来，手感、怪潮、技能照旧。
-   ?evo=1 打开时弹一次兵种能力三选一，?evo=4 / ?evo=5 弹四星能力 / 五星终极技能（截图用）。?ban=3 剔除 3 次。?guard=1 开局带护盾、治疗、疾跑，?evo=guard 截图看三张保命技能卡，?xpa=0.5 兵杀给一半经验。?mode=burst 关掉兽栏（只有主角，对比用）。?pure=1 升级只出光圈的词条。
+   ?evo=1 打开时弹一次兵种能力三选一，?evo=4 / ?evo=5 弹四星能力 / 五星终极技能（截图用）。?ban=3 剔除 3 次。?guard=1 开局带护盾、治疗、疾跑，?evo=guard 截图看三张保命技能卡，?xpa=0.5 兵杀给一半经验。?seed=77 换随机种子。?nobuy=1 自动走位不招兵。?mode=burst 关掉兽栏（只有主角，对比用）。?pure=1 升级只出光圈的词条。
    以下是爽感样机原有说明（docs/04-爽感.md）。占位图形全是代码画的，只用来定视角、大小、数量和打击反馈。
    参数：?auto=1 自动走位  ?n=1 数量按对标原样（默认 ×3）  ?t=6 从第 6 分钟开始  ?plus=13 强化发光档  ?seek=95 无窗口截图用
    ?auto=2 只绕大圈走、不躲不冲刺（量溜怪时被打中几次，页面标题里的 hits、enc）  ?n=1 / ?n=3 数量档（默认 2）
@@ -32,7 +32,7 @@ let N = QS.get('n') === '1' ? 1 : QS.get('n') === '3' ? 3 : 2,   // 数量档默
 window.onerror = (m, s, l) => { document.title = 'ERR ' + m + ' @' + l; };
 
 // ---------- 小工具
-let seed = 20261207;
+let seed = parseInt(QS.get('seed') || '20261207', 10);   // ?seed=77 换随机种子
 function rnd() { seed = seed + 0x6D2B79F5 | 0; let x = Math.imul(seed ^ seed >>> 15, 1 | seed); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; }
 const rr = (a, b) => a + (b - a) * rnd(), clamp = (v, a, b) => v < a ? a : v > b ? b : v, hyp = Math.hypot, TAU = Math.PI * 2;
 const outCubic = x => 1 - Math.pow(1 - x, 3), outBack = (x, s = 1.7) => 1 + (s + 1) * Math.pow(x - 1, 3) + s * Math.pow(x - 1, 2);
@@ -62,6 +62,7 @@ const DEFS = [
 const NK = 9, BOSS_DI = 12;
 const BOSSES = [{ at: 3, hp: 3600, dmg: 22, spd: 4.5, sk: ['slam', 'charge'], cd: 5 }, { at: 6, hp: 9000, dmg: 30, spd: 4.8, sk: ['slam', 'meteor', 'charge'], cd: 4.5 }, { at: 9, hp: 17000, dmg: 38, spd: 4.3, sk: ['breath', 'quake', 'meteor'], cd: 4 },
   { at: 12, hp: 28000, dmg: 46, spd: 5.0, sk: ['slam', 'meteor', 'charge', 'breath', 'quake'], cd: 3.6, wm: 0.85 }, { at: 16, hp: 52500, dmg: 54, spd: 5.3, sk: ['slam', 'meteor', 'charge', 'breath', 'quake'], cd: 3.2, wm: 0.8, dbl: 0.5 }];   // sk 地板技能，cd 间隔，wm 预警时间倍数，dbl 一次放两招的概率
+const BOSSK = { hpX: [2, 2.5, 3, 4, 5], rage: 0.5, spd: 1.35, dmg: 1.3, cd: 0.6, w: 0.85, dbl: 0.35 };   // 用户 12-08：首领血按第几个首领 ×2 / 2.5 / 3 / 4 / 5（后期兵强，越往后加得越多）；血低于一半狂暴（移速、近身伤害、出招间隔、预警时间、一次两招的概率）
 const BSK = { slam: { n: '砸地', w: 1.2, p: 0.45 }, meteor: { n: '落石', w: 1.4, p: 0.35 }, charge: { n: '冲锋', w: 1.0, p: 0.5 }, quake: { n: '震地环', w: 1.4, p: 0.45 }, breath: { n: '喷吐', w: 1.0, p: 0.4 } };   // 首领地板技能（用户 12-08，docs/06 第 4.4 节）：预警 w 秒后砸下，伤害 = 主角生命上限 × p
 // ---------- 技能（docs/03 第 4 节、docs/02 第 5、6 节）。样机做了 8 个；火印、冰刺、冰塔、电场和 8 级觉醒没做
 const SCH = { light: { n: '光圈', c: '#ffe9a0' }, fire: { n: '火系', c: '#ff7a1a' }, frost: { n: '冰系', c: '#3cc8ff' }, storm: { n: '雷系', c: '#b98cff' }, shield: { n: '保命', c: '#7dffb0' }, heal: { n: '保命', c: '#7dffb0' }, haste: { n: '保命', c: '#7dffb0' } };
@@ -119,7 +120,7 @@ const HSTAT = { hp: { n: '生命', ic: '命', d: '生命上限 +15%', max: 5 }, 
 // ---------- 状态
 let t = 0, kills = 0, deaths = 0, budget = 3, Kc = 0, nextWave = 60, lastWave = -1, nextElite = 240, bossIdx = 0, boss = null;
 let charge = 0, burstN = 0, combo = 0, comboT = 0, comboPop = 0, freeze = 0, trauma = 0, hurtA = 0, whiteFlash = 0, banner = null, recycled = 0;
-const downBy = {}; let BYA = false, aKills = 0, aIn = 0, teleHits = 0, teleN = 0, teleTold = false; let cards = null, pend = 0, hits = 0, encN = 0, encT = 0; let punch = 0, aberr = 0, slowS = 1, slowT = 0, stopT = -9, fxB = 0, annCd = 0;
+const downBy = {}, bossLog = []; let BYA = false, aKills = 0, aIn = 0, teleHits = 0, teleN = 0, teleTold = false; let cards = null, pend = 0, hits = 0, encN = 0, encT = 0; let punch = 0, aberr = 0, slowS = 1, slowT = 0, stopT = -9, fxB = 0, annCd = 0;
 const P = { st: {}, sh: 0, shMax: 0, hotT: 0, hotV: 0, rushT: 0, x: 0, y: 0, hp: 215, max: 215, lv: 1, xp: 0, dm: 1, flash: 0, inv: 0, mx: 0, my: 0, face: 1, bob: 0, ma: 0, moving: 0, skills: {}, lag: 1, hold: 0, hacc: 0, dashT: 0, dashCd: 0, ddx: 1, ddy: 0, cast: 0, dust: 0 };
 const tele = [], ents = [], shots = [], parts = [], rings = [], floats = [], orbs = [], zones = [], arcs = [], delayed = [], decals = [], ghosts = [], rk = [];
 const cam = { x: 0, y: 0 };
@@ -226,15 +227,16 @@ function setBanner(txt) { banner = { txt, t0: t }; }
 // ---- 首领地板技能：先画红色预警区（由里往外填满），填满就砸下，伤害很高，要走开或冲刺躲（冲刺无敌也算）
 function bossAI(e, dt) {
   const B = BOSSES[e.bi] || BOSSES[0]; e.bw = Math.max(0, (e.bw || 0) - dt); e.bcd -= dt;
+  if (!e.rage && e.hp < e.max * BOSSK.rage) { e.rage = true; e.spd *= BOSSK.spd; e.dmg *= BOSSK.dmg; setBanner('首领狂暴！'); shake(0.6); whiteFlash = 0.12; ring(e.x, e.y, 1, 12, 0.5, '#ff3b2a', 1.4); sparks(e.x, e.y - e.r, 24, '#ff5a3a', 18, 0.6); floater(e.x, e.y - e.r * 2.6, '狂暴', '#ff3b2a', 1.6, 1.2); sfx('burst'); e.bcd = Math.min(e.bcd, 0.8); }   // 后半段狂暴
   if (e.bcd > 0 || e.bw > 0 || e.chg > 0) return;
   const pick = no => { const L = B.sk.filter(k => k !== no); return L[(rnd() * L.length) | 0]; };
-  const k = pick(e.blast); e.blast = k; bossCast(e, k); if (B.dbl && rnd() < B.dbl) bossCast(e, pick(k));
-  e.bcd = B.cd * (e.hp < e.max * 0.5 ? 0.75 : 1);
+  const k = pick(e.blast); e.blast = k; e.casts = (e.casts || 0) + 1; bossCast(e, k); if (rnd() < (B.dbl || 0) + (e.rage ? BOSSK.dbl : 0)) bossCast(e, pick(k));
+  e.bcd = B.cd * (e.rage ? BOSSK.cd : 1);
 }
 function bossCast(e, k) {
-  const B = BOSSES[e.bi] || BOSSES[0], S = BSK[k], w = S.w * (B.wm || 1), il = hyp(P.mx, P.my), vs = il > 0.12 ? HERO_SPD * heroSpd() * Math.min(1, il) / il : 0, ax = P.x + P.mx * vs * w * 0.7, ay = P.y + P.my * vs * w * 0.7, dx = ax - e.x, dy = ay - e.y,   // 预判：瞄主角 0.7 个预警时间后会到的地方
+  const B = BOSSES[e.bi] || BOSSES[0], S = BSK[k], w = S.w * (B.wm || 1) * (e.rage ? BOSSK.w : 1), il = hyp(P.mx, P.my), vs = il > 0.12 ? HERO_SPD * heroSpd() * Math.min(1, il) / il : 0, ax = P.x + P.mx * vs * w * 0.7, ay = P.y + P.my * vs * w * 0.7, dx = ax - e.x, dy = ay - e.y,   // 预判：瞄主角 0.7 个预警时间后会到的地方
     d = hyp(dx, dy) || 1, ux = dx / d, uy = dy / d; e.bw = Math.max(e.bw, w); teleN++;
-  floater(e.x, e.y - e.r * 2.2, S.n, '#ff6a5a', 1.3, 1.0); if (!teleTold) { teleTold = true; setBanner('首领放技能：躲开红色区域'); }
+  const two = e.lct === t; e.lct = t; floater(e.x, e.y - e.r * 2.2 - (two ? 1.6 : 0), S.n, '#ff6a5a', 1.3, 1.0);   // 一次两招：第二个名字往上错开 if (!teleTold) { teleTold = true; setBanner('首领放技能：躲开红色区域'); }
   const T = o => tele.push(Object.assign({ k, t0: t, w, p: S.p }, o));
   if (k === 'slam') T({ sh: 'c', x: ax, y: ay, r: 4.2 });
   else if (k === 'meteor') for (let i = 0; i < 6; i++) { const a = rr(0, TAU), q = i > 2 ? rr(2.5, 8) : 0, f = i === 0 ? 0 : i === 1 ? 0.6 : i === 2 ? 1.1 : 0; T({ sh: 'c', x: P.x + (ax - P.x) * f + Math.cos(a) * q, y: P.y + (ay - P.y) * f + Math.sin(a) * q, r: 2.4, w: w + i * 0.12 }); }   // 落石：脚下、前进路线上两个，其余散在周围
@@ -298,7 +300,7 @@ function spawnPos(bias) { const a = (P.moving && rnd() < bias) ? P.ma + rr(-1.2,
 function spawn(di, x, y) {
   const d = DEFS[di], m = t / 60, small = !d.elite && !d.boss;
   let hp, dmg, spd;
-  if (d.boss) { const b = BOSSES[bossIdx]; hp = b.hp * 5.75 * ZC; dmg = b.dmg * Math.sqrt(ZC); spd = b.spd; }
+  if (d.boss) { const b = BOSSES[bossIdx]; hp = b.hp * 5.75 * ZC * BOSSK.hpX[Math.min(bossIdx, 4)]; dmg = b.dmg * Math.sqrt(ZC); spd = b.spd; }
   else { hp = d.hp * (d.elite ? 4.8 * Pe(m) : 4.95 * Pm(m)) * ZC / (small ? N : 1); dmg = d.dmg * (d.elite ? 1 : 1.25) * Qm(m) * Math.sqrt(ZC) / (small ? N : 1); spd = d.spd * MOB_SPD; }
   const e = { di, def: d, x, y, r: d.r, hp, max: hp, dmg, spd, iv: d.iv, atk: d.iv * 0.5, cast: d.iv * 0.6, kx: 0, ky: 0, flash: 0, frz: 0, burn: 0, bt: 0, bdps: 0, ch: 0, cht: 0, shk: 0, rcd: 0, dead: 0, ph: rr(0, 6), aura: false, fa: 0, fc: 0, ft: 0, chg: 0, cvx: 0, cvy: 0, dx: 0, dy: 0, sq: 0, lag: 1, hold: 0, barT: 0, el: 'none', lw: 0, lrest: 0, lax: 0, lay: 0 };
   ents.push(e); return e;
@@ -313,7 +315,7 @@ function spawnTick(dt, m) {
   let smalls = 0; for (let i = 0; i < ents.length; i++) if (!ents[i].dead && !ents[i].def.elite && !ents[i].def.boss) smalls++;
   const floor = Math.floor(Math.min((4 + 1.6 * m) * N * bk, 36 * N)); for (let i = 0; i < Math.min(floor - smalls, 3 * N) && n < cap; i++, n++) { const p = spawnPos(0); spawn(pickKind(m), p[0], p[1]); }
   if (t >= nextElite) { const c = []; for (let i = NK; i < BOSS_DI; i++) if (DEFS[i].t0 <= m) c.push(i); if (c.length && n < cap) { const p = spawnPos(0); spawn(c[(rnd() * c.length) | 0], p[0], p[1]); setBanner('精英来袭'); } nextElite = t + Math.max(55 - 2.5 * m, 25); }
-  if (bossIdx < BOSSES.length && m >= BOSSES[bossIdx].at && !boss) { const p = spawnPos(0); boss = spawn(BOSS_DI, p[0], p[1]); boss.bi = bossIdx; boss.bcd = 2.5; setBanner('首领降临'); shake(0.4); }
+  if (bossIdx < BOSSES.length && m >= BOSSES[bossIdx].at && !boss) { const p = spawnPos(0); boss = spawn(BOSS_DI, p[0], p[1]); boss.bi = bossIdx; boss.bcd = 2.5; boss.t0 = t; setBanner('首领降临'); shake(0.4); }
   if (t >= nextWave) {
     let ty = (rnd() * 4) | 0; if (ty === lastWave) ty = (ty + 1) % 4; lastWave = ty; nextWave = t + Math.max(60 - 1.5 * m, 35);
     const q = 0.6 * N, base = P.moving ? P.ma : rr(0, TAU); let k = pickKind(m, true);
@@ -355,6 +357,7 @@ function react(e, k, d) {
   else { label('bz', x, y, '爆燃', '#ffb070'); part(x, y, 0, 0, 0.18, 5.5, '#ffb84d', 2, 0); ring(x, y, 0.5, 2.8, 0.25, '#ffd08a', 0.6); sparks(x, y, 6, '#ff8a3c', 12, 0.35); near(e.x, e.y, 2.5, (o, dx, dy) => { if (o !== e) raw(o, d, dx, dy); }); sfx('boom'); }
 }
 function kill(e, dx, dy) {
+  if (e.def.boss) bossLog.push(Math.round(t - (e.t0 || t)) + 's/' + (e.casts || 0));   // 首领活了几秒/放了几招
   e.byA = BYA; if (BYA) aKills++; e.dead = 0.1; e.dx = dx; e.dy = dy; rk.push(t); kills++; combo++; comboT = 1.2; comboPop = 1; charge++;
   if (!e.def.elite && !e.def.boss) Kc += e.def.cost; sfx('kill'); if (ARMYM) gold += (e.def.boss ? 40 : e.def.elite ? 8 : ARMY.coin * 2 / N) * (1 + 0.2 * (buffs.coin || 0));
 }
@@ -637,7 +640,7 @@ function shopStep(dt) {                                               // 兽栏�
   if (tierMax() > 0 && !shopStep.told) { shopStep.told = 1; floater(P.x, P.y - 4, '可以招 2 星了（按 T 或点「招几星」）', '#4cd964', 1.0, 1.4); } if (tierMax() > 1 && shopStep.told === 1) { shopStep.told = 2; floater(P.x, P.y - 4, '可以招 3 星了', '#3a8bff', 1.0, 1.4); }
   for (let i = 0; i < chests.length; i++) { const c = chests[i]; if (hyp(c.x - P.x, c.y - P.y) < AURA) { chests.splice(i, 1); i--; ring(c.x, c.y, 0.4, 3.5, 0.35, '#ffd34d', 0.6); sparks(c.x, c.y - 0.5, 12, '#ffd34d', 10, 0.5); buffPop('开宝箱：选一个兵种能力'); } }
   for (let i = 0; i < downed.length; i++) { const D = downed[i]; if (t < D.at) continue; downed.splice(i, 1); i--; const a = D.a; a.downAt = 0; a.x = P.x + rr(-1.5, 1.5); a.y = P.y + rr(0.8, 1.8); a.kx = a.ky = 0; setAllyStats(a); a.hp = a.max; a.pop = 0.4; a.born = t; allies.push(a); ring(a.x, a.y, 0.3, 2.6, 0.3, '#c9ffe0', 0.5); floater(a.x, a.y - a.r * 2.2, a.def.n + ' 复活', '#c9ffe0', 0.85, 0.8); mergeT = 0.05; }   // 复活
-  if (!AUTO) return; autoT2 -= dt; if (autoT2 > 0) return; autoT2 = 0.5;
+  if (!AUTO || QS.get('nobuy') === '1') return; autoT2 -= dt;   // ?nobuy=1 自动走位不招兵（量只靠主角刷怪的打法） if (autoT2 > 0) return; autoT2 = 0.5;
   const full = armyN() >= capN(), ms = allies.length ? Math.min(...allies.map(a => a.star)) : 1;   // 自动：满了就切到场上最低星那档去凑对；没满、钱够就招最高星
   if (full) { const w = clamp(ms - 1, 0, tierMax()); if (tier !== w) setTier(w); } else if (tier < tierMax() && gold > price(tierMax() + 1) * 1.5) setTier(tierMax());
   const idx = shop.findIndex(c => c && allies.some(a => a.di === c.di && a.star === c.star));   // 自动：能配对的先买，其次有空位就买第一张，钱多了刷新
@@ -796,7 +799,7 @@ function draw() {
   }
   let ds = frame * 7919 + 13; const dr = () => { ds = (ds * 1103515245 + 12345) & 0x7fffffff; return ds / 0x7fffffff - 0.5; };
   for (const a of arcs) { const k = a.life / a.max; for (let pass = 0; pass < 2; pass++) { g.strokeStyle = pass ? '#ffffff' : a.col; g.lineWidth = X(pass ? 0.12 : 0.42); g.globalAlpha = (pass ? 1 : 0.6) * k; g.beginPath(); g.moveTo(X(a.pts[0]), X(a.pts[1])); for (let j = 2; j < a.pts.length; j += 2) { const x0 = a.pts[j - 2], y0 = a.pts[j - 1], x1 = a.pts[j], y1 = a.pts[j + 1]; for (let s = 1; s <= 4; s++) { const u = s / 4, jx = s < 4 ? dr() * 1.3 : 0, jy = s < 4 ? dr() * 1.3 : 0; g.lineTo(X(x0 + (x1 - x0) * u + jx), X(y0 + (y1 - y0) * u + jy)); } } g.stroke(); } } g.globalAlpha = 1;
-  drawTele(true);
+  drawTele(true); if (boss && boss.rage && !boss.dead) { g.save(); g.globalAlpha = 0.45 + 0.3 * Math.sin(t * 12); g.strokeStyle = '#ff3b2a'; g.lineWidth = X(0.28); g.beginPath(); g.arc(X(boss.x), X(boss.y - boss.r * 0.6), X(boss.r * 1.35), 0, TAU); g.stroke(); g.restore(); }   // 狂暴：首领身上一圈红光一跳一跳
   for (const r of rings) { const k = 1 - r.life / r.max, e = outCubic(k), rad = X(r.r0 + (r.r1 - r.r0) * e), lw = X(r.w * (1 - k * 0.6)); g.globalAlpha = (1 - k) * 0.85; g.strokeStyle = r.col; g.lineWidth = lw; g.beginPath(); g.arc(X(r.x), X(r.y), rad, 0, TAU); g.stroke(); if (r.w > 0.4) { g.globalAlpha = (1 - k) * 0.9; g.strokeStyle = '#ffffff'; g.lineWidth = lw * 0.28; g.beginPath(); g.arc(X(r.x), X(r.y), rad + lw * 0.3, 0, TAU); g.stroke(); } } g.globalAlpha = 1;
   for (let i = 0; i < parts.length; i++) { const p = parts[i]; if (p.ty === 0) continue; const k = p.life / p.max, s = p.ty === 2 ? p.size * (0.5 + 0.5 * (1 - k)) : p.size * k; g.globalAlpha = p.ty === 2 ? k : Math.min(1, k * 1.5); g.drawImage(glow(p.col), X(p.x - s), X(p.y - s), X(s * 2), X(s * 2)); } g.globalAlpha = 1;
   g.globalCompositeOperation = 'source-over';
@@ -932,7 +935,7 @@ resize(); P.skills.bolt = newSkill('bolt', 0); if (ARMYM) { rollShop(); setBanne
 if (QS.get('guard') === '1') for (const id of ['shield', 'heal', 'haste']) P.skills[id] = newSkill(id, 0);   // ?guard=1 开局就带三个保命技能（试玩、截图用）
 if (T0 > 0) jumpTo(T0);
 if (SEEK > 0) { SEEKING = true; const a = performance.now(); const n = Math.round(SEEK * 60); for (let i = 0; i < n; i++) step(1 / 60); const b = performance.now(); for (let i = 0; i < 20; i++) draw(); const c = performance.now(); SEEKING = false; perf = (b - a) / n + (c - b) / 20;
-  document.title = 'OK ' + JSON.stringify({ t: Math.round(t), lv: P.lv, downs: lostA, downBy: JSON.stringify(downBy), downNow: downed.length, teleN, teleHits, kills, aKills, hst: JSON.stringify(P.st), alive: alive(), ents: ents.length, orbs: orbs.length, parts: parts.length, deaths, hits, allies: allies.length, stars: [1, 2, 3, 4, 5].map(k => allies.filter(a => a.star === k).length).join('/'), roles: JSON.stringify(roleCount()), tri: TRI, best, gold: Math.floor(gold), spent, buys, merges, lostA, evos, buffs: JSON.stringify(buffs), skills2: Object.keys(P.skills).join(' '), loops, capAvg: +(capSum / Math.max(1, loops)).toFixed(1), capMax, skills: Object.keys(P.skills).map(k => k + P.skills[k].lv).join(' '), enc: +(encN / Math.max(1, encT)).toFixed(3), stepMs: +((b - a) / n).toFixed(3), drawMs: +((c - b) / 20).toFixed(2), W, H, VW: +VW.toFixed(1), decals: decals.length }); }
+  document.title = 'OK ' + JSON.stringify({ t: Math.round(t), lv: P.lv, downs: lostA, downBy: JSON.stringify(downBy), downNow: downed.length, teleN, teleHits, bossLog: bossLog.join(' '), kills, aKills, hst: JSON.stringify(P.st), alive: alive(), ents: ents.length, orbs: orbs.length, parts: parts.length, deaths, hits, allies: allies.length, stars: [1, 2, 3, 4, 5].map(k => allies.filter(a => a.star === k).length).join('/'), roles: JSON.stringify(roleCount()), tri: TRI, best, gold: Math.floor(gold), spent, buys, merges, lostA, evos, buffs: JSON.stringify(buffs), skills2: Object.keys(P.skills).join(' '), loops, capAvg: +(capSum / Math.max(1, loops)).toFixed(1), capMax, skills: Object.keys(P.skills).map(k => k + P.skills[k].lv).join(' '), enc: +(encN / Math.max(1, encT)).toFixed(3), stepMs: +((b - a) / n).toFixed(3), drawMs: +((c - b) / 20).toFixed(2), W, H, VW: +VW.toFixed(1), decals: decals.length }); }
 if (QS.get('cards') === '1') { pend = 1; cards = makeCards(); }
 if (QS.get('evo') === 'guard') { pend = 1; cards = ['shield', 'heal', 'haste'].map(id => ({ id, nw: 1, r: 0 })); }   // ?evo=guard 截图看三张保命技能卡
 else if (QS.get('evo') === 'lv') { pend = 1; cards = [{ st: 'hp', r: 1 }].concat(makeCards().filter(c => !c.st).slice(0, 2)); }   // ?evo=lv 截图看带保命属性的升级卡
