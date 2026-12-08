@@ -20,7 +20,7 @@ canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);touch-a
    中后期可以花更多金币直接招 2 星（6 分钟起）、3 星（10 分钟起）。长按或右键兽栏里的卡 = 剔除这种怪（本局不再出现在兽栏，默认 2 次，?ban=3 试 3 次）。
    主角自己放法术（升级三选一），「光圈」是其中一个可选技能。打死首领、开宝箱（精英掉）给兵种能力三选一；合成 4 星二选一能力，合成 5 星二选一终极技能。
    键盘：1/2/3 招募、R 刷新、T 切换招几星、X 再按 1/2/3 = 剔除。上一版「圈怪成军」（画圈收兵、三只合一只、叛变）已取代，见 docs/06 和 PR #30、#31。从爽感样机 prototypes/feel 复制改出来，手感、怪潮、技能照旧。
-   ?evo=1 打开时弹一次兵种能力三选一，?evo=4 / ?evo=5 弹四星能力 / 五星终极技能（截图用）。?ban=3 剔除 3 次。?mode=burst 关掉兽栏（只有主角，对比用）。?pure=1 升级只出光圈的词条。
+   ?evo=1 打开时弹一次兵种能力三选一，?evo=4 / ?evo=5 弹四星能力 / 五星终极技能（截图用）。?ban=3 剔除 3 次。?guard=1 开局带护盾、治疗、疾跑，?evo=guard 截图看三张保命技能卡，?xpa=0.5 兵杀给一半经验。?mode=burst 关掉兽栏（只有主角，对比用）。?pure=1 升级只出光圈的词条。
    以下是爽感样机原有说明（docs/04-爽感.md）。占位图形全是代码画的，只用来定视角、大小、数量和打击反馈。
    参数：?auto=1 自动走位  ?n=1 数量按对标原样（默认 ×3）  ?t=6 从第 6 分钟开始  ?plus=13 强化发光档  ?seek=95 无窗口截图用
    ?auto=2 只绕大圈走、不躲不冲刺（量溜怪时被打中几次，页面标题里的 hits、enc）  ?n=1 / ?n=3 数量档（默认 2）
@@ -62,7 +62,7 @@ const DEFS = [
 const NK = 9, BOSS_DI = 12;
 const BOSSES = [{ at: 3, hp: 3600, dmg: 22, spd: 4.5 }, { at: 6, hp: 9000, dmg: 30, spd: 4.8 }, { at: 9, hp: 17000, dmg: 38, spd: 4.3 }, { at: 12, hp: 28000, dmg: 46, spd: 5.0 }, { at: 16, hp: 52500, dmg: 54, spd: 5.3 }];
 // ---------- 技能（docs/03 第 4 节、docs/02 第 5、6 节）。样机做了 8 个；火印、冰刺、冰塔、电场和 8 级觉醒没做
-const SCH = { light: { n: '光圈', c: '#ffe9a0' }, fire: { n: '火系', c: '#ff7a1a' }, frost: { n: '冰系', c: '#3cc8ff' }, storm: { n: '雷系', c: '#b98cff' } };
+const SCH = { light: { n: '光圈', c: '#ffe9a0' }, fire: { n: '火系', c: '#ff7a1a' }, frost: { n: '冰系', c: '#3cc8ff' }, storm: { n: '雷系', c: '#b98cff' }, shield: { n: '保命', c: '#7dffb0' }, heal: { n: '保命', c: '#7dffb0' }, haste: { n: '保命', c: '#7dffb0' } };
 const SK = {
   loop:    { n: '光圈',   el: 'light', cd: 99,  dmg: 60,  tc: 1,   d: '走一圈圈住敌人，圈里全炸', af: ['dmg', 'trail', 'ember', 'rime', 'arc'] },
   bolt:    { n: '火球术', el: 'fire',  cd: 1.3, dmg: 48,  tc: 1,   d: '射火球，炸开并点燃', af: ['dmg', 'rate', 'spread', 'volley', 'split', 'cdmg'] },
@@ -73,6 +73,9 @@ const SK = {
   spark:   { n: '闪电箭',   el: 'storm', cd: 0.9, dmg: 30,  tc: 1,   d: '很快的电弹，容易暴击', af: ['dmg', 'rate', 'spread', 'volley', 'split', 'cdmg'] },
   chain:   { n: '闪电链',   el: 'storm', cd: 2.4, dmg: 40,  tc: 1,   d: '电光在敌人之间跳 5 次', af: ['dmg', 'cd', 'chains', 'reach', 'fork'] },
   thunder: { n: '雷击',   el: 'storm', cd: 4.5, dmg: 70,  tc: 1,   d: '随机劈屏幕上 3 个敌人', af: ['dmg', 'cd', 'strikes', 'area'] },
+  shield:  { n: '护盾',   el: 'shield', cd: 7, dmg: 0,  tc: 1,   d: '定时套一层护盾挡伤害', af: ['shv', 'cd', 'shock', 'harden'] },   // 保命系（用户 12-08，docs/03 第 4.1.1 节）
+  heal:    { n: '治疗',   el: 'heal',  cd: 6,   dmg: 0,   tc: 1,   d: '受伤时自动回一口血', af: ARMYM ? ['healv', 'cd', 'hot', 'mend'] : ['healv', 'cd', 'hot'] },
+  haste:   { n: '疾跑',   el: 'haste', cd: 99,  dmg: 0,   tc: 1,   d: '一直跑得更快', af: ['spd', 'dashcd', 'rush', 'ram'] },
 };
 const AF = {                                                          // n：卡上的大字；e：下面一行小字（{v} 换成加的数）
   dmg: { k: 'pct', n: '伤害', e: '每下打得更痛' }, cd: { k: 'cd', n: '冷却', e: '放得更勤' }, rate: { k: 'cd', n: '攻速', e: '射得更快' }, area: { k: 'area', n: '范围', e: '打得更大' }, reach: { k: 'area', n: '弹跳距离', e: '能跳得更远' },
@@ -82,6 +85,9 @@ const AF = {                                                          // n：卡
   trail: { k: 'dur', n: '光痕长度', e: '能画更大的圈' }, cap: { k: 'cnt', n: '兵数上限', max: 15, mul: 2, e: '能多带 {v} 只兵' }, grab: { k: 'cnt', n: '一次收服', max: 2, e: '每圈多收 {v} 只' }, loyal: { k: 'lpct', n: '忠诚', e: '兵变回去之前留得更久' }, beast: { k: 'bpct', n: '兵的伤害', e: '兵打得更痛' },
   ember: { k: 'on', n: '烈焰圈', e: '圈里的怪着火，地面烧 2 秒' }, rime: { k: 'on', n: '寒霜圈', e: '圈里的怪冻住' }, arc: { k: 'on', n: '雷霆圈', e: '电光从圈里跳到圈外' },
   molten: { k: 'on', n: '燃烧地面', e: '落点留火，烧 2 秒' }, fork: { k: 'on', n: '分叉', e: '有时分成两道' },
+  shv: { k: 'pct', n: '护盾量', e: '挡得更多' }, shock: { k: 'on', n: '破盾冲击', e: '护盾碎时震开身边的怪' }, harden: { k: 'on', n: '坚甲', e: '有护盾时受伤更少' },
+  healv: { k: 'pct', n: '回复量', e: '一次回得更多' }, hot: { k: 'on', n: '持续回血', e: '之后 4 秒一直回血' }, mend: { k: 'on', n: '也治兵', e: '身边的兵一起回血' },
+  spd: { k: 'pct', n: '移速', e: '跑得更快' }, dashcd: { k: 'cd', n: '冲刺冷却', e: '冲刺更勤' }, rush: { k: 'on', n: '冲刺加速', e: '冲刺后 2 秒跑得更快' }, ram: { k: 'on', n: '冲撞', e: '冲刺撞开路上的怪' },
 };
 const RAR = [{ n: '普通', c: '#e8ecf2' }, { n: '优秀', c: '#4cd964' }, { n: '精良', c: '#3a8bff' }, { n: '史诗', c: '#b05cff' }, { n: '传说', c: '#ff8a1f' }];   // 颜色只给稀有度（docs/04 第 8.3 节）
 const MAG = { pct: [18, 25, 34, 46, 65], cd: [7, 10, 13, 17, 23], area: [12, 18, 25, 35, 50], dur: [15, 22, 30, 40, 60], cdmg: [15, 22, 30, 40, 55], cnt: [1, 1, 1, 2, 2], on0: [1, 1.2, 1.4, 1.7, 2], on: [25, 35, 45, 60, 80] };
@@ -106,13 +112,13 @@ const BUFF = [                                                        // 兵种�
   { id: 'cheap', n: '招募打折', d: '招募便宜 15%' }, { id: 'luck', n: '幸运合成', d: '合成时 10% 多升一星' }, { id: 'coin', n: '金币更多', d: '击杀金币 +20%' }];
 const XP = { n0: 12, k: parseFloat(QS.get('xpk') || '0.08'), ally: parseFloat(QS.get('xpa') || '0.3333') };   // 用户 12-08：后期升级慢慢多要经验（docs/02 第 2 节）；兵杀的怪只给主角三分之一经验（?xpa=0.5 试一半）
 const need = lv => Math.round((5 + 4 * (lv - 1) + 0.35 * (lv - 1) * (lv - 1)) * (1 + XP.k * Math.max(0, lv - 1 - XP.n0)));
-const HSTAT = { hp: { n: '生命', ic: '命', d: '生命上限 +15%', max: 5 }, armor: { n: '护甲', ic: '甲', d: '受到伤害 -8%', max: 5 }, regen: { n: '回血', ic: '回', d: '每秒回 1% 生命', max: 4 }, speed: { n: '移速', ic: '速', d: '移动速度 +6%', max: 4 }, dash: { n: '冲刺', ic: '冲', d: '冲刺冷却 -15%', max: 3 } };   // 升级卡里的保命属性（兽栏模式）
+const HSTAT = { hp: { n: '生命', ic: '命', d: '生命上限 +15%', max: 5 }, armor: { n: '护甲', ic: '甲', d: '受到伤害 -8%', max: 5 }};   // 升级卡里的保命属性（兽栏模式）
 
 // ---------- 状态
 let t = 0, kills = 0, deaths = 0, budget = 3, Kc = 0, nextWave = 60, lastWave = -1, nextElite = 240, bossIdx = 0, boss = null;
 let charge = 0, burstN = 0, combo = 0, comboT = 0, comboPop = 0, freeze = 0, trauma = 0, hurtA = 0, whiteFlash = 0, banner = null, recycled = 0;
 let BYA = false, aKills = 0; let cards = null, pend = 0, hits = 0, encN = 0, encT = 0; let punch = 0, aberr = 0, slowS = 1, slowT = 0, stopT = -9, fxB = 0, annCd = 0;
-const P = { st: {}, x: 0, y: 0, hp: 215, max: 215, lv: 1, xp: 0, dm: 1, flash: 0, inv: 0, mx: 0, my: 0, face: 1, bob: 0, ma: 0, moving: 0, skills: {}, lag: 1, hold: 0, hacc: 0, dashT: 0, dashCd: 0, ddx: 1, ddy: 0, cast: 0, dust: 0 };
+const P = { st: {}, sh: 0, shMax: 0, hotT: 0, hotV: 0, rushT: 0, x: 0, y: 0, hp: 215, max: 215, lv: 1, xp: 0, dm: 1, flash: 0, inv: 0, mx: 0, my: 0, face: 1, bob: 0, ma: 0, moving: 0, skills: {}, lag: 1, hold: 0, hacc: 0, dashT: 0, dashCd: 0, ddx: 1, ddy: 0, cast: 0, dust: 0 };
 const ents = [], shots = [], parts = [], rings = [], floats = [], orbs = [], zones = [], arcs = [], delayed = [], decals = [], ghosts = [], rk = [];
 const cam = { x: 0, y: 0 };
 const allies = [], tanks = [], STINT = {}, chests = [], evoQ = [], banned = [], shop = [null, null, null], buffs = {}; let merges = 0, lostA = 0, mergeT = 0, evo = null, evos = 0, TRI = false, best = 1, gold = 0, spent = 0, buys = 0, tier = 0, banLeft = ARMY.bans, banArm = false, press = null, chain = 0, chainT = 0, autoT2 = 0;
@@ -230,7 +236,7 @@ function hitFx(e, el, ux, uy, heavy) {                                          
 }
 function dash() {                                                                               // 冲刺：朝走的方向，站着就朝面向
   if (P.dashCd > 0 || P.dashT > 0) return; const il = hyp(P.mx, P.my); if (il > 0.12) { P.ddx = P.mx / il; P.ddy = P.my / il; } else { P.ddx = P.face; P.ddy = 0; }
-  P.dashT = DASH.time; P.dashCd = dashMax(); P.inv = Math.max(P.inv, DASH.inv); sfx('dash'); ring(P.x, P.y + 0.6, 0.4, 2.6, 0.22, '#ffffff', 0.25);
+  P.dashT = DASH.time; P.dashCd = dashMax(); if (P.skills.haste && P.skills.haste.on.rush) P.rushT = 2; P.inv = Math.max(P.inv, DASH.inv); sfx('dash'); ring(P.x, P.y + 0.6, 0.4, 2.6, 0.22, '#ffffff', 0.25);
   for (let i = 0; i < 6; i++) part(P.x + rr(-0.4, 0.4), P.y + rr(0.2, 1), -P.ddx * rr(3, 8), -P.ddy * rr(3, 8) - 1, rr(0.2, 0.35), rr(0.35, 0.6), '#f4ffe6', 1, 0);
 }
 
@@ -312,10 +318,20 @@ function removeDead(e) {
   else if (d.elite) { if (ARMYM && rnd() < ARMY.chest) chests.push({ x: e.x, y: e.y, t0: t }); stop(0.06); zoom(0.03); shake(0.35); ring(e.x, e.y, 0.8, 7, 0.35, '#ffd34d', 0.5); sparks(e.x, e.y, 12, '#ffd34d', 14, 0.5); for (let i = 0; i < 5; i++) orb(e.x + rr(-1, 1), e.y + rr(-1, 1), Math.ceil(d.xp / 5 * (e.byA ? XP.ally : 1))); sfx('boom'); }
   else { let v = d.xp * 1.65 / N * (e.byA ? XP.ally : 1); v = Math.floor(v) + (rnd() < v % 1 ? 1 : 0); if (v > 0) orb(e.x, e.y, v); }
 }
-function dashMax() { return DASH.cd * (1 - 0.15 * (P.st.dash || 0)); }
+function dashMax() { const h = P.skills.haste; return DASH.cd * (h ? h.cdm : 1); }
+function heroSpd() { const h = P.skills.haste; return h ? 1 + 0.1 * h.dm + (P.rushT > 0 ? 0.25 * (h.on.rush || 0) : 0) : 1; }   // 疾跑：基础 +10%（随移速词条涨），冲刺加速另算
+function guardStep(dt) {                                             // 保命系每帧：持续回血、冲刺加速计时、冲撞
+  if (P.hotT > 0) { P.hotT -= dt; P.hp = Math.min(P.max, P.hp + P.hotV * dt); P.lag = Math.max(P.lag, P.hp / P.max); }
+  P.rushT -= dt; const h = P.skills.haste;
+  if (h && h.on.ram && P.dashT > 0) near(P.x, P.y, 1.8, (e, dx, dy) => { if (t - (e.ramT || -9) > 0.4) { e.ramT = t; hit(e, 40 * h.on.ram, 'none', dx || P.ddx, dy || P.ddy, 14, 0, true); } });
+}
 function heroMax() { return (215 + 9 * (P.lv - 1)) * (1 + 0.15 * (P.st.hp || 0)); }
+function shieldBreak() {                                             // 护盾碎了：有「破盾冲击」就震开身边的怪
+  const S = P.skills.shield; ring(P.x, P.y - 0.8, 1, 3.4, 0.25, '#7dffb0', 0.6); sfx('ice'); if (!S || !S.on.shock) return;
+  near(P.x, P.y, 5, (e, dx, dy) => hit(e, 60 * S.on.shock, 'none', dx, dy, 16, 0, true)); ring(P.x, P.y, 0.6, 6, 0.3, '#c9ffe0', 1.0); shake(0.2);
+}
 function hurt(d) {
-  if (P.inv > 0) return; hits++; const dd = d * 0.92 * (1 - 0.08 * (P.st.armor || 0)); P.hp -= dd; P.hold = 0.35; P.flash = 0.1; P.hacc += dd; hurtA = Math.min(1, hurtA + 0.22 + Math.min(0.5, dd / P.max * 5)); sfx('hurt');
+  if (P.inv > 0) return; hits++; let dd = d * 0.92 * (1 - 0.08 * (P.st.armor || 0)); if (P.sh > 0) { const S = P.skills.shield; if (S && S.on.harden) dd *= 1 - Math.min(0.5, 0.15 * S.on.harden); const ab = Math.min(P.sh, dd); P.sh -= ab; dd -= ab; if (P.sh <= 0.01) { P.sh = 0; shieldBreak(); } if (dd <= 0) { P.flash = 0.05; return; } } P.hp -= dd; P.hold = 0.35; P.flash = 0.1; P.hacc += dd; hurtA = Math.min(1, hurtA + 0.22 + Math.min(0.5, dd / P.max * 5)); sfx('hurt');
   if (every('hurtBig', 0.5)) {                                        // 整套受伤反馈半秒最多一次：红字、火花、颜色错开、震屏、顿帧、振动
     shake(0.3); stop(0.04); if (!REDUCE) aberr = Math.min(1.5, aberr + 1); for (let i = 0; i < 8; i++) { const a = rr(0, TAU), v = rr(4, 9); part(P.x, P.y - 0.9, Math.cos(a) * v, Math.sin(a) * v, rr(0.2, 0.35), rr(0.25, 0.4), '#ff5a6a', 1, 0); }
     floater(P.x, P.y - 3, '-' + Math.max(1, Math.round(P.hacc)), '#ff6a5a', 1.05, 0.7); P.hacc = 0; if (!SEEKING && navigator.vibrate) try { navigator.vibrate(60); } catch (err) {}
@@ -396,7 +412,12 @@ function zap(list, fx, fy, dmg, delay0) {                            // 一条�
   list.forEach((o, k) => delayed.push({ at: t + delay0 + 0.035 * k, fn: () => { const px = k ? list[k - 1].x : fx, py = k ? list[k - 1].y : fy; hit(o, dmg, 'storm', o.x - px, o.y - py, 3); } }));
 }
 function cast(id, s) {
-  if (id === 'loop') return false;                                   // 光圈不靠冷却，靠走位（trailStep）
+  if (id === 'loop' || id === 'haste') return false;                 // 光圈靠走位（trailStep）；疾跑是被动
+  if (id === 'shield') { P.shMax = P.max * 0.2 * s.dm; P.sh = P.shMax; ring(P.x, P.y - 0.8, 0.5, 2.4, 0.3, '#7dffb0', 0.5); return true; }   // 护盾：生命上限 20%，不叠加，到点刷新
+  if (id === 'heal') { if (P.hp > P.max * 0.85) return false; const v = P.max * 0.12 * s.dm; P.hp = Math.min(P.max, P.hp + v); P.lag = Math.max(P.lag, P.hp / P.max); floater(P.x, P.y - 2.6, '+' + Math.round(v), '#7dffb0', 1.0, 0.8); ring(P.x, P.y, 0.4, 3, 0.35, '#7dffb0', 0.5); for (let i = 0; i < 8; i++) part(P.x + rr(-0.8, 0.8), P.y + rr(-0.5, 0.3), 0, rr(-5, -3), rr(0.4, 0.7), 0.5, '#7dffb0', 1, 0);
+    if (s.on.hot) { P.hotT = 4; P.hotV = P.max * 0.02 * s.on.hot; }
+    if (s.on.mend) for (const a of allies) if (hyp(a.x - P.x, a.y - P.y) < 9) { a.hp = Math.min(a.max, a.hp + a.max * 0.12 * s.dm * Math.min(1.5, s.on.mend)); part(a.x, a.y - a.r, 0, -3, 0.5, 0.5, '#7dffb0', 1, 0); }
+    sfx('pick'); return true; }
   const tx = P.x + P.face * 0.95, ty = P.y - 2.0, def = SK[id];
   if (id === 'bolt' || id === 'spark' || id === 'frost') {
     const e = nearest(P.x, P.y, 30); if (!e) return false; shoot(id, s, tx, ty, e);
@@ -561,7 +582,6 @@ function allyStep(dt) {
 function shopStep(dt) {                                               // 兽栏：到点解锁高星；宝箱进提灯光圈就开；自动走位时自动买
   if (tierMax() > 0 && !shopStep.told) { shopStep.told = 1; floater(P.x, P.y - 4, '可以招 2 星了（按 T 或点「招几星」）', '#4cd964', 1.0, 1.4); } if (tierMax() > 1 && shopStep.told === 1) { shopStep.told = 2; floater(P.x, P.y - 4, '可以招 3 星了', '#3a8bff', 1.0, 1.4); }
   for (let i = 0; i < chests.length; i++) { const c = chests[i]; if (hyp(c.x - P.x, c.y - P.y) < AURA) { chests.splice(i, 1); i--; ring(c.x, c.y, 0.4, 3.5, 0.35, '#ffd34d', 0.6); sparks(c.x, c.y - 0.5, 12, '#ffd34d', 10, 0.5); buffPop('开宝箱：选一个兵种能力'); } }
-  if (P.st.regen && P.hp < P.max) { P.hp = Math.min(P.max, P.hp + P.max * 0.01 * P.st.regen * dt); P.lag = Math.max(P.lag, P.hp / P.max); }   // 回血属性
   if (!AUTO) return; autoT2 -= dt; if (autoT2 > 0) return; autoT2 = 0.5;
   if (tier < tierMax() && gold > price(tierMax() + 1) * 1.5) setTier(tierMax());
   const idx = shop.findIndex(c => c && allies.some(a => a.di === c.di && a.star === c.star));   // 自动：能配对的先买，其次有空位就买第一张，钱多了刷新
@@ -586,8 +606,8 @@ function step(dt) {
   if (frame % 10 === 0) { let mask = 0; near(P.x, P.y, 7, (e, dx, dy) => { mask |= 1 << (((Math.atan2(dy, dx) + Math.PI) / TAU * 8) | 0) % 8; }); let c = 0; for (let i = 0; i < 8; i++) if (mask >> i & 1) c++; encT++; if (c >= 6) encN++; } fxB = REDUCE ? 10 : 26;   // 被包围的比例（调手感用）；每帧命中粒子的限额
   if (AUTO) autopilot(); if (FB && t >= FB && t - dt < FB) { charge = 1e9; burst(); } if (DASHT && t >= DASHT && t - dt < DASHT) { P.dashCd = 0; dash(); } if (HURT && t >= HURT && t - dt < HURT) { thr.hurtBig = -9; P.inv = 0; P.hp = P.max; P.lag = 1; hurt(P.max * 0.4); }
   if (P.dashT > 0) { const st = Math.min(dt, P.dashT), v = DASH.dist / DASH.time; P.dashT -= st; if (P.dashT < 1e-6) P.dashT = 0; P.x += P.ddx * v * st; P.y += P.ddy * v * st; P.moving = 1; ghosts.push({ x: P.x, y: P.y, f: P.face, life: 0.22 }); }   // 最后一步只走剩下的时长，总距离正好 4.5（#18）
-  else { const il = hyp(P.mx, P.my); if (il > 0.12) { const k = Math.min(1, il) / il; P.x += P.mx * k * HERO_SPD * (1 + 0.06 * (P.st.speed || 0)) * dt; P.y += P.my * k * HERO_SPD * (1 + 0.06 * (P.st.speed || 0)) * dt; P.bob += dt * 11; P.ma = Math.atan2(P.my, P.mx); P.moving = 1; if (Math.abs(P.mx) > 0.15) P.face = P.mx > 0 ? 1 : -1; P.dust -= dt; if (P.dust <= 0) { P.dust = 0.14; part(P.x - P.mx * 0.5 + rr(-0.25, 0.25), P.y + 0.95, -P.mx * 1.2, -1, 0.3, 0.42, '#f4ffe6', 1, 0); } } else P.moving = 0; }
-  P.dashCd -= dt; P.cast *= Math.exp(-14 * dt); trailStep();
+  else { const il = hyp(P.mx, P.my); if (il > 0.12) { const k = Math.min(1, il) / il; P.x += P.mx * k * HERO_SPD * heroSpd() * dt; P.y += P.my * k * HERO_SPD * heroSpd() * dt; P.bob += dt * 11; P.ma = Math.atan2(P.my, P.mx); P.moving = 1; if (Math.abs(P.mx) > 0.15) P.face = P.mx > 0 ? 1 : -1; P.dust -= dt; if (P.dust <= 0) { P.dust = 0.14; part(P.x - P.mx * 0.5 + rr(-0.25, 0.25), P.y + 0.95, -P.mx * 1.2, -1, 0.3, 0.42, '#f4ffe6', 1, 0); } } else P.moving = 0; }
+  P.dashCd -= dt; P.cast *= Math.exp(-14 * dt); trailStep(); guardStep(dt);
   { const h = clamp(P.hp / P.max, 0, 1); if (P.lag <= h) P.lag = h; else if (P.hold > 0) P.hold -= dt; else P.lag = Math.max(h, P.lag - dt * Math.max(0.5, (P.lag - h) * 4)); }   // 延迟血条：先停 0.35 秒，再缩回去
   P.hp = Math.min(P.max, P.hp + (0.8 + 0.08 * (P.lv - 1)) * dt); P.flash -= dt; P.inv -= dt;
   buildGrid(); spawnTick(dt, m); tanks.length = 0; for (const a of allies) if (a.taunt) tanks.push(a);
@@ -701,7 +721,8 @@ function draw() {
   for (let i = 0; i < ghosts.length; i++) { const gh = ghosts[i]; g.save(); g.translate(X(gh.x), X(gh.y - 0.55)); g.scale(gh.f, 1); g.globalAlpha = gh.life / 0.22 * 0.5; g.drawImage(PGH, -PGH.width / 2, -PGH.height / 2); g.restore(); } g.globalAlpha = 1;   // 冲刺残影
   g.drawImage(SH, X(P.x - 1.1), X(P.y + 0.75), X(2.2), X(0.9));
   { const b = P.moving ? Math.sin(P.bob) : Math.sin(t * 2.2) * 0.3, q = 0.05 * b, img = P.flash > 0 ? PSPRW : PSPR; g.save(); g.translate(X(P.x), X(P.y - 0.55 - Math.abs(b) * 0.12)); { const cp = 1 + 0.12 * P.cast; g.scale(P.face * cp, cp); } if (P.inv > 0 && (frame >> 2) % 2) g.globalAlpha = 0.5; if (P.flash <= 0) for (const [ax, ay] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.drawImage(PSPRW, -img.width / 2 * (1 + q) + ax * X(0.11), -img.height / 2 / (1 + q) + ay * X(0.11), img.width * (1 + q), img.height / (1 + q)); g.drawImage(img, -img.width / 2 * (1 + q), -img.height / 2 / (1 + q), img.width * (1 + q), img.height / (1 + q)); g.restore(); g.globalAlpha = 1;
-    { const bx = X(P.x - 1.2), by = X(P.y + 1.45), bw = X(2.4), bh = X(0.28); g.fillStyle = '#12101e'; g.fillRect(bx - 2, by - 2, bw + 4, bh + 4); g.fillStyle = '#ffffff'; g.fillRect(bx, by, bw * P.lag, bh); g.fillStyle = P.hp / P.max > 0.3 ? '#5fe07a' : '#ff5a4d'; g.fillRect(bx, by, bw * clamp(P.hp / P.max, 0, 1), bh); } }
+    { const bx = X(P.x - 1.2), by = X(P.y + 1.45), bw = X(2.4), bh = X(0.28); g.fillStyle = '#12101e'; g.fillRect(bx - 2, by - 2, bw + 4, bh + 4); g.fillStyle = '#ffffff'; g.fillRect(bx, by, bw * P.lag, bh); g.fillStyle = P.hp / P.max > 0.3 ? '#5fe07a' : '#ff5a4d'; g.fillRect(bx, by, bw * clamp(P.hp / P.max, 0, 1), bh);
+      if (P.sh > 0) { const k = clamp(P.sh / Math.max(1, P.shMax), 0, 1); g.fillStyle = '#c9ffe0'; g.fillRect(bx, by - X(0.24), bw * k, X(0.16)); g.globalAlpha = 0.12 + 0.18 * k; g.fillStyle = '#7dffb0'; g.beginPath(); g.arc(X(P.x), X(P.y - 0.85), X(1.55), 0, TAU); g.fill(); g.globalAlpha = 0.5 + 0.3 * k; g.lineWidth = X(0.1); g.strokeStyle = '#c9ffe0'; g.stroke(); g.globalAlpha = 1; } } }   // 护盾：血条上面一条浅绿，身上一层泡
   g.drawImage(MIST, X(P.x) - MIST.width / 2, X(P.y) - MIST.height / 2);   // 雾（光圈外）
   g.globalCompositeOperation = 'lighter';
   g.globalAlpha = 0.22 + 0.06 * Math.sin(t * 3); g.strokeStyle = '#ffe9a0'; g.lineWidth = X(0.16); g.beginPath(); g.arc(X(P.x), X(P.y), X(AURA), 0, TAU); g.stroke(); g.globalAlpha = 1;
@@ -748,6 +769,9 @@ function schoolIcon(el, cx, cy, r) {                                // 流派图
   if (el === 'fire') { const f = (k, col) => { g.beginPath(); g.moveTo(0, X(r * k)); g.bezierCurveTo(X(-r * 0.75 * k), X(r * 0.45 * k), X(-r * 0.6 * k), X(-r * 0.25 * k), X(-r * 0.05 * k), X(-r * k)); g.bezierCurveTo(X(r * 0.05 * k), X(-r * 0.45 * k), X(r * 0.35 * k), X(-r * 0.4 * k), X(r * 0.42 * k), X(-r * 0.62 * k)); g.bezierCurveTo(X(r * 0.85 * k), X(-r * 0.1 * k), X(r * 0.75 * k), X(r * 0.55 * k), 0, X(r * k)); g.closePath(); g.fillStyle = col; g.fill(); }; f(1, '#ff5a1f'); f(0.62, '#ffb02e'); f(0.3, '#fff3b0'); }
   else if (el === 'frost') { g.strokeStyle = '#bff3ff'; g.lineWidth = X(r * 0.16); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU - Math.PI / 2, c = Math.cos(a), sn = Math.sin(a); g.beginPath(); g.moveTo(0, 0); g.lineTo(X(c * r), X(sn * r)); for (const q of [0.55, 0.8]) { const bx = c * r * q, by = sn * r * q, l = r * (q === 0.55 ? 0.3 : 0.2); for (const d of [-0.7, 0.7]) { g.moveTo(X(bx), X(by)); g.lineTo(X(bx + Math.cos(a + d) * l), X(by + Math.sin(a + d) * l)); } } g.stroke(); } g.fillStyle = '#ffffff'; g.beginPath(); g.arc(0, 0, X(r * 0.14), 0, TAU); g.fill(); }
   else if (el === 'light') { g.strokeStyle = '#ffe9a0'; g.lineWidth = X(r * 0.22); g.beginPath(); g.arc(0, 0, X(r * 0.7), 0.5, TAU - 0.2); g.stroke(); g.fillStyle = '#fffbe6'; g.beginPath(); g.arc(X(Math.cos(0.5) * r * 0.7), X(Math.sin(0.5) * r * 0.7), X(r * 0.2), 0, TAU); g.fill(); }
+  else if (el === 'shield') { g.beginPath(); g.moveTo(0, X(-r)); g.lineTo(X(r * 0.8), X(-r * 0.62)); g.lineTo(X(r * 0.66), X(r * 0.35)); g.lineTo(0, X(r)); g.lineTo(X(-r * 0.66), X(r * 0.35)); g.lineTo(X(-r * 0.8), X(-r * 0.62)); g.closePath(); g.fillStyle = '#7dffb0'; g.fill(); g.lineWidth = X(r * 0.14); g.strokeStyle = '#e8fff2'; g.stroke(); }
+  else if (el === 'heal') { const w = r * 0.34; g.beginPath(); g.rect(X(-w), X(-r * 0.9), X(w * 2), X(r * 1.8)); g.rect(X(-r * 0.9), X(-w), X(r * 1.8), X(w * 2)); g.fillStyle = '#7dffb0'; g.fill(); }
+  else if (el === 'haste') { g.strokeStyle = '#7dffb0'; g.lineWidth = X(r * 0.26); for (const o of [-0.42, 0.38]) { g.beginPath(); g.moveTo(X(o * r - r * 0.32), X(-r * 0.7)); g.lineTo(X(o * r + r * 0.3), 0); g.lineTo(X(o * r - r * 0.32), X(r * 0.7)); g.stroke(); } }
   else { g.beginPath(); g.moveTo(X(r * 0.25), X(-r)); g.lineTo(X(-r * 0.45), X(r * 0.1)); g.lineTo(X(-r * 0.02), X(r * 0.1)); g.lineTo(X(-r * 0.3), X(r)); g.lineTo(X(r * 0.5), X(-r * 0.18)); g.lineTo(X(r * 0.06), X(-r * 0.18)); g.lineTo(X(r * 0.38), X(-r)); g.closePath(); g.fillStyle = '#ffe14d'; g.fill(); g.lineWidth = X(r * 0.08); g.strokeStyle = '#fff9d6'; g.stroke(); }
   g.restore();
 }
@@ -845,11 +869,13 @@ addEventListener('resize', resize);
 let perf = 0, last = 0, acc = 0;
 function loop(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; const t0 = performance.now(); if (cards || evo) { } else if (freeze > 0) freeze -= dt; else { acc += dt * (slowT > 0 ? slowS : 1); slowT -= dt; let n = 0; while (acc >= 1 / 60 && n < 3) { step(1 / 60); acc -= 1 / 60; n++; } if (n === 3) acc = 0; } draw(); perf += (performance.now() - t0 - perf) * 0.05; requestAnimationFrame(loop); }
 resize(); P.skills.bolt = newSkill('bolt', 0); if (ARMYM) { rollShop(); setBanner('打怪攒金币，在右边兽栏招怪'); } for (let i = 0; i < 4 * N; i++) { const p = spawnPos(0); spawn(0, p[0], p[1]); }
+if (QS.get('guard') === '1') for (const id of ['shield', 'heal', 'haste']) P.skills[id] = newSkill(id, 0);   // ?guard=1 开局就带三个保命技能（试玩、截图用）
 if (T0 > 0) jumpTo(T0);
 if (SEEK > 0) { SEEKING = true; const a = performance.now(); const n = Math.round(SEEK * 60); for (let i = 0; i < n; i++) step(1 / 60); const b = performance.now(); for (let i = 0; i < 20; i++) draw(); const c = performance.now(); SEEKING = false; perf = (b - a) / n + (c - b) / 20;
   document.title = 'OK ' + JSON.stringify({ t: Math.round(t), lv: P.lv, kills, aKills, hst: JSON.stringify(P.st), alive: alive(), ents: ents.length, orbs: orbs.length, parts: parts.length, deaths, hits, allies: allies.length, stars: [1, 2, 3, 4, 5].map(k => allies.filter(a => a.star === k).length).join('/'), roles: JSON.stringify(roleCount()), tri: TRI, best, gold: Math.floor(gold), spent, buys, merges, lostA, evos, buffs: JSON.stringify(buffs), skills2: Object.keys(P.skills).join(' '), loops, capAvg: +(capSum / Math.max(1, loops)).toFixed(1), capMax, skills: Object.keys(P.skills).map(k => k + P.skills[k].lv).join(' '), enc: +(encN / Math.max(1, encT)).toFixed(3), stepMs: +((b - a) / n).toFixed(3), drawMs: +((c - b) / 20).toFixed(2), W, H, VW: +VW.toFixed(1), decals: decals.length }); }
 if (QS.get('cards') === '1') { pend = 1; cards = makeCards(); }
-if (QS.get('evo') === 'lv') { pend = 1; cards = [{ st: 'hp', r: 1 }].concat(makeCards().filter(c => !c.st).slice(0, 2)); }   // ?evo=lv 截图看带保命属性的升级卡
+if (QS.get('evo') === 'guard') { pend = 1; cards = ['shield', 'heal', 'haste'].map(id => ({ id, nw: 1, r: 0 })); }   // ?evo=guard 截图看三张保命技能卡
+else if (QS.get('evo') === 'lv') { pend = 1; cards = [{ st: 'hp', r: 1 }].concat(makeCards().filter(c => !c.st).slice(0, 2)); }   // ?evo=lv 截图看带保命属性的升级卡
 else if (QS.get('evo')) { const k = +QS.get('evo'); if (k === 1) buffPop('截图：兵种能力三选一'); else { const a = makeAlly(5, P.x + 2, P.y, Math.max(4, k)); starPop(a); } }   // 截图看弹窗：?evo=1 兵种能力，?evo=4 四星能力，?evo=5 终极技能
 last = performance.now(); if (SEEK > 0 && QS.get('hold') === '1') { const again = () => { draw(); requestAnimationFrame(again); }; requestAnimationFrame(again); } else requestAnimationFrame(loop);   // ?hold=1：截图停在跳到的那一帧
 </script>
