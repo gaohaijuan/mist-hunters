@@ -17,7 +17,7 @@ canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);touch-a
 <script>
 'use strict';
 /* 兽潮爆发 卖点样机「圈怪成军」（docs/06-卖点.md）：主角身后拖一条光痕，绕着怪走一圈把它们圈住；每升一级攒一次收服机会，有机会时圈住的怪变成你的兵（职责跟着怪的种类：坦克、治疗、近战、远程），没机会就炸；
-   三只同星的兵随机合成高一星，最高 5 星（颜色淡金、绿、蓝、紫、红，越来越大）；合成到 3 星以上二选一给新怪一个能力；精英要先打到三成血以下才收得下；首领收不了，只吃伤害。从爽感样机 prototypes/feel 复制改出来，手感、怪潮、技能照旧。
+   三只同星的兵随机合成高一星，最高 5 星（颜色淡金、绿、蓝、紫、红，越来越大）；合成到 3 星以上二选一给新怪一个能力；1–3 星的兵到点或被打死会变回敌人，4 星以上永久归你；首领和精英都收不了，只吃伤害。从爽感样机 prototypes/feel 复制改出来，手感、怪潮、技能照旧。
    ?catch=chest 不靠画圈收兵，升级开宝箱随机得一只怪（对比用）。?evo=2…5 打开时直接弹一次合成后的能力二选一（截图用）。默认主角不学法术，打怪只靠圈和兵；?skills=1 恢复学法术。?mode=burst 换成「圈爆」（圈住就炸、不收兵），用来对比。?pure=1 升级只出光圈的词条（不学别的技能），看核心玩法本身够不够。
    以下是爽感样机原有说明（docs/04-爽感.md）。占位图形全是代码画的，只用来定视角、大小、数量和打击反馈。
    参数：?auto=1 自动走位  ?n=1 数量按对标原样（默认 ×3）  ?t=6 从第 6 分钟开始  ?plus=13 强化发光档  ?seek=95 无窗口截图用
@@ -62,7 +62,7 @@ const BOSSES = [{ at: 3, hp: 3600, dmg: 22, spd: 4.5 }, { at: 6, hp: 9000, dmg: 
 // ---------- 技能（docs/03 第 4 节、docs/02 第 5、6 节）。样机做了 8 个；火印、冰刺、冰塔、电场和 8 级觉醒没做
 const SCH = { light: { n: '光圈', c: '#ffe9a0' }, fire: { n: '火系', c: '#ff7a1a' }, frost: { n: '冰系', c: '#3cc8ff' }, storm: { n: '雷系', c: '#b98cff' } };
 const SK = {
-  loop:    { n: '光圈',   el: 'light', cd: 99,  dmg: 60,  tc: 1,   d: ARMYM ? '走一圈圈住敌人，收编成你的兵' : '走一圈圈住敌人，圈里全炸', af: ARMYM ? ['trail', 'cap', 'grab', 'beast', 'ember', 'rime', 'arc', 'dmg'] : ['dmg', 'trail', 'ember', 'rime', 'arc'] },
+  loop:    { n: '光圈',   el: 'light', cd: 99,  dmg: 60,  tc: 1,   d: ARMYM ? '走一圈圈住敌人，收编成你的兵' : '走一圈圈住敌人，圈里全炸', af: ARMYM ? ['trail', 'cap', 'grab', 'loyal', 'beast', 'ember', 'rime', 'arc', 'dmg'] : ['dmg', 'trail', 'ember', 'rime', 'arc'] },
   bolt:    { n: '火球术', el: 'fire',  cd: 1.3, dmg: 48,  tc: 1,   d: '射火球，炸开并点燃', af: ['dmg', 'rate', 'spread', 'volley', 'split', 'cdmg'] },
   flame:   { n: '火焰环',   el: 'fire',  cd: 8,   dmg: 34,  tc: 0.5, d: '身边扩出火环，推开敌人', af: ['dmg', 'cd', 'area', 'knock'] },
   rain:    { n: '火雨',   el: 'fire',  cd: 5,   dmg: 100, tc: 0.5, d: '往怪最多的地方砸一波火球', af: ['dmg', 'cd', 'area', 'drops', 'molten'] },
@@ -77,7 +77,7 @@ const AF = {                                                          // n：卡
   dur: { k: 'dur', n: '冻结时间', e: '冻得更久' }, knock: { k: 'dur', n: '击退', e: '推得更远' }, chill: { k: 'dur', n: '冰冻速度', e: '更快把敌人冻住' }, cdmg: { k: 'cdmg', n: '暴击伤害', e: '暴击打得更痛' },
   spread: { k: 'cnt', n: '多发', max: 4, e: '一次多射 {v} 发' }, volley: { k: 'cnt', n: '连发', max: 3, e: '紧接着再射 {v} 轮' }, split: { k: 'cnt', n: '分裂', max: 3, e: '打中后多分出 {v} 块' }, pierce: { k: 'cnt', n: '穿透', max: 5, e: '多穿过 {v} 个敌人' },
   chains: { k: 'cnt', n: '弹跳次数', max: 6, e: '多跳 {v} 个敌人' }, drops: { k: 'cnt', n: '火球数', max: 6, e: '每波多 {v} 颗' }, strikes: { k: 'cnt', n: '雷击数', max: 4, e: '多劈 {v} 道' },
-  trail: { k: 'dur', n: '光痕长度', e: '能画更大的圈' }, cap: { k: 'cnt', n: '兵数上限', max: 15, mul: 2, e: '能多带 {v} 只兵' }, grab: { k: 'cnt', n: '一次收服', max: 2, e: '每圈多收 {v} 只' }, beast: { k: 'bpct', n: '兵的伤害', e: '兵打得更痛' },
+  trail: { k: 'dur', n: '光痕长度', e: '能画更大的圈' }, cap: { k: 'cnt', n: '兵数上限', max: 15, mul: 2, e: '能多带 {v} 只兵' }, grab: { k: 'cnt', n: '一次收服', max: 2, e: '每圈多收 {v} 只' }, loyal: { k: 'lpct', n: '忠诚', e: '兵变回去之前留得更久' }, beast: { k: 'bpct', n: '兵的伤害', e: '兵打得更痛' },
   ember: { k: 'on', n: '烈焰圈', e: ARMYM ? '兵的攻击会点燃敌人' : '圈里的怪着火，地面烧 2 秒' }, rime: { k: 'on', n: '寒霜圈', e: ARMYM ? '兵的攻击会冻住敌人' : '圈里的怪冻住' }, arc: { k: 'on', n: '雷霆圈', e: ARMYM ? '兵的攻击带电' : '电光从圈里跳到圈外' },
   molten: { k: 'on', n: '燃烧地面', e: '落点留火，烧 2 秒' }, fork: { k: 'on', n: '分叉', e: '有时分成两道' },
 };
@@ -90,9 +90,10 @@ const Pm = m => 1 + 0.1 * m + 0.036 * m * m + 0.00704 * m * m * m, Pe = m => 1 +
 const LOOP = { t: 3.2, step: 0.35, minA: 2.5, snap: 1.0, cap: 0.02, capMax: 0.6 };
 // 没有目标时跟在主角身后，离主角 leash 以内、engage 以内有怪就去打
 // 兵（docs/06 第 4 节，用户 12-08 第三版）：职责跟着怪的种类走；三只同星的兵随机合成高一星（结果从三只材料里随机挑一种），最高 5 星；
-// 每升一星体型变大、颜色变：1 星淡金、2 绿、3 蓝、4 紫、5 红。1→2 星随时自动合；合成到 3 星以上才弹窗二选一给新怪一个能力，两次至少隔 gap 秒。
-// 捕获：每升一级攒 1 次「收服机会」（最多存 5 次），有机会时光痕是金色，圈住就收编（先收最强的，一次收 1 只，「一次收服」词条加），没机会时圈住就炸。
-const ARMY = { cap0: 10, capStep: 2, eliteCut: 0.35, engage: 7, leash: 11, gap: 25, store: 5, taken: 0.6 };   // taken：兵受到的伤害倍数（不然后期兵损失太快，凑不出 5 星）
+// 每升一星体型变大、颜色变：1 星淡金、2 绿、3 蓝、4 紫、5 红。合成随时自动合；合成到 3 星以上弹窗二选一给新怪一个能力。
+// 叛变（用户 12-08）：1–3 星的兵到点会变回敌人，被打死也变回敌人；合成能救——合出来的新兵重新计时，4 星以上永久归你。首领和精英都收不了。
+// 捕获：每升一级攒 1 次「收服机会」（最多存 5 次），有机会时光痕是金色，圈住就收编（先收花费高的，一次收 1 只，「一次收服」词条加），没机会时圈住就炸。
+const ARMY = { cap0: 10, capStep: 2, engage: 7, leash: 11, store: 5, taken: 0.6, loyal: [35, 60, 90], lmMax: 1.5 };   // loyal：1–3 星的兵留多少秒就变回敌人（被打死也变回去），4 星以上永久；taken：兵受到的伤害倍数   // taken：兵受到的伤害倍数（不然后期兵损失太快，凑不出 5 星）
 const STAR = { col: ['#f2e6c4', '#4cd964', '#3a8bff', '#b05cff', '#ff3b30'], sc: [1, 1.3, 1.6, 2.0, 2.6], P: [1, 3.4, 11, 36, 120], H: [1, 3.2, 10, 32, 100], taunt: [4, 5, 6, 8, 10], hiv: [3, 2.6, 2.2, 1.8, 1.5], heal: [0.08, 0.1, 0.12, 0.14, 0.16], hn: [1, 1, 2, 3, 99] };
 const ROLE = { tank: { n: '坦克', c: '#4aa3ff', hp: 2.5, dmg: 0.6 }, heal: { n: '治疗', c: '#5fe07a', hp: 1.1, dmg: 0.35 }, melee: { n: '近战', c: '#ff5a4d', hp: 1.0, dmg: 1.5 }, range: { n: '远程', c: '#ffb84d', hp: 0.8, dmg: 1.2 } };
 const KROLE = ['melee', 'melee', 'tank', 'range', 'heal', 'tank', 'melee', 'range', 'melee', 'tank', 'heal', 'range'];   // DEFS 顺序：雾灵 雾蝠 苔虫 孢雾菇 雾民 石躯傀儡 冲角兽 雾巫 雾影刺客 | 雾巨人 腐根树妖 熔岩巨蛙
@@ -107,7 +108,7 @@ let cards = null, pend = 0, hits = 0, encN = 0, encT = 0; let punch = 0, aberr =
 const P = { x: 0, y: 0, hp: 215, max: 215, lv: 1, xp: 0, dm: 1, flash: 0, inv: 0, mx: 0, my: 0, face: 1, bob: 0, ma: 0, moving: 0, skills: {}, lag: 1, hold: 0, hacc: 0, dashT: 0, dashCd: 0, ddx: 1, ddy: 0, cast: 0, dust: 0 };
 const ents = [], shots = [], parts = [], rings = [], floats = [], orbs = [], zones = [], arcs = [], delayed = [], decals = [], ghosts = [], rk = [];
 const cam = { x: 0, y: 0 };
-const allies = [], tanks = [], STINT = {}; let captured = 0, merges = 0, lostA = 0, mergeT = 0, evo = null, evos = 0, TRI = false, nextEvo = 0, catchN = 0, best = 1;
+const allies = [], tanks = [], STINT = {}; let captured = 0, merges = 0, lostA = 0, revs = 0, mergeT = 0, evo = null, evos = 0, TRI = false, nextEvo = 0, catchN = 0, best = 1;
 const trail = [], loopsFx = []; let loops = 0, capSum = 0, capMax = 0, autoE = null, autoT = 0;
 const thr = {}; // 节流：标签和音效
 function every(key, gap) { if ((thr[key] || -9) + gap > t) return false; thr[key] = t; return true; }
@@ -312,20 +313,21 @@ function hurt(d) {
   } else shake(0.04);
   if (P.hp <= 0) { deaths++; P.hp = P.max; P.lag = 1; P.inv = 2; setBanner('复活'); ring(P.x, P.y, 1, 12, 0.4, '#ffe9a0', 0.8); near(P.x, P.y, 11, (e, dx, dy) => { if (e.def.boss || e.def.elite) { e.kx += dx * 2; e.ky += dy * 2; } else raw(e, 1e9, dx, dy); }); }
 }
-function newSkill(id, r) { return { id, lv: 1, dm: [1, 1.18, 1.25, 1.34, 1.46][r], cdm: 1, am: 1, du: 1, cdb: 0, bm: 1, n: { cap: 0, grab: 0, spread: 0, volley: 0, split: 0, pierce: 0, chains: 0, drops: 0, strikes: 0 }, on: {}, up: {}, cd: 0.4 }; }
+function newSkill(id, r) { return { id, lv: 1, dm: [1, 1.18, 1.25, 1.34, 1.46][r], cdm: 1, am: 1, du: 1, cdb: 0, bm: 1, lm: 1, n: { cap: 0, grab: 0, spread: 0, volley: 0, split: 0, pierce: 0, chains: 0, drops: 0, strikes: 0 }, on: {}, up: {}, cd: 0.4 }; }
 function applyAffix(s, a, r) {                                       // 词条加成（docs/02 第 5.3 节），返回卡面文字
   const f = AF[a], u = s.up[a] || 0, P1 = x => Math.round(x * 100) + '%'; s.up[a] = u + 1;
   if (f.k === 'pct') { const x = MAG.pct[r] / 100 / (1 + 0.5 * u); s.dm *= 1 + x; return f.n + ' +' + P1(x); }
   if (f.k === 'cd') { const x = MAG.cd[r] / 100 * (s.cdm - 0.2) / 0.8; s.cdm -= x; return f.n + ' +' + P1(x); }
   if (f.k === 'area') { const x = MAG.area[r] / 100 * (5 - s.am) / 4; s.am += x; return f.n + ' +' + P1(x); }
   if (f.k === 'dur') { const x = MAG.dur[r] / 100 * (6 - s.du) / 5; s.du += x; return f.n + ' +' + P1(x); }
+  if (f.k === 'lpct') { const x = MAG.pct[r] / 100 / (1 + 0.5 * u); s.lm = Math.min(ARMY.lmMax, s.lm * (1 + x)); return f.n + ' +' + P1(x); }
   if (f.k === 'bpct') { const x = MAG.pct[r] / 100 / (1 + 0.5 * u); s.bm *= 1 + x; return f.n + ' +' + P1(x); }
   if (f.k === 'cdmg') { const x = MAG.cdmg[r] / 100 / (1 + 0.3 * u); s.cdb += x; return f.n + ' +' + P1(x); }
   if (f.k === 'cnt') { const v = Math.min(MAG.cnt[r], f.max - s.n[a]); s.n[a] += v; return f.n + ' +' + v * (f.mul || 1); }
   if (!s.on[a]) { s.on[a] = MAG.on0[r]; return f.n + ' 开启'; }
   const x = MAG.on[r] / 100 / (1 + 0.5 * (u - 1)); s.on[a] *= 1 + x; return f.n + ' +' + P1(x);
 }
-function canUp(s, a) { const f = AF[a]; return f.k === 'cnt' ? s.n[a] < f.max : f.k === 'cd' ? s.cdm > 0.26 : true; }
+function canUp(s, a) { const f = AF[a]; return f.k === 'cnt' ? s.n[a] < f.max : f.k === 'cd' ? s.cdm > 0.26 : f.k === 'lpct' ? s.lm < ARMY.lmMax - 0.01 : true; }
 function afW(s, a) { const f = AF[a]; return a === 'dmg' ? 1.2 : f.k === 'cnt' || f.k === 'cd' ? 1 : f.k === 'on' ? (s.on[a] ? 0.7 : 1.1) : 0.8; }
 function wpick(list, wf) { let tot = 0; for (const x of list) tot += wf(x); let r = rnd() * tot; for (const x of list) { r -= wf(x); if (r <= 0) return x; } return list[list.length - 1]; }
 function rollRar() { const L = 1 + Math.min(0.01 * P.lv, 0.3); return wpick([0, 1, 2, 3, 4], i => [60, 25 * L, 10 * L * L, 4 * L * L * L, L * L * L * L][i]); }
@@ -456,7 +458,12 @@ function setAllyStats(a) {
   a.iv = (a.role === 'range' ? 1.0 : a.role === 'heal' ? 1.4 : 0.9) * (has(a, 'rage') ? 0.6 : 1); a.ranged = a.role === 'range' || a.role === 'heal';
   a.taunt = a.role === 'tank' ? STAR.taunt[k] : 0; a.hiv = a.role === 'heal' ? STAR.hiv[k] : 0; a.hcd = a.hcd || 1; a.gcd = a.gcd || 2;
 }
-function makeAlly(di, x, y, star, ab) { const a = { di, def: DEFS[di], role: KROLE[di], star, ab: ab || [], x, y, kx: 0, ky: 0, atk: rr(0, 0.4), ph: rr(0, 6), flash: 0, born: t, face: 1, tgt: null, slot: rnd(), hits: 0, lunge: 0, pop: 0.35, wait: 0 }; setAllyStats(a); a.hp = a.max; allies.push(a); best = Math.max(best, star); return a; }
+function loyalT(star) { const s = P.skills.loop; return star >= 4 ? Infinity : ARMY.loyal[star - 1] * (s ? s.lm : 1); }
+function revert(a) {                                                  // 叛变：兵变回原来的怪（按现在的时间算强度），紫烟 + 红字
+  const e = spawn(a.di, a.x, a.y); e.flash = 0.2; revs++; for (let j = 0; j < 10; j++) part(a.x + rr(-0.6, 0.6), a.y - 0.5, rr(-3, 3), rr(-5, -1), 0.5, 0.6, '#9a4dff', 1, 0);
+  ring(a.x, a.y, 0.3, a.r * 2.5, 0.3, '#b05cff', 0.4); floater(a.x, a.y - a.r * 2.2, '叛变！' + a.def.n, '#ff6a5a', 1.1, 0.9); sfx('hurt');
+}
+function makeAlly(di, x, y, star, ab) { const a = { di, def: DEFS[di], role: KROLE[di], star, ab: ab || [], x, y, kx: 0, ky: 0, atk: rr(0, 0.4), ph: rr(0, 6), flash: 0, born: t, face: 1, tgt: null, slot: rnd(), hits: 0, lunge: 0, pop: 0.35, wait: 0, life: loyalT(star), life0: loyalT(star) }; setAllyStats(a); a.hp = a.max; allies.push(a); best = Math.max(best, star); return a; }
 function recruit(e, star) {                                           // 收编：怪原地变色、蹦一下跳向主角；不算击杀、不碎，只掉经验
   e.dead = 0.1; e.cap = 1; captured++; charge++; const a = makeAlly(e.di, e.x, e.y, star); const dx = P.x - e.x, dy = P.y - e.y, d = hyp(dx, dy) || 1; a.kx = dx / d * 7; a.ky = dy / d * 7;
   ring(e.x, e.y, 0.3, e.r * 2.4, 0.3, '#ffe9a0', 0.3); part(e.x, e.y - e.r * 0.4, 0, -2, 0.3, e.r * 1.6, '#fff3c4', 2, 0); for (let j = 0; j < 3; j++) part(e.x, e.y - 0.5, rr(-2, 2), rr(-6, -3), 0.4, 0.35, '#ffe9a0', 1, 14);
@@ -465,8 +472,8 @@ function recruit(e, star) {                                           // 收编�
 function armyLoop(poly, inside, s, dmg, cx, cy, area) {
   let got = 0, hurtE = 0; const took = [];
   if (!CHEST && catchN > 0 && allies.length < capN()) {               // 有收服机会：先收最强的（能收的精英 > 花费高的 > 其他）
-    const cand = inside.filter(e => !e.def.boss && (!e.def.elite || e.hp <= e.max * ARMY.eliteCut)).sort((a, b) => ((b.def.elite ? 100 : 0) + (b.def.cost || 1)) - ((a.def.elite ? 100 : 0) + (a.def.cost || 1)));
-    for (const e of cand.slice(0, Math.min(1 + s.n.grab, capN() - allies.length))) { recruit(e, e.def.elite ? 2 : 1); took.push(e); got++; }
+    const cand = inside.filter(e => !e.def.boss && !e.def.elite).sort((a, b) => (b.def.cost || 1) - (a.def.cost || 1));   // 首领和精英都收不了（用户 12-08）
+    for (const e of cand.slice(0, Math.min(1 + s.n.grab, capN() - allies.length))) { recruit(e, 1); took.push(e); got++; }
     if (got) catchN--; }
   for (const e of inside) { if (took.indexOf(e) >= 0) continue; const dx = e.x - cx, dy = e.y - cy; hit(e, dmg * (e.def.boss ? 3 : e.def.elite ? 2 : 1), 'light', dx, dy, e.def.boss ? 1 : 4, 0, true); hurtE++; }   // 其余的照炸
   loopsFx.push({ pts: poly.map(p => [p.x, p.y]), life: 0.5, max: 0.5, n: inside.length, col: got ? '#ffe9a0' : '#bfe8ff' });
@@ -479,13 +486,13 @@ function chestAlly() {                                                // ?catch=
   if (allies.length >= capN()) { floater(P.x, P.y - 3, '队伍满了', '#fffbe6', 1, 0.8); return; } const di = pickKind(t / 60); const a = makeAlly(di, P.x + rr(-1, 1), P.y + 1.5, 1); captured++;
   ring(P.x, P.y + 1, 0.4, 3.2, 0.35, '#ffd04a', 0.6); sparks(P.x, P.y, 10, '#ffd04a', 9, 0.4); floater(P.x, P.y - 3.6, '宝箱：' + a.def.n + '（' + ROLE[a.role].n + '）', ROLE[a.role].c, 1.1, 1.1);
 }
-// ---- 合成：三只同星 → 高一星（最高 5 星），种类从三只材料里随机挑一种，继承那只的能力；然后弹窗二选一加一个新能力
+// ---- 合成：三只同星 → 高一星（最高 5 星），种类从三只材料里随机挑一种，继承那只的能力；合到 3 星以上弹窗二选一加一个新能力
 function abilOpts(a) { const L = Object.keys(ABIL).filter(k => !has(a, k)); const out = []; while (out.length < 2 && L.length) out.push(L.splice((rnd() * L.length) | 0, 1)[0]); return out; }
 function mergeStep() {
   if (evo) return; const ok = a => t - a.born > 0.35, byS = [[], [], [], []]; for (const a of allies) if (a.star < 5 && ok(a)) byS[a.star - 1].push(a);
-  for (let k = 4; k >= 1; k--) { const L = byS[k - 1]; if (L.length < 3 || (k >= 2 && t < nextEvo)) continue; L.sort((a, b) => hyp(a.x - P.x, a.y - P.y) - hyp(b.x - P.x, b.y - P.y)); const m = L.slice(0, 3), main = m[(rnd() * 3) | 0];
+  for (let k = 4; k >= 1; k--) { const L = byS[k - 1]; if (L.length < 3) continue; L.sort((a, b) => a.life - b.life); const m = L.slice(0, 3), main = m[(rnd() * 3) | 0];   // 先拿快叛变的去合，合成能救人
     let x = 0, y = 0; for (const a of m) { x += a.x; y += a.y; for (let j = 0; j < 4; j++) part(a.x, a.y - 0.5, rr(-2, 2), rr(-4, -1), 0.3, 0.5, STAR.col[k], 1, 0); allies.splice(allies.indexOf(a), 1); } x /= 3; y /= 3;
-    const n = makeAlly(main.di, x, y, k + 1, main.ab.slice()); n.pop = 0.5; merges++; if (k >= 2) nextEvo = t + ARMY.gap; const col = STAR.col[k], top = k + 1 === 5;
+    const n = makeAlly(main.di, x, y, k + 1, main.ab.slice()); n.pop = 0.5; merges++; const col = STAR.col[k], top = k + 1 === 5;
     ring(x, y, 0.4, (top ? 8 : 3.5) * STAR.sc[k], top ? 0.6 : 0.35, col, top ? 1.2 : 0.6); sparks(x, y - 0.5, top ? 30 : 12, col, top ? 18 : 10, 0.5); floater(x, y - n.r * 2.2, '合成 ' + '★'.repeat(k + 1) + ' ' + n.def.n, col, top ? 2 : 1.3, top ? 1.4 : 1.0);
     shake(top ? 0.6 : 0.15); zoom(top ? 0.06 : 0.02); if (top) { stop(0.1); whiteFlash = 0.15; setBanner('五星 ' + n.def.n); } sfx(top ? 'burst' : 'ann', 1.5);
     const opts = k >= 2 ? abilOpts(n) : []; if (opts.length) { evo = { a: n, opts }; evos++; if (AUTO || SEEKING) abilPick(0); } return; }
@@ -514,7 +521,8 @@ function allyStep(dt) {
   const s = P.skills.loop, els = s ? [['ember', 'fire'], ['rime', 'frost'], ['arc', 'storm']].filter(q => s.on[q[0]]).map(q => q[1]) : [];
   const back = P.moving ? P.ma + Math.PI : (P.face > 0 ? Math.PI : 0); const c = roleCount(); TRI = c.tank > 0 && c.heal > 0 && c.dps > 0;
   for (let i = 0; i < allies.length; i++) { const a = allies[i];
-    if (a.hp <= 0) { sparks(a.x, a.y - 0.5, 6 + 4 * a.star, STAR.col[a.star - 1], 8, 0.4); decal(a.x, a.y + a.r * 0.3, a.r, 'none'); if (a.star >= 3) floater(a.x, a.y - a.r * 2, '★'.repeat(a.star) + ' ' + a.def.n + ' 倒下', '#ff8a7a', 1.0, 0.9); allies.splice(i, 1); i--; lostA++; continue; }
+    a.life -= dt; if (a.star < 4 && (a.life <= 0 || a.hp <= 0)) { revert(a); allies.splice(i, 1); i--; continue; }   // 1–3 星：到点或被打死就变回敌人
+    if (a.hp <= 0) { sparks(a.x, a.y - 0.5, 6 + 4 * a.star, STAR.col[a.star - 1], 8, 0.4); decal(a.x, a.y + a.r * 0.3, a.r, 'none'); floater(a.x, a.y - a.r * 2, '★'.repeat(a.star) + ' ' + a.def.n + ' 倒下', '#ff8a7a', 1.0, 0.9); allies.splice(i, 1); i--; lostA++; continue; }
     a.flash -= dt; a.atk -= dt; a.lunge = Math.max(0, a.lunge - dt); a.pop = Math.max(0, a.pop - dt); a.rf = (a.rf || 5) - dt; if (a.rf <= 0) { a.rf = 5; const q = a.hp / a.max; setAllyStats(a); a.hp = a.max * q; }   // 兵跟着时间成长
     if (a.hiv) { a.hcd -= dt; if (a.hcd <= 0) { a.hcd = a.hiv; heal(a); } }
     const dh = hyp(P.x - a.x, P.y - a.y), eng = a.role === 'tank' ? ARMY.engage + 2 : a.role === 'heal' ? 5 : ARMY.engage;
@@ -546,7 +554,7 @@ function autopilot() { if (KITE) { const w = t * 0.25; P.mx = Math.cos(w); P.my 
  let rx = 0, ry = 0, c = 0; near(P.x, P.y, 8, (e, dx, dy) => { const d = hyp(dx, dy) || 0.1; rx -= dx / (d * d); ry -= dy / (d * d); c++; }); const w = t * 0.35; let ax = Math.cos(w), ay = Math.sin(w); if (c) { const l = hyp(rx, ry) || 1; ax = rx / l - ry / l * 0.7 + ax * 0.25; ay = ry / l + rx / l * 0.7 + ay * 0.25; } const l = hyp(ax, ay) || 1; P.mx = ax / l; P.my = ay / l; if (P.dashCd <= 0) { let cl = 0; near(P.x, P.y, 2.4, () => cl++); if (cl >= 2 * N) dash(); } if (charge >= (80 + 60 * burstN) * N && alive() > 30 * N) burst(); }
 function step(dt) {
   t += dt; frame++; const m = t / 60; recycled = 0;
-  if (frame % 10 === 0) { let mask = 0; near(P.x, P.y, 7, (e, dx, dy) => { mask |= 1 << (((Math.atan2(dy, dx) + Math.PI) / TAU * 8) | 0) % 8; }); let c = 0; for (let i = 0; i < 8; i++) if (mask >> i & 1) c++; encT++; if (c >= 6) encN++; }   // 被包围的比例（调手感用） fxB = REDUCE ? 10 : 26;
+  if (frame % 10 === 0) { let mask = 0; near(P.x, P.y, 7, (e, dx, dy) => { mask |= 1 << (((Math.atan2(dy, dx) + Math.PI) / TAU * 8) | 0) % 8; }); let c = 0; for (let i = 0; i < 8; i++) if (mask >> i & 1) c++; encT++; if (c >= 6) encN++; } fxB = REDUCE ? 10 : 26;   // 被包围的比例（调手感用）；每帧命中粒子的限额
   if (AUTO) autopilot(); if (FB && t >= FB && t - dt < FB) { charge = 1e9; burst(); } if (DASHT && t >= DASHT && t - dt < DASHT) { P.dashCd = 0; dash(); } if (HURT && t >= HURT && t - dt < HURT) { thr.hurtBig = -9; P.inv = 0; P.hp = P.max; P.lag = 1; hurt(P.max * 0.4); }
   if (P.dashT > 0) { const st = Math.min(dt, P.dashT), v = DASH.dist / DASH.time; P.dashT -= st; if (P.dashT < 1e-6) P.dashT = 0; P.x += P.ddx * v * st; P.y += P.ddy * v * st; P.moving = 1; ghosts.push({ x: P.x, y: P.y, f: P.face, life: 0.22 }); }   // 最后一步只走剩下的时长，总距离正好 4.5（#18）
   else { const il = hyp(P.mx, P.my); if (il > 0.12) { const k = Math.min(1, il) / il; P.x += P.mx * k * HERO_SPD * dt; P.y += P.my * k * HERO_SPD * dt; P.bob += dt * 11; P.ma = Math.atan2(P.my, P.mx); P.moving = 1; if (Math.abs(P.mx) > 0.15) P.face = P.mx > 0 ? 1 : -1; P.dust -= dt; if (P.dust <= 0) { P.dust = 0.14; part(P.x - P.mx * 0.5 + rr(-0.25, 0.25), P.y + 0.95, -P.mx * 1.2, -1, 0.3, 0.42, '#f4ffe6', 1, 0); } } else P.moving = 0; }
@@ -654,7 +662,8 @@ function draw() {
   allies.sort((a, b) => a.y - b.y);
   for (const a of allies) { const k = a.star - 1, col = STAR.col[k], key = a.di + '_' + k, S = SPR[a.di], img = a.flash > 0 ? S.w : (STINT[key] || (STINT[key] = tint(S.n, hexA(col, k ? 0.5 : 0.4)))), hop = Math.abs(Math.sin(a.ph)) + (a.pop > 0 ? Math.sin(a.pop / 0.35 * Math.PI) * 2.5 : 0), ps = a.sc * (1 + (a.pop > 0 ? 0.35 * a.pop / 0.35 : 0)), lx = a.tgt && a.lunge > 0 ? (a.tgt.x - a.x) * 0.15 * a.lunge / 0.14 : 0, ly = a.tgt && a.lunge > 0 ? (a.tgt.y - a.y) * 0.15 * a.lunge / 0.14 : 0;   // 兵：星级颜色上身 + 同色光托底，头上职责图标和星
     g.drawImage(SH, X(a.x - a.r * 1.25), X(a.y + a.r * 0.35), X(a.r * 2.5), X(a.r * 1.0)); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.4 + 0.06 * k; { const c = glow(col), q = a.r * 1.8; g.drawImage(c, X(a.x - q), X(a.y - a.r * 0.4 - q), X(q * 2), X(q * 2)); } g.globalCompositeOperation = 'source-over';
-    g.globalAlpha = 0.85; g.strokeStyle = col; g.lineWidth = X(0.12 + 0.05 * a.star); g.beginPath(); g.ellipse(X(a.x), X(a.y + a.r * 0.75), X(a.r * 1.05), X(a.r * 0.42), 0, 0, TAU); g.stroke(); g.globalAlpha = 1;
+    { const left = a.star >= 4 ? 1 : clamp(a.life / a.life0, 0, 1), warn = a.star < 4 && a.life < 6; g.globalAlpha = 0.25; g.strokeStyle = col; g.lineWidth = X(0.12 + 0.05 * a.star); g.beginPath(); g.ellipse(X(a.x), X(a.y + a.r * 0.75), X(a.r * 1.05), X(a.r * 0.42), 0, 0, TAU); g.stroke();   // 脚下圈：亮的那段是还剩多久（4 星以上整圈常亮）
+      g.globalAlpha = warn ? 0.5 + 0.5 * Math.sin(t * 18) : 0.9; g.strokeStyle = warn ? '#ff4a3a' : col; g.beginPath(); g.ellipse(X(a.x), X(a.y + a.r * 0.75), X(a.r * 1.05), X(a.r * 0.42), 0, -Math.PI / 2, -Math.PI / 2 + TAU * left); g.stroke(); g.globalAlpha = 1; }
     drawWorldSprite(img, a.x + lx, a.y - a.r * 0.35 - hop * 0.22 + ly, ps * (a.face < 0 ? -1 : 1), ps);
     roleIcon(a.role, a.x - 0.25 - 0.18 * a.star, a.y - a.r * 1.6, 0.36 + 0.03 * a.star); txt('★'.repeat(a.star), a.x - 0.05, a.y - a.r * 1.6, 0.42 + 0.03 * a.star, col, 'left', '900');
     if (a.hp < a.max) { const w = a.r * 1.8, bx = X(a.x - w / 2), by = X(a.y - a.r * 1.25); g.fillStyle = '#12101e'; g.fillRect(bx - 1, by - 1, X(w) + 2, X(0.18) + 2); g.fillStyle = col; g.fillRect(bx, by, X(w * clamp(a.hp / a.max, 0, 1)), X(0.18)); } }
@@ -770,7 +779,7 @@ function hud() {
   { const k = 1 - clamp(P.dashCd / DASH.cd, 0, 1); roundBtn('dash', '冲刺', VW - 4.4, VH - 4.8, 2.7, k, k >= 1, '#9fe3ff'); }
   if (joy) { g.globalAlpha = 0.28; g.fillStyle = '#fff'; g.beginPath(); g.arc(joy.x * DPR, joy.y * DPR, X(3), 0, TAU); g.fill(); g.globalAlpha = 0.6; g.beginPath(); g.arc(joy.x * DPR + P.mx * X(2.2), joy.y * DPR + P.my * X(2.2), X(1.3), 0, TAU); g.fill(); g.globalAlpha = 1; }
   else if (!AUTO) { g.globalAlpha = 0.14; g.strokeStyle = '#fff'; g.lineWidth = X(0.18); g.beginPath(); g.arc(X(6.5), X(VH - 6.5), X(3), 0, TAU); g.stroke(); g.globalAlpha = 1; }   // 摇杆跟手，这里只是提示位置
-  if (ARMYM) { const c = roleCount(); txt('兵 ' + allies.length + ' / ' + capN() + '（坦克 ' + c.tank + ' 治疗 ' + c.heal + ' 输出 ' + c.dps + '）' + (TRI ? '　铁三角 ✓' : '') + (CHEST ? '' : '　收服机会 ' + '●'.repeat(catchN) + '○'.repeat(ARMY.store - catchN)), VW / 2, VH - 2.1, 0.95, TRI ? '#7dffb0' : '#ffd04a', 'center', '900'); }
+  if (ARMYM) { const c = roleCount(); txt('兵 ' + allies.length + ' / ' + capN() + '（坦克 ' + c.tank + ' 治疗 ' + c.heal + ' 输出 ' + c.dps + '）' + (TRI ? '　铁三角 ✓' : '') + (CHEST ? '' : '　收服机会 ' + '●'.repeat(catchN) + '○'.repeat(ARMY.store - catchN)) + (revs ? '　叛变 ' + revs : ''), VW / 2, VH - 2.1, 0.95, TRI ? '#7dffb0' : '#ffd04a', 'center', '900'); }
   txt('光圈 ' + loops + ' 次' + (loops ? ' · 平均圈住 ' + (capSum / loops).toFixed(1) + ' · 最多 ' + capMax : ''), VW / 2, VH - 0.9, 0.72, '#ffe9a0', 'center', '700');
   if (evo) drawEvo(); else if (cards) drawCards();
   txt('怪 ' + alive() + ' · 每帧 ' + perf.toFixed(1) + ' 毫秒' + (deaths ? ' · 倒下 ' + deaths : ''), 0.6, VH - 0.8, 0.62, 'rgba(255,255,255,0.75)', 'left', '600');
@@ -794,7 +803,7 @@ function loop(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now;
 resize(); P.skills.loop = newSkill('loop', 0); setBanner(ARMYM ? '走一圈，把怪圈成你的兵' : '走一圈，把怪圈住'); for (let i = 0; i < 4 * N; i++) { const p = spawnPos(0); spawn(0, p[0], p[1]); }
 if (T0 > 0) jumpTo(T0);
 if (SEEK > 0) { SEEKING = true; const a = performance.now(); const n = Math.round(SEEK * 60); for (let i = 0; i < n; i++) step(1 / 60); const b = performance.now(); for (let i = 0; i < 20; i++) draw(); const c = performance.now(); SEEKING = false; perf = (b - a) / n + (c - b) / 20;
-  document.title = 'OK ' + JSON.stringify({ t: Math.round(t), lv: P.lv, kills, alive: alive(), ents: ents.length, orbs: orbs.length, parts: parts.length, deaths, hits, allies: allies.length, stars: [1, 2, 3, 4, 5].map(k => allies.filter(a => a.star === k).length).join('/'), roles: JSON.stringify(roleCount()), tri: TRI, best, catchN, captured, merges, lostA, loops, capAvg: +(capSum / Math.max(1, loops)).toFixed(1), capMax, skills: Object.keys(P.skills).map(k => k + P.skills[k].lv).join(' '), enc: +(encN / Math.max(1, encT)).toFixed(3), stepMs: +((b - a) / n).toFixed(3), drawMs: +((c - b) / 20).toFixed(2), W, H, VW: +VW.toFixed(1), decals: decals.length }); }
+  document.title = 'OK ' + JSON.stringify({ t: Math.round(t), lv: P.lv, kills, alive: alive(), ents: ents.length, orbs: orbs.length, parts: parts.length, deaths, hits, allies: allies.length, stars: [1, 2, 3, 4, 5].map(k => allies.filter(a => a.star === k).length).join('/'), roles: JSON.stringify(roleCount()), tri: TRI, best, catchN, captured, merges, revs, lostA, loops, capAvg: +(capSum / Math.max(1, loops)).toFixed(1), capMax, skills: Object.keys(P.skills).map(k => k + P.skills[k].lv).join(' '), enc: +(encN / Math.max(1, encT)).toFixed(3), stepMs: +((b - a) / n).toFixed(3), drawMs: +((c - b) / 20).toFixed(2), W, H, VW: +VW.toFixed(1), decals: decals.length }); }
 if (QS.get('cards') === '1') { pend = 1; cards = makeCards(); }
 if (QS.get('evo')) { const k = +QS.get('evo'), a = makeAlly(5, P.x + 2, P.y, k, ['iron']); evo = { a, opts: abilOpts(a) }; }   // 截图看合成弹窗：?evo=2…5   // 截图看选卡界面
 last = performance.now(); if (SEEK > 0 && QS.get('hold') === '1') { const again = () => { draw(); requestAnimationFrame(again); }; requestAnimationFrame(again); } else requestAnimationFrame(loop);   // ?hold=1：截图停在跳到的那一帧
