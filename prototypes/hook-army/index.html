@@ -401,7 +401,7 @@ function shieldBreak() {                                             // 护盾�
   near(P.x, P.y, 5, (e, dx, dy) => hit(e, 60 * S.on.shock, 'none', dx, dy, 16, 0, true)); ring(P.x, P.y, 0.6, 6, 0.3, '#c9ffe0', 1.0); shake(0.2);
 }
 function hurt(d) {
-  if (P.inv > 0) return; hits++; let dd = d * 0.92 * (1 - 0.08 * (P.st.armor || 0)) * (1 - (GS.dr || 0)); RUN.taken += dd; if (P.sh > 0) { const S = P.skills.shield; if (S && S.on.harden) dd *= 1 - Math.min(0.5, 0.15 * S.on.harden); const ab = Math.min(P.sh, dd); P.sh -= ab; dd -= ab; if (P.sh <= 0.01) { P.sh = 0; shieldBreak(); } if (dd <= 0) { P.flash = 0.05; return; } } P.hp -= dd; P.hold = 0.35; P.flash = 0.1; P.hacc += dd; hurtA = Math.min(1, hurtA + 0.22 + Math.min(0.5, dd / P.max * 5)); sfx('hurt');
+  if (P.inv > 0 || RUN.over) return; hits++; let dd = d * 0.92 * (1 - 0.08 * (P.st.armor || 0)) * (1 - (GS.dr || 0)); RUN.taken += dd; if (P.sh > 0) { const S = P.skills.shield; if (S && S.on.harden) dd *= 1 - Math.min(0.5, 0.15 * S.on.harden); const ab = Math.min(P.sh, dd); P.sh -= ab; dd -= ab; if (P.sh <= 0.01) { P.sh = 0; shieldBreak(); } if (dd <= 0) { P.flash = 0.05; return; } } P.hp -= dd; P.hold = 0.35; P.flash = 0.1; P.hacc += dd; hurtA = Math.min(1, hurtA + 0.22 + Math.min(0.5, dd / P.max * 5)); sfx('hurt');
   if (every('hurtBig', 0.5)) {                                        // 整套受伤反馈半秒最多一次：红字、火花、颜色错开、震屏、顿帧、振动
     shake(0.3); stop(0.04); if (!REDUCE) aberr = Math.min(1.5, aberr + 1); for (let i = 0; i < 8; i++) { const a = rr(0, TAU), v = rr(4, 9); part(P.x, P.y - 0.9, Math.cos(a) * v, Math.sin(a) * v, rr(0.2, 0.35), rr(0.25, 0.4), '#ff5a6a', 1, 0); }
     floater(P.x, P.y - 3, '-' + Math.max(1, Math.round(P.hacc)), '#ff6a5a', 1.05, 0.7); P.hacc = 0; if (!SEEKING && SET.vib && navigator.vibrate) try { navigator.vibrate(60); } catch (err) {}
@@ -445,7 +445,7 @@ function makeCards() {                                                // 升级�
 }
 function pickCard(c, quiet) {
   let txt;
-  if (c.gold) txt = '金币 +25';
+  if (c.gold) { gold += 25; txt = '金币 +25'; }
   else if (c.st) { const q = P.max; P.st[c.st] = (P.st[c.st] || 0) + 1; P.max = heroMax(); P.hp = Math.min(P.max, P.hp + P.max - q); txt = HSTAT[c.st].n + ' ' + HSTAT[c.st].d; }
   else if (c.nw) { P.skills[c.id] = newSkill(c.id, c.r); txt = '新技能 ' + SK[c.id].n; }
   else { const s = P.skills[c.id]; for (const a of c.afs) applyAffix(s, a, c.r); s.lv++; s.dm *= 1 + 0.04 / (1 + 0.125 * Math.max(0, s.lv - 2)); txt = SK[c.id].n + ' ' + c.txt.join('  '); }
@@ -1124,13 +1124,21 @@ function drawPause() {                                                // 暂停�
     const h = r.main ? 2.6 : 2.1; g.fillStyle = r.main ? '#ffd77a' : r.warn ? 'rgba(120,40,40,0.85)' : 'rgba(30,36,64,0.95)'; g.beginPath(); rrect(g, X(x), X(y), X(w), X(h), X(0.6)); g.fill();
     (r.main ? txtF : txt)(r.n, VW / 2, y + h / 2 + 0.03, r.main ? 1.0 : 0.76, r.main ? '#1a1408' : '#ffffff', 'center', '900'); BTN['p' + k] = [x, y, w, h]; k++; y += h + 0.5; }
 }
-function edgeArrow(dx, dy, label, col) {                              // 屏幕外的东西：屏幕边上一个箭头 + 名字和距离（不压到顶栏和兽栏）
-  const a = Math.atan2(dy, dx), k = Math.min((VW / 2 - 2.2) / Math.abs(Math.cos(a) || 1e-6), (VH / 2 - 2.2) / Math.abs(Math.sin(a) || 1e-6)), ax = clamp(VW / 2 + Math.cos(a) * k, 1.6, VW - 1.6), ay = clamp(VH / 2 + Math.sin(a) * k, DEV ? 9.6 : 7.6, VH - 11.5);
+let ARROWS = [];                                                      // 这一帧已经放好的箭头位置，后来的要让开
+function arrowPos(dx, dy) {                                           // 箭头放哪：贴屏幕边，不压顶栏、兽栏、灯爆和冲刺；和别的箭头挤在一起就往上排
+  const a = Math.atan2(dy, dx), k = Math.min((VW / 2 - 2.2) / Math.abs(Math.cos(a) || 1e-6), (VH / 2 - 2.2) / Math.abs(Math.sin(a) || 1e-6));
+  let ax = clamp(VW / 2 + Math.cos(a) * k, 1.6, VW - 1.6), ay = clamp(VH / 2 + Math.sin(a) * k, DEV ? 9.6 : 7.6, VH - 11.5);
+  if (ax > VW - 7.6 && ay > VH - 20.3) ax = VW - 7.9;                 // 右下是灯爆和冲刺两个圆钮，箭头挪到它们左边
+  for (let i = 0; i < 8 && ARROWS.some(q => Math.abs(q[0] - ax) < 3.4 && Math.abs(q[1] - ay) < 1.3); i++) ay -= 1.3;
+  ARROWS.push([ax, ay]); return [a, ax, ay];
+}
+function edgeArrow(dx, dy, label, col) {                              // 屏幕外的东西：屏幕边上一个箭头 + 名字和距离
+  const [a, ax, ay] = arrowPos(dx, dy);
   g.save(); g.translate(X(ax), X(ay)); g.rotate(a); g.fillStyle = col; g.beginPath(); g.moveTo(X(0.7), 0); g.lineTo(X(-0.45), X(-0.5)); g.lineTo(X(-0.45), X(0.5)); g.closePath(); g.fill(); g.restore();
   txt(label + ' ' + Math.round(hyp(dx, dy)) + 'm', ax - Math.cos(a) * 1.6, ay - Math.sin(a) * 1.1, 0.55, col, 'center', '800');
 }
 function drawLairs() {                                                // 巢穴首领、符文、磁铁：屏幕里写名字，屏幕外画边上的箭头
-  if (evo || cards || RUN.over || PAUSE) return;
+  ARROWS = []; if (evo || cards || RUN.over || PAUSE) return;
   const off = (dx, dy) => !(Math.abs(dx) < VW / 2 - 1 && Math.abs(dy) < VH / 2 - 1);
   for (const L of lairs) { const dx = L.x - cam.x, dy = L.y - cam.y;
     if (!off(dx, dy)) { if (L.e) txt('巢穴首领', VW / 2 + L.e.x - cam.x, VH / 2 + L.e.y - cam.y - L.e.r * 2.9, 0.7, '#ffb46a', 'center', '900'); else if (t < L.next) txt('巢穴 ' + Math.ceil(L.next - t) + ' 秒后重生', VW / 2 + dx, VH / 2 + dy, 0.6, '#c9a27a', 'center', '700'); continue; }
