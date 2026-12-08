@@ -79,7 +79,7 @@ const RAR = [{ n: '普通', c: '#e8ecf2' }, { n: '优秀', c: '#4cd964' }, { n: 
 const MAG = { pct: [18, 25, 34, 46, 65], cd: [7, 10, 13, 17, 23], area: [12, 18, 25, 35, 50], dur: [15, 22, 30, 40, 60], cdmg: [15, 22, 30, 40, 55], cnt: [1, 1, 1, 2, 2], on0: [1, 1.2, 1.4, 1.7, 2], on: [25, 35, 45, 60, 80] };
 const TIERS = [[0, null], [7, '#9fe3ff'], [10, '#4aa3ff'], [12, '#b06bff'], [13, '#ff9a3c'], [15, '#ff4d3c']];
 const Pm = m => 1 + 0.1 * m + 0.036 * m * m + 0.00704 * m * m * m, Pe = m => 1 + 0.1 * m + 0.036 * m * m + 0.00594 * m * m * m, Qm = m => 1 + 0.07 * m + 0.015 * m * m + 0.0002 * m * m * m;
-const need = lv => Math.round(5 + 4 * (lv - 1) + 0.35 * (lv - 1) * (lv - 1));
+const need = lv => Math.round((5 + 4 * (lv - 1) + 0.35 * (lv - 1) * (lv - 1)) * (1 + 0.08 * Math.max(0, lv - 13)));   // 用户 12-08：14 级起升级多要经验（docs/02 第 2 节）
 
 // ---------- 状态
 let t = 0, kills = 0, deaths = 0, budget = 3, Kc = 0, nextWave = 60, lastWave = -1, nextElite = 240, bossIdx = 0, boss = null;

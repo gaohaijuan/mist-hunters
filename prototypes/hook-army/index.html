@@ -104,13 +104,15 @@ const BUFF = [                                                        // 兵种�
   { id: 'tankHp', n: '坦克更硬', d: '坦克生命 +30%' }, { id: 'healUp', n: '治疗更强', d: '治疗回血 +30%' }, { id: 'meleeUp', n: '近战更猛', d: '近战攻击 +25%' }, { id: 'rangeUp', n: '远程更快', d: '远程攻速 +20%' },
   { id: 'allDmg', n: '全队攻击', d: '所有兵攻击 +15%' }, { id: 'allHp', n: '全队生命', d: '所有兵生命 +20%' }, { id: 'cap', n: '多带一只', d: '队伍上限 +1' },
   { id: 'cheap', n: '招募打折', d: '招募便宜 15%' }, { id: 'luck', n: '幸运合成', d: '合成时 10% 多升一星' }, { id: 'coin', n: '金币更多', d: '击杀金币 +20%' }];
-const need = lv => Math.round(5 + 4 * (lv - 1) + 0.35 * (lv - 1) * (lv - 1));
+const XP = { n0: 12, k: parseFloat(QS.get('xpk') || '0.08'), ally: parseFloat(QS.get('xpa') || '0.3333') };   // 用户 12-08：后期升级慢慢多要经验（docs/02 第 2 节）；兵杀的怪只给主角三分之一经验（?xpa=0.5 试一半）
+const need = lv => Math.round((5 + 4 * (lv - 1) + 0.35 * (lv - 1) * (lv - 1)) * (1 + XP.k * Math.max(0, lv - 1 - XP.n0)));
+const HSTAT = { hp: { n: '生命', ic: '命', d: '生命上限 +15%', max: 5 }, armor: { n: '护甲', ic: '甲', d: '受到伤害 -8%', max: 5 }, regen: { n: '回血', ic: '回', d: '每秒回 1% 生命', max: 4 }, speed: { n: '移速', ic: '速', d: '移动速度 +6%', max: 4 }, dash: { n: '冲刺', ic: '冲', d: '冲刺冷却 -15%', max: 3 } };   // 升级卡里的保命属性（兽栏模式）
 
 // ---------- 状态
 let t = 0, kills = 0, deaths = 0, budget = 3, Kc = 0, nextWave = 60, lastWave = -1, nextElite = 240, bossIdx = 0, boss = null;
 let charge = 0, burstN = 0, combo = 0, comboT = 0, comboPop = 0, freeze = 0, trauma = 0, hurtA = 0, whiteFlash = 0, banner = null, recycled = 0;
-let cards = null, pend = 0, hits = 0, encN = 0, encT = 0; let punch = 0, aberr = 0, slowS = 1, slowT = 0, stopT = -9, fxB = 0, annCd = 0;
-const P = { x: 0, y: 0, hp: 215, max: 215, lv: 1, xp: 0, dm: 1, flash: 0, inv: 0, mx: 0, my: 0, face: 1, bob: 0, ma: 0, moving: 0, skills: {}, lag: 1, hold: 0, hacc: 0, dashT: 0, dashCd: 0, ddx: 1, ddy: 0, cast: 0, dust: 0 };
+let BYA = false, aKills = 0; let cards = null, pend = 0, hits = 0, encN = 0, encT = 0; let punch = 0, aberr = 0, slowS = 1, slowT = 0, stopT = -9, fxB = 0, annCd = 0;
+const P = { st: {}, x: 0, y: 0, hp: 215, max: 215, lv: 1, xp: 0, dm: 1, flash: 0, inv: 0, mx: 0, my: 0, face: 1, bob: 0, ma: 0, moving: 0, skills: {}, lag: 1, hold: 0, hacc: 0, dashT: 0, dashCd: 0, ddx: 1, ddy: 0, cast: 0, dust: 0 };
 const ents = [], shots = [], parts = [], rings = [], floats = [], orbs = [], zones = [], arcs = [], delayed = [], decals = [], ghosts = [], rk = [];
 const cam = { x: 0, y: 0 };
 const allies = [], tanks = [], STINT = {}, chests = [], evoQ = [], banned = [], shop = [null, null, null], buffs = {}; let merges = 0, lostA = 0, mergeT = 0, evo = null, evos = 0, TRI = false, best = 1, gold = 0, spent = 0, buys = 0, tier = 0, banLeft = ARMY.bans, banArm = false, press = null, chain = 0, chainT = 0, autoT2 = 0;
@@ -228,7 +230,7 @@ function hitFx(e, el, ux, uy, heavy) {                                          
 }
 function dash() {                                                                               // 冲刺：朝走的方向，站着就朝面向
   if (P.dashCd > 0 || P.dashT > 0) return; const il = hyp(P.mx, P.my); if (il > 0.12) { P.ddx = P.mx / il; P.ddy = P.my / il; } else { P.ddx = P.face; P.ddy = 0; }
-  P.dashT = DASH.time; P.dashCd = DASH.cd; P.inv = Math.max(P.inv, DASH.inv); sfx('dash'); ring(P.x, P.y + 0.6, 0.4, 2.6, 0.22, '#ffffff', 0.25);
+  P.dashT = DASH.time; P.dashCd = dashMax(); P.inv = Math.max(P.inv, DASH.inv); sfx('dash'); ring(P.x, P.y + 0.6, 0.4, 2.6, 0.22, '#ffffff', 0.25);
   for (let i = 0; i < 6; i++) part(P.x + rr(-0.4, 0.4), P.y + rr(0.2, 1), -P.ddx * rr(3, 8), -P.ddy * rr(3, 8) - 1, rr(0.2, 0.35), rr(0.35, 0.6), '#f4ffe6', 1, 0);
 }
 
@@ -296,7 +298,7 @@ function react(e, k, d) {
   else { label('bz', x, y, '爆燃', '#ffb070'); part(x, y, 0, 0, 0.18, 5.5, '#ffb84d', 2, 0); ring(x, y, 0.5, 2.8, 0.25, '#ffd08a', 0.6); sparks(x, y, 6, '#ff8a3c', 12, 0.35); near(e.x, e.y, 2.5, (o, dx, dy) => { if (o !== e) raw(o, d, dx, dy); }); sfx('boom'); }
 }
 function kill(e, dx, dy) {
-  e.dead = 0.1; e.dx = dx; e.dy = dy; rk.push(t); kills++; combo++; comboT = 1.2; comboPop = 1; charge++;
+  e.byA = BYA; if (BYA) aKills++; e.dead = 0.1; e.dx = dx; e.dy = dy; rk.push(t); kills++; combo++; comboT = 1.2; comboPop = 1; charge++;
   if (!e.def.elite && !e.def.boss) Kc += e.def.cost; sfx('kill'); if (ARMYM) gold += (e.def.boss ? 40 : e.def.elite ? 8 : ARMY.coin * 2 / N) * (1 + 0.2 * (buffs.coin || 0));
 }
 function orb(x, y, v) { if (orbs.length > 360) { orbs[(rnd() * orbs.length) | 0].v += v; return; } const a = rr(0, TAU), s = rr(1, 4); orbs.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, v, mag: false, sp: 4 }); }
@@ -306,12 +308,14 @@ function removeDead(e) {
   for (let i = 0; i < big; i++) { const a = rr(0, TAU), v = rr(3, 9) * (d.boss ? 1.6 : 1); part(e.x, e.y - e.r * 0.4, Math.cos(a) * v + e.dx * 7, Math.sin(a) * v + e.dy * 7 - 4, rr(0.35, 0.6), e.r * rr(0.22, 0.34), i % 3 ? d.body : d.dark, 0, 26); }
   if (fxB-- > 0) ring(e.x, e.y - e.r * 0.3, e.r * 0.5, e.r * 2.2, 0.2, '#ffffff', 0.2);
   decal(e.x, e.y + e.r * 0.3, e.r, e.el);
-  if (d.boss) { stop(0.14); slow(0.35, 0.45); zoom(0.08); shake(0.7); whiteFlash = 0.18; ring(e.x, e.y, 1, 16, 0.5, '#ffd34d', 0.9); sparks(e.x, e.y, 30, '#ffd34d', 22, 0.7); for (let i = 0; i < 14; i++) orb(e.x + rr(-2, 2), e.y + rr(-2, 2), Math.ceil((60 + 20 * (bossIdx + 1)) / 14)); boss = null; bossIdx++; sfx('burst'); setBanner('首领倒下'); if (ARMYM) buffPop('打死首领：选一个兵种能力'); }
-  else if (d.elite) { if (ARMYM && rnd() < ARMY.chest) chests.push({ x: e.x, y: e.y, t0: t }); stop(0.06); zoom(0.03); shake(0.35); ring(e.x, e.y, 0.8, 7, 0.35, '#ffd34d', 0.5); sparks(e.x, e.y, 12, '#ffd34d', 14, 0.5); for (let i = 0; i < 5; i++) orb(e.x + rr(-1, 1), e.y + rr(-1, 1), Math.ceil(d.xp / 5)); sfx('boom'); }
-  else { let v = d.xp * 1.65 / N; v = Math.floor(v) + (rnd() < v % 1 ? 1 : 0); if (v > 0) orb(e.x, e.y, v); }
+  if (d.boss) { stop(0.14); slow(0.35, 0.45); zoom(0.08); shake(0.7); whiteFlash = 0.18; ring(e.x, e.y, 1, 16, 0.5, '#ffd34d', 0.9); sparks(e.x, e.y, 30, '#ffd34d', 22, 0.7); for (let i = 0; i < 14; i++) orb(e.x + rr(-2, 2), e.y + rr(-2, 2), Math.ceil((60 + 20 * (bossIdx + 1)) / 14 * (e.byA ? XP.ally : 1))); boss = null; bossIdx++; sfx('burst'); setBanner('首领倒下'); if (ARMYM) buffPop('打死首领：选一个兵种能力'); }
+  else if (d.elite) { if (ARMYM && rnd() < ARMY.chest) chests.push({ x: e.x, y: e.y, t0: t }); stop(0.06); zoom(0.03); shake(0.35); ring(e.x, e.y, 0.8, 7, 0.35, '#ffd34d', 0.5); sparks(e.x, e.y, 12, '#ffd34d', 14, 0.5); for (let i = 0; i < 5; i++) orb(e.x + rr(-1, 1), e.y + rr(-1, 1), Math.ceil(d.xp / 5 * (e.byA ? XP.ally : 1))); sfx('boom'); }
+  else { let v = d.xp * 1.65 / N * (e.byA ? XP.ally : 1); v = Math.floor(v) + (rnd() < v % 1 ? 1 : 0); if (v > 0) orb(e.x, e.y, v); }
 }
+function dashMax() { return DASH.cd * (1 - 0.15 * (P.st.dash || 0)); }
+function heroMax() { return (215 + 9 * (P.lv - 1)) * (1 + 0.15 * (P.st.hp || 0)); }
 function hurt(d) {
-  if (P.inv > 0) return; hits++; const dd = d * 0.92; P.hp -= dd; P.hold = 0.35; P.flash = 0.1; P.hacc += dd; hurtA = Math.min(1, hurtA + 0.22 + Math.min(0.5, dd / P.max * 5)); sfx('hurt');
+  if (P.inv > 0) return; hits++; const dd = d * 0.92 * (1 - 0.08 * (P.st.armor || 0)); P.hp -= dd; P.hold = 0.35; P.flash = 0.1; P.hacc += dd; hurtA = Math.min(1, hurtA + 0.22 + Math.min(0.5, dd / P.max * 5)); sfx('hurt');
   if (every('hurtBig', 0.5)) {                                        // 整套受伤反馈半秒最多一次：红字、火花、颜色错开、震屏、顿帧、振动
     shake(0.3); stop(0.04); if (!REDUCE) aberr = Math.min(1.5, aberr + 1); for (let i = 0; i < 8; i++) { const a = rr(0, TAU), v = rr(4, 9); part(P.x, P.y - 0.9, Math.cos(a) * v, Math.sin(a) * v, rr(0.2, 0.35), rr(0.25, 0.4), '#ff5a6a', 1, 0); }
     floater(P.x, P.y - 3, '-' + Math.max(1, Math.round(P.hacc)), '#ff6a5a', 1.05, 0.7); P.hacc = 0; if (!SEEKING && navigator.vibrate) try { navigator.vibrate(60); } catch (err) {}
@@ -340,8 +344,10 @@ function makeCards() {                                                // 升级�
   const own = Object.keys(P.skills), cand = [], out = [], per = {};
   if (own.length < 6 && !PURE) for (const id in SK) if (!P.skills[id]) cand.push({ id, nw: 1, w: own.length < 3 ? 1.6 : 0.9 });
   for (const id of own) if (SK[id].af.some(a => canUp(P.skills[id], a))) { cand.push({ id, w: 1.3 }); cand.push({ id, w: 1.3, dup: 1 }); }
+  if (ARMYM) for (const k in HSTAT) if ((P.st[k] || 0) < HSTAT[k].max) cand.push({ st: k, w: 0.7 });   // 保命属性：一手最多一张同名
   while (out.length < 3 && cand.length) {
     const c = wpick(cand, x => x.dup && !per[x.id] ? 0.0001 : x.w); cand.splice(cand.indexOf(c), 1); const r = rollRar();
+    if (c.st) { out.push({ st: c.st, r: 1 }); continue; }
     if (c.nw) { out.push({ id: c.id, nw: 1, r }); continue; }
     const s = P.skills[c.id], used = per[c.id] || (per[c.id] = []), pool = SK[c.id].af.filter(a => canUp(s, a) && used.indexOf(a) < 0); if (!pool.length) continue;
     const afs = []; for (let k = 0; k < (r === 4 ? 2 : 1) && pool.length; k++) { const a = wpick(pool, x => afW(s, x)); pool.splice(pool.indexOf(a), 1); afs.push(a); used.push(a); }
@@ -353,14 +359,15 @@ function makeCards() {                                                // 升级�
 function pickCard(c, quiet) {
   let txt;
   if (c.gold) txt = '金币 +25';
+  else if (c.st) { const q = P.max; P.st[c.st] = (P.st[c.st] || 0) + 1; P.max = heroMax(); P.hp = Math.min(P.max, P.hp + P.max - q); txt = HSTAT[c.st].n + ' ' + HSTAT[c.st].d; }
   else if (c.nw) { P.skills[c.id] = newSkill(c.id, c.r); txt = '新技能 ' + SK[c.id].n; }
   else { const s = P.skills[c.id]; for (const a of c.afs) applyAffix(s, a, c.r); s.lv++; s.dm *= 1 + 0.04 / (1 + 0.125 * Math.max(0, s.lv - 2)); txt = SK[c.id].n + ' ' + c.txt.join('  '); }
   if (!quiet) { floater(P.x, P.y - 3.2, txt, c.r ? RAR[c.r].c : '#ffe9a0', 1.15, 1.4); sfx('lvl'); }
 }
-function autoIdx(cs) { let b = 0; for (let i = 0; i < cs.length; i++) { const c = cs[i], d = cs[b]; if ((c.nw && !d.nw) || (!!c.nw === !!d.nw && c.r > d.r)) b = i; } return b; }
+function autoIdx(cs) { let b = 0; for (let i = 0; i < cs.length; i++) { const c = cs[i], d = cs[b]; if ((c.nw && !d.nw) || (!!c.nw === !!d.nw && c.r > d.r) || (c.st && !d.nw && P.hp < P.max * 0.6)) b = i; } return b; }
 function choose(i) { if (!cards || !cards[i]) return; pickCard(cards[i]); pend--; cards = pend > 0 ? makeCards() : null; }
 function levelUp(quiet) {
-  P.lv++; P.max = 215 + 9 * (P.lv - 1); P.hp = Math.min(P.max, P.hp + 9); P.dm = 1 + 0.03 * (P.lv - 1);
+  P.lv++; P.max = heroMax(); P.hp = Math.min(P.max, P.hp + 9); P.dm = 1 + 0.03 * (P.lv - 1);
   if (quiet || AUTO) { const cs = makeCards(); pickCard(cs[autoIdx(cs)], quiet); } else { pend++; if (!cards) cards = makeCards(); }
   if (quiet) return;
   ring(P.x, P.y, 0.6, 7, 0.4, '#ffe9a0', 0.7); sparks(P.x, P.y - 1, 10, '#ffe9a0', 12, 0.5); zoom(0.025);
@@ -538,12 +545,12 @@ function allyStep(dt) {
     if (a.hiv) { a.hcd -= dt; if (a.hcd <= 0) { a.hcd = a.hiv; heal(a); } }
     const dh = hyp(P.x - a.x, P.y - a.y), eng = a.role === 'tank' ? ARMY.engage + 2 : a.role === 'heal' ? 5 : ARMY.engage;
     if (!a.tgt || a.tgt.dead || hyp(a.tgt.x - a.x, a.tgt.y - a.y) > eng + 2 || dh > ARMY.leash) a.tgt = dh < ARMY.leash ? nearest(a.x, a.y, eng) : null;
-    if (a.ult) { a.gcd -= dt; if (a.gcd <= 0) ultAct(a); }
+    if (a.ult) { a.gcd -= dt; if (a.gcd <= 0) { BYA = true; ultAct(a); BYA = false; } }
     let tx, ty, sp = a.spd;
     if (a.tgt && a.role !== 'heal') { const e = a.tgt, dx = e.x - a.x, dy = e.y - a.y, d = hyp(dx, dy) || 1, reach = a.ranged ? 7 : a.r + e.r + 0.3; a.face = dx > 0 ? 1 : -1;
-      if (d > reach) { tx = e.x; ty = e.y; } else { tx = a.x; ty = a.y; if (a.atk <= 0) { a.atk = a.iv; allyAttack(a, a.tgt); } } }
+      if (d > reach) { tx = e.x; ty = e.y; } else { tx = a.x; ty = a.y; if (a.atk <= 0) { a.atk = a.iv; BYA = true; allyAttack(a, a.tgt); BYA = false; } } }
     else { const ang = back + (a.slot - 0.5) * (a.role === 'heal' ? 1.2 : 2.4), rad = a.role === 'heal' ? 2.2 : a.role === 'tank' ? 1.8 : 2.4 + a.slot * 2.6; tx = P.x + Math.cos(a.role === 'tank' ? P.ma : ang) * rad; ty = P.y + Math.sin(a.role === 'tank' ? P.ma : ang) * rad; if (dh > 5) sp = Math.max(sp, HERO_SPD * 1.15);   // 治疗跟在身后，坦克走在前面
-      if (a.role === 'heal' && a.tgt && a.atk <= 0) { a.atk = a.iv; allyAttack(a, a.tgt); } }
+      if (a.role === 'heal' && a.tgt && a.atk <= 0) { a.atk = a.iv; BYA = true; allyAttack(a, a.tgt); BYA = false; } }
     const mx = tx - a.x, my = ty - a.y, md = hyp(mx, my); if (md > 0.15) { const v = Math.min(sp, md / dt); a.x += mx / md * v * dt; a.y += my / md * v * dt; a.ph += dt * 9; if (!a.tgt) a.face = mx > 0 ? 1 : -1; }
     a.x += a.kx * dt; a.y += a.ky * dt; const kd = Math.exp(-9 * dt); a.kx *= kd; a.ky *= kd;
     near(a.x, a.y, a.r * 0.82, (e, ox, oy) => { if (e.def.boss && a.star < 4) return; const dd = hyp(ox, oy) || 0.01, mn = (a.r + e.r) * 0.82; if (dd < mn) { const p = (mn - dd) * 0.5, w = e.def.boss ? 0.2 : 1; e.x += ox / dd * p * w; e.y += oy / dd * p * w; a.x -= ox / dd * p * 0.6; a.y -= oy / dd * p * 0.6; } });   // 兵挡住怪
@@ -554,6 +561,7 @@ function allyStep(dt) {
 function shopStep(dt) {                                               // 兽栏：到点解锁高星；宝箱进提灯光圈就开；自动走位时自动买
   if (tierMax() > 0 && !shopStep.told) { shopStep.told = 1; floater(P.x, P.y - 4, '可以招 2 星了（按 T 或点「招几星」）', '#4cd964', 1.0, 1.4); } if (tierMax() > 1 && shopStep.told === 1) { shopStep.told = 2; floater(P.x, P.y - 4, '可以招 3 星了', '#3a8bff', 1.0, 1.4); }
   for (let i = 0; i < chests.length; i++) { const c = chests[i]; if (hyp(c.x - P.x, c.y - P.y) < AURA) { chests.splice(i, 1); i--; ring(c.x, c.y, 0.4, 3.5, 0.35, '#ffd34d', 0.6); sparks(c.x, c.y - 0.5, 12, '#ffd34d', 10, 0.5); buffPop('开宝箱：选一个兵种能力'); } }
+  if (P.st.regen && P.hp < P.max) { P.hp = Math.min(P.max, P.hp + P.max * 0.01 * P.st.regen * dt); P.lag = Math.max(P.lag, P.hp / P.max); }   // 回血属性
   if (!AUTO) return; autoT2 -= dt; if (autoT2 > 0) return; autoT2 = 0.5;
   if (tier < tierMax() && gold > price(tierMax() + 1) * 1.5) setTier(tierMax());
   const idx = shop.findIndex(c => c && allies.some(a => a.di === c.di && a.star === c.star));   // 自动：能配对的先买，其次有空位就买第一张，钱多了刷新
@@ -561,7 +569,7 @@ function shopStep(dt) {                                               // 兽栏�
   if (allies.length < capN() && gold >= price(tier + 1)) return buy(0);
   if (gold >= price(tier + 1) * 2 + rerollCost()) reroll();
 }
-function hurtAlly(a, d, e) { a.hp -= d * ARMY.taken * (a.role === 'tank' ? 0.7 : 1) * (TRI ? 0.85 : 1); a.flash = 0.08; if (e && has(a, 'thorns')) hit(e, a.dmg * 0.6, 'none', e.x - a.x, e.y - a.y, 3); }
+function hurtAlly(a, d, e) { a.hp -= d * ARMY.taken * (a.role === 'tank' ? 0.7 : 1) * (TRI ? 0.85 : 1); a.flash = 0.08; if (e && has(a, 'thorns')) { BYA = true; hit(e, a.dmg * 0.6, 'none', e.x - a.x, e.y - a.y, 3); BYA = false; } }
 function taunter(e) { for (const k of tanks) { if (e.def.boss && k.star < 4) continue; const q = k.taunt; if (Math.abs(k.x - e.x) < q && Math.abs(k.y - e.y) < q && hyp(k.x - e.x, k.y - e.y) < q) return k; } return null; }   // 坦克把附近的怪引过去（四星以上连首领一起引）
 
 // ---------- 一步
@@ -578,7 +586,7 @@ function step(dt) {
   if (frame % 10 === 0) { let mask = 0; near(P.x, P.y, 7, (e, dx, dy) => { mask |= 1 << (((Math.atan2(dy, dx) + Math.PI) / TAU * 8) | 0) % 8; }); let c = 0; for (let i = 0; i < 8; i++) if (mask >> i & 1) c++; encT++; if (c >= 6) encN++; } fxB = REDUCE ? 10 : 26;   // 被包围的比例（调手感用）；每帧命中粒子的限额
   if (AUTO) autopilot(); if (FB && t >= FB && t - dt < FB) { charge = 1e9; burst(); } if (DASHT && t >= DASHT && t - dt < DASHT) { P.dashCd = 0; dash(); } if (HURT && t >= HURT && t - dt < HURT) { thr.hurtBig = -9; P.inv = 0; P.hp = P.max; P.lag = 1; hurt(P.max * 0.4); }
   if (P.dashT > 0) { const st = Math.min(dt, P.dashT), v = DASH.dist / DASH.time; P.dashT -= st; if (P.dashT < 1e-6) P.dashT = 0; P.x += P.ddx * v * st; P.y += P.ddy * v * st; P.moving = 1; ghosts.push({ x: P.x, y: P.y, f: P.face, life: 0.22 }); }   // 最后一步只走剩下的时长，总距离正好 4.5（#18）
-  else { const il = hyp(P.mx, P.my); if (il > 0.12) { const k = Math.min(1, il) / il; P.x += P.mx * k * HERO_SPD * dt; P.y += P.my * k * HERO_SPD * dt; P.bob += dt * 11; P.ma = Math.atan2(P.my, P.mx); P.moving = 1; if (Math.abs(P.mx) > 0.15) P.face = P.mx > 0 ? 1 : -1; P.dust -= dt; if (P.dust <= 0) { P.dust = 0.14; part(P.x - P.mx * 0.5 + rr(-0.25, 0.25), P.y + 0.95, -P.mx * 1.2, -1, 0.3, 0.42, '#f4ffe6', 1, 0); } } else P.moving = 0; }
+  else { const il = hyp(P.mx, P.my); if (il > 0.12) { const k = Math.min(1, il) / il; P.x += P.mx * k * HERO_SPD * (1 + 0.06 * (P.st.speed || 0)) * dt; P.y += P.my * k * HERO_SPD * (1 + 0.06 * (P.st.speed || 0)) * dt; P.bob += dt * 11; P.ma = Math.atan2(P.my, P.mx); P.moving = 1; if (Math.abs(P.mx) > 0.15) P.face = P.mx > 0 ? 1 : -1; P.dust -= dt; if (P.dust <= 0) { P.dust = 0.14; part(P.x - P.mx * 0.5 + rr(-0.25, 0.25), P.y + 0.95, -P.mx * 1.2, -1, 0.3, 0.42, '#f4ffe6', 1, 0); } } else P.moving = 0; }
   P.dashCd -= dt; P.cast *= Math.exp(-14 * dt); trailStep();
   { const h = clamp(P.hp / P.max, 0, 1); if (P.lag <= h) P.lag = h; else if (P.hold > 0) P.hold -= dt; else P.lag = Math.max(h, P.lag - dt * Math.max(0.5, (P.lag - h) * 4)); }   // 延迟血条：先停 0.35 秒，再缩回去
   P.hp = Math.min(P.max, P.hp + (0.8 + 0.08 * (P.lv - 1)) * dt); P.flash -= dt; P.inv -= dt;
@@ -613,7 +621,7 @@ function step(dt) {
     else { let h = null; near(s.x, s.y, 0.3, e => { if (!h && e !== s.skip && !(s.hits && s.hits.indexOf(e) >= 0)) h = e; });
       if (h) {
         if (s.ty === 0) { gone = true; hit(h, s.dmg, 'fire', s.vx, s.vy, 5, 0, false, { cdb: s.cdb }); near(s.x, s.y, s.child ? 1.4 : 2.3, (o, dx, dy) => { if (o !== h) hit(o, s.dmg * 0.5, 'fire', dx, dy, 4); }); part(s.x, s.y, 0, 0, 0.14, s.child ? 3 : 5.5, '#ffb84d', 2, 0); ring(s.x, s.y, 0.4, s.child ? 1.5 : 2.6, 0.22, '#ffd08a', 0.45); if (!s.child) shake(0.025); sfx('boom'); }
-        else if (s.ty === 5) { gone = true; hit(h, s.dmg, s.el, s.vx, s.vy, 1.5, s.el === 'frost' ? 1 : 0); part(s.x, s.y, 0, 0, 0.1, 1.6, s.heal ? '#7dffb0' : '#ffe9a0', 2, 0); if (s.spl) { near(s.x, s.y, 2, (o, dx, dy) => { if (o !== h) hit(o, s.dmg * 0.5, s.el, dx, dy, 2); }); ring(s.x, s.y, 0.3, 2.2, 0.2, '#ffb84d', 0.3); } }   // 远程兵的弹
+        else if (s.ty === 5) { gone = true; BYA = true; hit(h, s.dmg, s.el, s.vx, s.vy, 1.5, s.el === 'frost' ? 1 : 0); part(s.x, s.y, 0, 0, 0.1, 1.6, s.heal ? '#7dffb0' : '#ffe9a0', 2, 0); if (s.spl) { near(s.x, s.y, 2, (o, dx, dy) => { if (o !== h) hit(o, s.dmg * 0.5, s.el, dx, dy, 2); }); ring(s.x, s.y, 0.3, 2.2, 0.2, '#ffb84d', 0.3); } BYA = false; }   // 远程兵的弹
         else if (s.ty === 3) { gone = true; hit(h, s.dmg, 'storm', s.vx, s.vy, 2, 0, false, { cr: 0.1, cdb: s.cdb }); part(s.x, s.y, 0, 0, 0.1, s.child ? 1.8 : 2.8, '#e6d8ff', 2, 0); }
         else { hit(h, s.dmg, 'frost', s.vx, s.vy, 1.5, s.chill); s.hits.push(h); if (--s.pierce < 0) gone = true; }
         if (gone && s.split > 0 && !s.child) { const k = 1 + s.split, b = Math.atan2(s.vy, s.vx), sp = hyp(s.vx, s.vy) * 0.8;   // 分裂：分出的不再分
@@ -779,17 +787,18 @@ function drawCards() {                                                // 升级�
   g.fillStyle = 'rgba(10,12,26,0.62)'; g.fillRect(0, 0, W, H); txt('升级！选一个', VW / 2, VH * 0.15, 1.7, '#ffe9a0', 'center', '900');
   const w = 12.5, h = 13.8, gap = 1.4, x0 = VW / 2 - (cards.length * w + (cards.length - 1) * gap) / 2, y0 = VH * 0.23;
   cards.forEach((c, i) => {
-    const x = x0 + i * (w + gap), rc = RAR[c.r].c, el = c.gold ? null : SK[c.id].el, cx = x + w / 2;
+    const x = x0 + i * (w + gap), rc = RAR[c.r].c, el = c.gold || c.st ? null : SK[c.id].el, cx = x + w / 2, S0 = c.st && HSTAT[c.st];
     if (c.r >= 3) { const gw = glow(rc); g.globalAlpha = c.r === 4 ? 0.55 + 0.15 * Math.sin(t * 5) : 0.35; g.drawImage(gw, X(x - 2), X(y0 - 2), X(w + 4), X(h + 4)); g.globalAlpha = 1; }   // 紫、橙卡外发光
     g.beginPath(); rrect(g, X(x), X(y0), X(w), X(h), X(0.8)); g.fillStyle = '#181c33'; g.fill();
     g.save(); g.clip(); const gr = g.createLinearGradient(0, X(y0), 0, X(y0 + h)); gr.addColorStop(0, hexA(rc, 0.28)); gr.addColorStop(0.45, hexA(rc, 0.06)); gr.addColorStop(1, hexA(rc, 0.14)); g.fillStyle = gr; g.fillRect(X(x), X(y0), X(w), X(h)); g.restore();
     g.beginPath(); rrect(g, X(x), X(y0), X(w), X(h), X(0.8)); g.lineWidth = X(0.26 + 0.05 * c.r); g.strokeStyle = rc; g.stroke();
-    txt(RAR[c.r].n + '  ' + '★'.repeat(c.r + 1), cx, y0 + 1.15, 0.78, rc, 'center', '800');
+    txt(S0 ? '保命属性' : RAR[c.r].n + '  ' + '★'.repeat(c.r + 1), cx, y0 + 1.15, 0.78, rc, 'center', '800');
     g.fillStyle = '#0f1226'; g.beginPath(); g.arc(X(cx), X(y0 + 4.3), X(2.35), 0, TAU); g.fill(); g.lineWidth = X(0.1); g.strokeStyle = 'rgba(255,255,255,0.18)'; g.stroke();
-    if (el) schoolIcon(el, cx, y0 + 4.3, 1.55); else txt('金', cx, y0 + 4.3, 1.8, '#ffd34d', 'center', '900');
-    txt(c.gold ? '金币' : SK[c.id].n, cx, y0 + 7.65, 1.25, '#ffffff', 'center', '900');
+    if (el) schoolIcon(el, cx, y0 + 4.3, 1.55); else if (S0) txt(S0.ic, cx, y0 + 4.3, 1.8, '#7dffb0', 'center', '900'); else txt('金', cx, y0 + 4.3, 1.8, '#ffd34d', 'center', '900');
+    txt(c.gold ? '金币' : S0 ? S0.n : SK[c.id].n, cx, y0 + 7.65, 1.25, '#ffffff', 'center', '900');
     if (el) txt(SCH[el].n + (c.nw ? '' : ' · Lv ' + P.skills[c.id].lv + ' → ' + (P.skills[c.id].lv + 1)), cx, y0 + 8.95, 0.7, '#aab4d6', 'center', '600');
-    if (c.gold) txt('+25', cx, y0 + 11, 1.25, '#ffd34d', 'center', '900');
+    if (S0) { txt('第 ' + ((P.st[c.st] || 0) + 1) + ' 层（最多 ' + S0.max + '）', cx, y0 + 8.95, 0.7, '#aab4d6', 'center', '600'); txt(S0.d, cx, y0 + 11, 1.05, '#7dffb0', 'center', '900'); }
+    else if (c.gold) txt('+25', cx, y0 + 11, 1.25, '#ffd34d', 'center', '900');
     else if (c.nw) { txt('新技能', cx, y0 + 10.7, 1.25, rc, 'center', '900'); wrap(SK[c.id].d, 13).forEach((ln, k) => txt(ln, cx, y0 + 12.1 + k * 1.05, 0.78, '#c9d2ee', 'center', '600')); }
     else c.txt.forEach((ln, k) => { const yy = y0 + 10.7 + k * 2.35; txt(ln, cx, yy, 1.2, rc, 'center', '900'); txt(c.ex[k], cx, yy + 1.2, 0.74, '#c9d2ee', 'center', '600'); });
     txt('按 ' + (i + 1), cx, y0 + h + 0.9, 0.68, 'rgba(255,255,255,0.55)', 'center', '600'); BTN['c' + i] = [x, y0, w, h];
@@ -810,7 +819,7 @@ function hud() {
   { let y = ARMYM ? 10.8 : 8.7; for (const id in P.skills) { const s = P.skills[id]; schoolIcon(SK[id].el, 1.05, y, 0.42); txt(SK[id].n + ' Lv' + s.lv, 1.65, y, 0.72, '#ffffff', 'left', '700'); y += 1.25; } }   // 已学的技能
   if (banner) { const k = t - banner.t0; if (k > 1.6) banner = null; else { const sc = k < 0.25 ? outBack(k / 0.25, 2.2) : 1; g.globalAlpha = k > 1.3 ? (1.6 - k) / 0.3 : 1; txt(banner.txt, VW / 2, VH * 0.25, 2.3 * sc, '#ffe9a0', 'center', '900'); g.globalAlpha = 1; } }
   { const needC = (80 + 60 * burstN) * N, k = clamp(charge / needC, 0, 1); roundBtn('burst', '灯爆', VW - 10.6, VH - 3.6, 2.2, k, k >= 1, '#ffe9a0'); }
-  { const k = 1 - clamp(P.dashCd / DASH.cd, 0, 1); roundBtn('dash', '冲刺', VW - 4.4, VH - 4.8, 2.7, k, k >= 1, '#9fe3ff'); }
+  { const k = 1 - clamp(P.dashCd / dashMax(), 0, 1); roundBtn('dash', '冲刺', VW - 4.4, VH - 4.8, 2.7, k, k >= 1, '#9fe3ff'); }
   if (joy) { g.globalAlpha = 0.28; g.fillStyle = '#fff'; g.beginPath(); g.arc(joy.x * DPR, joy.y * DPR, X(3), 0, TAU); g.fill(); g.globalAlpha = 0.6; g.beginPath(); g.arc(joy.x * DPR + P.mx * X(2.2), joy.y * DPR + P.my * X(2.2), X(1.3), 0, TAU); g.fill(); g.globalAlpha = 1; }
   else if (!AUTO) { g.globalAlpha = 0.14; g.strokeStyle = '#fff'; g.lineWidth = X(0.18); g.beginPath(); g.arc(X(6.5), X(VH - 6.5), X(3), 0, TAU); g.stroke(); g.globalAlpha = 1; }   // 摇杆跟手，这里只是提示位置
   if (ARMYM) { const c = roleCount(); txt('兵 ' + allies.length + ' / ' + capN() + '（坦克 ' + c.tank + ' 治疗 ' + c.heal + ' 输出 ' + c.dps + '）' + (TRI ? '　铁三角 ✓' : ''), VW / 2, VH - 2.1, 0.95, TRI ? '#7dffb0' : '#ffd04a', 'center', '900'); drawShop(); }
@@ -838,9 +847,10 @@ function loop(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now;
 resize(); P.skills.bolt = newSkill('bolt', 0); if (ARMYM) { rollShop(); setBanner('打怪攒金币，在右边兽栏招怪'); } for (let i = 0; i < 4 * N; i++) { const p = spawnPos(0); spawn(0, p[0], p[1]); }
 if (T0 > 0) jumpTo(T0);
 if (SEEK > 0) { SEEKING = true; const a = performance.now(); const n = Math.round(SEEK * 60); for (let i = 0; i < n; i++) step(1 / 60); const b = performance.now(); for (let i = 0; i < 20; i++) draw(); const c = performance.now(); SEEKING = false; perf = (b - a) / n + (c - b) / 20;
-  document.title = 'OK ' + JSON.stringify({ t: Math.round(t), lv: P.lv, kills, alive: alive(), ents: ents.length, orbs: orbs.length, parts: parts.length, deaths, hits, allies: allies.length, stars: [1, 2, 3, 4, 5].map(k => allies.filter(a => a.star === k).length).join('/'), roles: JSON.stringify(roleCount()), tri: TRI, best, gold: Math.floor(gold), spent, buys, merges, lostA, evos, buffs: JSON.stringify(buffs), skills2: Object.keys(P.skills).join(' '), loops, capAvg: +(capSum / Math.max(1, loops)).toFixed(1), capMax, skills: Object.keys(P.skills).map(k => k + P.skills[k].lv).join(' '), enc: +(encN / Math.max(1, encT)).toFixed(3), stepMs: +((b - a) / n).toFixed(3), drawMs: +((c - b) / 20).toFixed(2), W, H, VW: +VW.toFixed(1), decals: decals.length }); }
+  document.title = 'OK ' + JSON.stringify({ t: Math.round(t), lv: P.lv, kills, aKills, hst: JSON.stringify(P.st), alive: alive(), ents: ents.length, orbs: orbs.length, parts: parts.length, deaths, hits, allies: allies.length, stars: [1, 2, 3, 4, 5].map(k => allies.filter(a => a.star === k).length).join('/'), roles: JSON.stringify(roleCount()), tri: TRI, best, gold: Math.floor(gold), spent, buys, merges, lostA, evos, buffs: JSON.stringify(buffs), skills2: Object.keys(P.skills).join(' '), loops, capAvg: +(capSum / Math.max(1, loops)).toFixed(1), capMax, skills: Object.keys(P.skills).map(k => k + P.skills[k].lv).join(' '), enc: +(encN / Math.max(1, encT)).toFixed(3), stepMs: +((b - a) / n).toFixed(3), drawMs: +((c - b) / 20).toFixed(2), W, H, VW: +VW.toFixed(1), decals: decals.length }); }
 if (QS.get('cards') === '1') { pend = 1; cards = makeCards(); }
-if (QS.get('evo')) { const k = +QS.get('evo'); if (k === 1) buffPop('截图：兵种能力三选一'); else { const a = makeAlly(5, P.x + 2, P.y, Math.max(4, k)); starPop(a); } }   // 截图看弹窗：?evo=1 兵种能力，?evo=4 四星能力，?evo=5 终极技能
+if (QS.get('evo') === 'lv') { pend = 1; cards = [{ st: 'hp', r: 1 }].concat(makeCards().filter(c => !c.st).slice(0, 2)); }   // ?evo=lv 截图看带保命属性的升级卡
+else if (QS.get('evo')) { const k = +QS.get('evo'); if (k === 1) buffPop('截图：兵种能力三选一'); else { const a = makeAlly(5, P.x + 2, P.y, Math.max(4, k)); starPop(a); } }   // 截图看弹窗：?evo=1 兵种能力，?evo=4 四星能力，?evo=5 终极技能
 last = performance.now(); if (SEEK > 0 && QS.get('hold') === '1') { const again = () => { draw(); requestAnimationFrame(again); }; requestAnimationFrame(again); } else requestAnimationFrame(loop);   // ?hold=1：截图停在跳到的那一帧
 </script>
 </body>

@@ -12,7 +12,8 @@ import math
 
 # ---- docs/02 第 2–5 节的常量 ----
 SPAWN_K = 0.6                      # 刷怪预算系数
-XP_A, XP_B, XP_C = 5, 4, 0.35      # 升到下一级要 round(A + B·n + C·n²)，n = 等级 − 1
+XP_A, XP_B, XP_C = 5, 4, 0.35      # 升到下一级要 round((A + B·n + C·n²) × (1 + K·max(0, n − N0)))，n = 等级 − 1
+XP_N0, XP_K = 12, 0.08             # 用户 12-08：12 级以后每级多要 8%（对标没有这一项）
 XP_MUL = 1.65                      # 小怪经验 = 表经验 × 1.65
 GOLD_CHANCE, GOLD_AVG = 0.165, 3   # 小怪掉金币概率和平均面值
 CHEST_START, CHEST_MUL, CHEST_ADD = 20, 1.3, 5
@@ -34,7 +35,7 @@ def elite_interval(m):
 
 def xp_need(level):
     n = level - 1
-    return round(XP_A + XP_B * n + XP_C * n * n)
+    return round((XP_A + XP_B * n + XP_C * n * n) * (1 + XP_K * max(0, n - XP_N0)))
 
 
 def boss_gold(n):
