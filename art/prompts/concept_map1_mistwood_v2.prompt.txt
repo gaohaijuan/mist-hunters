@@ -1,0 +1,31 @@
+A portrait 9:16 gameplay concept illustration for an original 2D mobile horde-survivor game. It shows exactly what the player sees in the middle of a run on Map 1, "Mistwood Meadow", a bright open meadow inside a misty forest in daylight. It must look like a real in-game moment seen through the game camera, with NO interface at all.
+
+TWO REFERENCE IMAGES ARE ATTACHED AND ARE THE FINAL CHARACTER DESIGNS OF THIS GAME: (1) the hero sheet: a small mage in a royal blue hooded robe with an orange scarf, a wooden staff and a glowing brass lantern; (2) the monster sheet with nine monsters. Every character in this illustration must be one of these designs, drawn exactly as on the sheets: same shapes, same colors, same faces. Do not invent other monsters, and do not change any monster's color.
+
+CAMERA: flat top-down 3/4 game view (orthographic, like a 2D game screenshot). The whole image is ground seen from above; no horizon, no sky. Every character is a small 3/4 front-facing sprite standing on the ground with a soft dark ellipse shadow under it. Characters are SMALL: the camera is far away and the meadow is wide.
+
+HERO (exactly one, horizontally centered, at 55% from the top, about 5% of the image height): the royal blue Lantern Mage from the hero sheet in its casting pose, the staff raised with its orange gem flaring, the lantern in the other hand. The whole staff is in front of the sleeve. Around the hero on the ground is the LANTERN LIGHT: a soft warm circle of light with a thin pale-gold rim, radius about one third of the image width.
+
+ENEMY HORDE (80 to 100 small monsters pouring in from every edge of the image, densest at the top and the two sides, leaving small gaps to dodge through). Use all nine monsters from the monster sheet, in these proportions and relative sizes:
+- purple Mist Wisps: the most common, about a third of the horde, a little smaller than the hero;
+- magenta Mist Bats: many, the smallest, flying in loose groups;
+- teal Moss Beetles with mossy shells: many, low and wide;
+- red-capped Spore Shrooms: a few, standing farther back, two of them puffing an orange spore shot toward the hero;
+- butter-yellow Sprout Folk with a big green leaf on the head: only three or four, hiding behind other monsters, with small green plus-shaped sparkles;
+- blue-gray Stone Golems with shield arms: only three, the biggest regular monsters, about 1.6 times the hero;
+- orange Horn Chargers with one huge horn: four, one of them charging along a narrow translucent red warning lane on the ground;
+- mist-white Mist Witches with a tall crooked hat and a star staff: only three, far from the hero, each with a small yellow star bolt flying toward the hero;
+- crimson Shade Reavers with two blade claws: only two, about 1.4 times the hero.
+Monsters inside the lantern circle are fully colored and crisp; monsters outside it are slightly veiled by pale mist.
+
+TAMED ALLIES (exactly 7, fighting right next to the hero, this is the game's signature): the same monster designs, but each one stands on a glowing ring painted on the ground and has two or three tiny gold stars floating above its head. Two Stone Golems on blue rings #3A8BFF stand in front as tanks, blocking the horde; two purple Mist Wisps and one crimson Shade Reaver on green rings #4CD964 attack enemies at the front; one mist-white Mist Witch on a green ring stands beside the hero and shoots a yellow star bolt at the horde; one butter-yellow Sprout Folk on a green ring stays just behind the hero, healing, with green plus-shaped sparkles. The allies face outward and clearly fight the enemy horde.
+
+BOSS (exactly one, in the upper third, about five times the hero's size): a horned mist beast with a dark crimson #6A1F3A round body wrapped in purple mist, gold #F2B632 horns and a small gold crown, angry yellow eyes. On the ground in front of it, a large translucent red #FF3B2A warning circle with a brighter red rim reaches toward the hero, plus two smaller red warning circles nearby (its attack telegraphs).
+
+SPELLS IN THE AIR: three orange fireballs with short flame trails flying from the hero toward the horde, one small explosion; one pale-cyan ice ring bursting around a cluster of frozen blue-white monsters; one jagged yellow lightning chain linking four monsters. Scattered on the ground: small green diamond-shaped experience gems and a few gold coins.
+
+GROUND: bright soft grass #8FD06A with gentle lighter and darker patches, tiny pale pebbles and small clover shapes, thin white mist wisps near the edges. Only at the very edges: two mossy tree stumps, a few pale-blue mist flowers, one broken stone lantern post. The ground is calm, low-contrast and never more saturated than the characters. Keep the bottom 18% of the image calmer, with fewer monsters and no props.
+
+RENDERING STYLE: the same style as the two reference sheets: polished hand-painted 2D cartoon game art with a premium mobile-game finish. Chunky rounded shapes, thick dark colored outlines on every character, two or three main colors per creature, big expressive eyes, soft top-left lighting with a small highlight on each character, juicy saturated friendly colors, glowing spell effects. Every character stays readable at a tiny size. Not flat vector, not pixel art, not realistic, not 3D render.
+
+No text, no letters, no numbers, no UI, no buttons, no health bars, no icons, no frames, no watermark, no logos. Do not reference or imitate any existing game.
