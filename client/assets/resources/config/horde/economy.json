@@ -1,0 +1,11 @@
+{
+  "_doc": "激励广告位、符文、磁铁（docs/07 第 4 节、docs/02 第 4.2 节；照样机 ADS、SK_FREE、RUNE、MAGNET）。ads：每局上限（刷新技能、屏蔽技能、刷新装备、屏蔽装备、凑对）；skFree：技能先有几次免费刷新；cardGold：没卡可选时给的金币",
+  "ads": { "skR": 3, "skB": 3, "gR": 3, "gB": 3, "pair": 3 },
+  "skFree": 3,
+  "cardGold": 25,
+  "rune": {
+    "at": 40, "every": 45, "max": 2, "near": 15, "far": 40, "dur": 10, "spd": 0.6, "dmg": 0.5, "heal": 0.3, "pick": 1.8,
+    "kinds": [{ "k": "spd", "c": "#7fe3ff" }, { "k": "rage", "c": "#ff6a4a" }, { "k": "heal", "c": "#7dffb0" }]
+  },
+  "magnet": { "at": [150, 330, 510, 690, 870], "near": 25, "far": 50 }
+}

@@ -76,7 +76,8 @@
 
 ```bash
 ./run.sh parse     # 252 上：全部脚本语法检查（gdparse）
-./run.sh check     # 语法检查 + Godot 无头测试（CI 用这条；252 上没有 Godot 时只跑语法检查并明说）
+./run.sh check     # 语法检查 + Godot 无头测试（CI 用这条；252 上没有 Godot 时只跑语法检查并明说）；还会跑 client/ 规则层的类型检查和单测
+cd client && npm run sim -- --seeds=77,1,2 --until=1060 --plan=army   # 规则层：机器人无头打整局
 # Windows（要 Godot 4.7.2）
 godot --headless --path . --script res://tests/balance.gd -- --runs=12 --until=600   # 平衡模拟
 powershell -ExecutionPolicy Bypass -File tools\android\build_android.ps1 -Godot <godot.exe> -Kind qa   # 安卓 QA 包
