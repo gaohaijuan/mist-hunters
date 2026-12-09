@@ -112,7 +112,7 @@ const CHAR_LAYERS: LabelLayer[] = [];
 function glyphNote(s: string, q: number, ow: number, col: string): void {
   for (const ch of s) {
     const key = ch + '|' + q + '|' + col + '|' + ow; if (GLYPH.keys.has(key)) continue; GLYPH.keys.add(key);
-    const w = Math.ceil((ch.charCodeAt(0) > 0x2e80 ? 1 : 0.62) * q) + 2 * ow + 2, h = Math.ceil(1.26 * q) + 2 * ow + 2;
+    const c = ch.charCodeAt(0), w = Math.ceil((c > 0x2e80 || (c >= 0x2190 && c < 0x2c00) ? 1 : 0.62) * q) + 2 * ow + 2, h = Math.ceil(1.26 * q) + 2 * ow + 2;
     if (GLYPH.x + w > 1024) { GLYPH.x = 0; GLYPH.y = GLYPH.nextY; }
     if (GLYPH.y + h > GLYPH.nextY) GLYPH.nextY = GLYPH.y + h;
     GLYPH.x += w;
@@ -163,7 +163,7 @@ export class LabelLayer {
   }
 }
 /** 估算一行字多宽（u）：中日韩字按一个字号，其余按 0.56 个 */
-export function textW(s: string, size: number): number { let w = 0; for (const ch of s) w += ch.charCodeAt(0) > 0x2e80 ? 1 : 0.56; return w * size; }
+export function textW(s: string, size: number): number { let w = 0; for (const ch of s) { const c = ch.charCodeAt(0); w += c > 0x2e80 || (c >= 0x2190 && c < 0x2c00) ? 1 : 0.56; } return w * size; }   // 箭头、★、▶ 这类符号在中文字体里是全宽
 
 // ---------- 矢量层（首领预警区、光痕、电光、扩散环……）：每帧清空重画；一个 Graphics 一次绘制
 export class GfxLayer {

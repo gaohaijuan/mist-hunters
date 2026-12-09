@@ -105,7 +105,7 @@ export function drawEvo(G: HordeGame): void {
     } else if (gearK) o = { col: '#ffd04a', r: 0, icon: (cx, cy) => G.pop.icon('coin', cx, cy, 1.9), name: t('gear.gold'), sub: t('ui.noGearUp'), eff: [t('gear.goldV', { v: g.gold || 0 })] };
     else {
       const A = E.ally, id = (op as { id: string }).id, pre = E.kind === 'buff' ? 'buff.' : E.kind === 'star4' ? 'abil.' : 'ult.';
-      const icon = A ? (cx: number, cy: number, r: number) => { const key = 'm_' + A.def.id, fi = G.frameInfo(key), s = r * 4.6 / Math.max(fi.w, fi.h) * 30; G.pop.fg.img(key + '_o', cx, cy, fi.w / 30 * s, fi.h / 30 * s, colA(C.army.star.col[A.star - 1])); G.pop.fg.img(key, cx, cy, fi.w / 30 * s, fi.h / 30 * s, colA('#ffffff')); } : glyphIcon(G, t(pre + id).slice(0, 1), T.col);
+      const icon = A ? (cx: number, cy: number, r: number) => { const key = 'm_' + A.def.id, fi = G.frameInfo(key), s = r * 2.3 / Math.max(fi.w, fi.h) * 30; G.pop.fg.img(key + '_o', cx, cy, fi.w / 30 * s, fi.h / 30 * s, colA(C.army.star.col[A.star - 1])); G.pop.fg.img(key, cx, cy, fi.w / 30 * s, fi.h / 30 * s, colA('#ffffff')); } : glyphIcon(G, t(pre + id).slice(0, 1), T.col);
       o = { col: T.col, r: 0, icon, name: t(pre + id), body: wrapW(t(pre + id + '.desc'), 12 * 0.72, 0.72), foot: A ? t('mob.' + A.def.id) + '（' + t('role.' + A.role) + '）' : t('ui.buffFoot') };
     }
     const [x, y, w] = cardRect(n, i); drawPickH(G, x, y, w, h, o, i); G.btn['e' + i] = [x, y, w, h];
