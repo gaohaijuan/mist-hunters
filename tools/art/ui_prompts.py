@@ -119,7 +119,61 @@ LAYOUT (positions are percent of the image height from the top):
 - 90 to 100%: the bottom navigation bar with three tabs: "GEAR" (a helmet-and-staff emblem; this is the selected tab: raised, bigger and lit), "BATTLE" (crossed staff and lantern emblem), "TALENTS" (a flame-in-a-ring emblem).
 
 """ + RAR),
+
+    'starup': ('home', """THIS SCREEN: the STAR UP popup, opened from the Gear screen by tapping an equipped item. The player spends Star Stones to raise one piece of equipment by one star. The success chance is shown openly and is the most important number on the screen.
+
+BACKGROUND: the Gear screen of the same game (the hero on a stone pedestal between two columns of equipment slots, a bag grid below, a wooden bottom navigation bar), darkened to about 30% brightness and slightly blurred. In front of it ONE tall popup panel, about 90% of the screen width, from 8% to 92% of the image height, with a small round close button "X" on its top-right corner.
+
+THE POPUP (positions are percent of the image height from the top):
+- 9 to 14%: the title banner "STAR UP".
+- 16 to 36%: the ITEM: in the center a big square icon frame with an epic purple border holding a painted brass lantern that glows with a bright blue-white upgrade aura and sparkles. Right under it, large: "+7" then a green arrow then "+8" (the "+8" is bigger and glowing gold). Under that the name "Brass Lantern" in purple, and one small line "Lantern - EPIC".
+- 38 to 52%: a parchment STATS block with three rows, each row: a small painted icon, a label, the old value, a green arrow, the new value in green: "AURA  +26%  >  +27%", "HP  +130  >  +136", and a third row with a small flame set emblem: "Ember Set 2/3".
+- 54 to 68%: the CHANCE block, the visual center of the popup: a small label "SUCCESS" and a huge number "80%" in bright green with a dark outline, inside a round brass dial ring that is 80% filled. Under it two small lines: "70% base + 10% after 2 fails" and "On fail: stars stay".
+- 70 to 75%: the COST line: a glowing star-shaped stone icon and "3", then small text "You have 24".
+- 77 to 86%: the big primary button "STAR UP", the brightest object on the screen. 
+- 87 to 91%: one small quiet secondary button "UNEQUIP".
+
+""" + RAR),
+
+    'talent': ('home', """THIS SCREEN: the TALENTS screen (the "Talents" tab): the WICK WHEEL, a round talent board where the player spends talent points between runs. One clear main action: lighting up the selected node.
+
+BACKGROUND: the camp at night, soft and low-contrast: tents, a campfire far behind, drifting sparks. Not a flat color.
+
+LAYOUT (positions are percent of the image height from the top):
+- 2 to 7%: top bar. Left: a round avatar frame with the hero's face and a tiny level badge "12". Center: two resource pills, each with a small painted icon and a number: a glowing star-shaped stone "24" and a blue flame "1,380". Right: a round gear-shaped SETTINGS button.
+- 9 to 15%: a title strip: on the left a big flame emblem with the text "POINTS 3" (the 3 is large and gold); on the right a progress bar about 60% filled with small text "NEXT POINT 310 / 500".
+- 16 to 62%: THE WICK WHEEL, a big round carved disc about 92% of the screen width, the centerpiece of the screen. In its exact center a glowing lantern wick flame in a brass socket. The disc is divided into three equal sectors like a pie: FIRE (top, orange-red), ICE (bottom-left, cyan-blue), STORM (bottom-right, yellow-violet); each sector has its emblem (a flame, a snowflake, a lightning bolt) on the outer rim. Inside each sector there are 4 concentric rings of round nodes, 3 nodes per ring, connected by lines going outward from the center; in rings 2 and 4 one node is bigger with a fancier frame (a milestone); on the outer rim of each sector sits one large gem-like core node. Nodes that are lit glow in their sector color and their connecting lines glow too; unlit nodes are dark carved sockets with a faint icon. The FIRE sector is lit up to ring 3, the ICE sector up to ring 1, the STORM sector is all dark. Exactly one fire node in ring 3 is SELECTED: it has a bright white-gold ring around it and a small pointer.
+- 64 to 80%: the NODE CARD for the selected node, a wide parchment card: on the left a square fire icon; then the name "Kindling" in large letters, a small line "Fire - Level 2 / 5", and one line "+4% fire damage per level"; on the right the primary button "LIGHT UP" with a tiny flame icon and the number "1".
+- 82 to 87%: a row of small quiet secondary buttons: on the left "RESET - FREE"; on the right three small round tags "1", "2", "3" with "1" selected, labeled "BUILD".
+- 90 to 100%: the bottom navigation bar with three tabs: "GEAR" (a helmet-and-staff emblem), "BATTLE" (crossed staff and lantern emblem), "TALENTS" (a flame-in-a-ring emblem; this is the selected tab: raised, bigger and lit)."""),
+
+    'result': ('home', """THIS SCREEN: the RESULT screen shown right after the player beat the chapter. It celebrates the win, shows the loot of this run, and lets the player claim the rewards. One clear main action: the CLAIM button.
+
+BACKGROUND: the same bright meadow battlefield of the game, darkened to about 35% brightness and slightly blurred, with a big burst of soft golden light rays and a few falling golden leaves and sparks behind the title. No enemies in focus.
+
+LAYOUT (positions are percent of the image height from the top):
+- 5 to 16%: the huge title banner "VICTORY!" with small laurel leaves and two little lanterns hanging from it; right under it a small plate "CHAPTER 1 CLEARED".
+- 17 to 30%: the HERO: the royal-blue Lantern Mage cheering with the staff raised high, medium size (about 12% of the image height), a tamed purple Mist Wisp on the left and a Stone Golem on the right, all three happy.
+- 31 to 39%: a row of three equal stat plates, each with a small painted icon, a label and a big number: a clock "TIME 16:02", a crossed-swords emblem "KILLS 5,318", a star "LEVEL 31".
+- 41 to 66%: the LOOT panel, a wide parchment panel with a small header "LOOT". Inside, a row of three equipment tiles side by side; each tile is a square frame with a rarity-colored border and a painted item (tile 1: a blue hood, rare, blue border; tile 2: a pair of leather gloves, good, green border; tile 3: a brass lantern, epic, purple border, glowing). Under EACH tile a small green video button "REFORGE" with a white play triangle. Under the three buttons one small line: "Reforge: 35% rarity up, or 50% bonus stat, or 2 Star Stones". At the right end of the panel header a glowing star-shaped stone icon with "x7".
+- 68 to 75%: a strip with a blue flame icon and big text "+420 TALENT XP", and under it one tiny line: "Clear 300  -  Bosses 90  -  Kills 30".
+- 78 to 88%: two buttons side by side: on the left the big primary button "CLAIM" (about 55% of the width, the brightest object on the screen); on the right a green video button "x2" with a white play triangle (about 30% of the width).
+- 92 to 96%: nothing but background.
+
+""" + RAR),
+
+    'loading': ('home', """THIS SCREEN: the LOADING screen of the game, shown while the game loads. It is a full-screen key illustration with the game logo, a progress bar and one tip. It must make a new player want to play.
+
+THE ILLUSTRATION (fills the whole screen): dusk in the Mistwood. In the lower middle, seen from slightly behind and to the side, the royal-blue Lantern Mage stands on a small grassy rise holding the glowing brass lantern high; its warm golden light pushes back the mist in a big soft circle. Beside the hero, inside the light, the hero's tamed army stands ready and faces away from the camera toward the forest: two Stone Golems, a crimson Shade Reaver, two purple Mist Wisps floating, a butter-yellow Sprout Folk. Beyond the light, in the blue-violet mist between tall dark trees, a huge horde is coming: dozens and dozens of small dark silhouettes with glowing eyes (wisps, bats, beetles, horned chargers) filling the whole width, the nearest ones just catching the lantern light and showing their colors. Deep, rich colors: warm gold light against cool blue-violet mist. Dramatic and adventurous, not scary, no blood.
+
+ON TOP (positions are percent of the image height from the top):
+- 8 to 30%: the GAME LOGO, centered, about 80% of the screen width: the word "HordeBurst" in two stacked lines ("Horde" above "Burst") in very thick chunky golden letters with a dark brown outline, a carved bevel and a glossy highlight, sitting on a carved wooden shield-shaped badge with brass rivets; a glowing brass lantern crowns the badge on top, a curled wooden staff crosses behind it, an orange cloth ribbon wraps under it. The logo looks like one solid crafted object, never like floating flat text.
+- 73 to 77%: a wide loading bar, about 76% of the screen width: a carved wooden trough with brass end caps, filled 62% with glowing lantern-orange light, a tiny lantern riding on the leading edge of the fill. Centered right above the bar the text "62%".
+- 79 to 82%: one line of small cream text: "Tip: buy two of the same beast to merge them into a stronger one."
+- 96 to 98%: in the bottom-right corner, tiny text "v0.5.0"."""),
 }
+
+FIRST = ('battle', 'skill', 'gear', 'home', 'equip')   # 第一批：三个方向都出过
 
 REFS = {
     'battle': "(1) " + REF_LAYOUT + " (2) " + REF_SCENE + " (3, 4) " + REF_CHAR,
@@ -136,7 +190,7 @@ def build(page, style, anchor=False):
 if __name__ == '__main__':
     import sys
     root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'art', 'prompts')
-    want = sys.argv[1:] or [p + ':' + s for p in PAGES for s in STYLES]
+    want = sys.argv[1:] or [p + ':' + s for p in FIRST for s in STYLES] + [p + ':b:anchor' for p in PAGES]   # 第二批页面只出定下的方向 B
     for w in want:
         page, style = w.split(':')[:2]; anchor = w.endswith(':anchor')
         name = 'ui_page_%s_%s%s.prompt.txt' % (page, style, '_v2' if anchor else '')
