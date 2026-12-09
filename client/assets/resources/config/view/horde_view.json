@@ -1,0 +1,11 @@
+{
+  "_doc": "局内画面的显示参数（只给画面用，不影响规则）。mobH：每种怪本体显示多高（u，docs/04 第 3.1 节：小怪 1.1–2.3，精英 4–5.7，首领 7.5；兵和巢穴首领再乘体型倍数）；mobFeet：脚离怪中心往下几个半径；heroH：主角高；frozen / far：冻住、在光圈外时给怪着的颜色；stains：死后地上印子的颜色（按最后挨的那一系）；schoolCol：各系颜色；shotCol：弹道颜色（0 火球、2 怪的弹、3 闪电箭、4 冰箭、5 远程兵的弹）",
+  "mobH": { "wisp": 1.4, "bat": 1.15, "moss": 1.45, "spore": 1.55, "folk": 1.45, "golem": 2.3, "horn": 1.7, "witch": 1.9, "shade": 2.0, "giant": 4.4, "treant": 4.2, "lavafrog": 4.6, "boss": 6.4 },
+  "mobFeet": 0.7,
+  "heroH": 2.5,
+  "frozen": "#aee6ff",
+  "far": "#9aa8d0",
+  "stains": { "fire": "#5a4326", "frost": "#e2f7ff", "storm": "#7a62d0", "none": "#3d6a70", "light": "#8a7a40" },
+  "shotCol": { "0": "#ffb84d", "2": "#ff4fc3", "3": "#d9c2ff", "4": "#9fe3ff", "5": "#ffe9a0" },
+  "shotR": { "0": 1.15, "2": 0.95, "3": 0.7, "4": 0.8, "5": 0.6 }
+}
