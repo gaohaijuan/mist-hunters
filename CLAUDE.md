@@ -32,7 +32,7 @@
 
 - **Claude（本会话）**：全部代码、数值、文档；写出图提示词；项目里的判断。
 - **模型**：平时用 Opus 5.5；轮到视觉活（概念图和出图提示词、界面质感、动效、特效、打击感）先停下来通知用户切到 Fable 5.2，做完提醒切回（用户 2026-12-07）。
-- **Codex**：一条画图命令（`tools/art_gen.ps1`：一份英文提示词文件 + 附自己的图 + 画一张；模型 `gpt-6-luna`、推理档 `low`，脚本里写死；回复用中文）和跑既定打包脚本的帮手。要判断的事不交给它，不给它发「做一批图」的任务单。
+- **Codex**：一条画图命令（**在 252 上跑 `tools/art_gen.sh`**，用户 2026-12-09：不用 Windows 上的 Codex；一份英文提示词文件 + 附自己的图 + 画一张；模型 `gpt-6-luna`、推理档 `low`，脚本里写死；回复用中文；同时最多 2 条。Windows 的 `tools/art_gen.ps1` 留着不用）和跑既定打包脚本的帮手。要判断的事不交给它，不给它发「做一批图」的任务单。
 - **Dots 机器人**（用户本机 Codex，GitHub 账号 `yxstart666`）：**全部测试**——试玩、手感、难度、真机、回归、点测，结果写进 GitHub issue（用户 2026-12-07：「以后测试都由 dots 完成」）。
 - **用户**：方向、平台账号与资质、要本人动手的操作；偶尔试玩给建议，不等他试玩再往下走。
 
@@ -84,5 +84,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File client\tools\build_web.ps1 -
 # Windows（要 Godot 4.7.2）
 godot --headless --path . --script res://tests/balance.gd -- --runs=12 --until=600   # 平衡模拟
 powershell -ExecutionPolicy Bypass -File tools\android\build_android.ps1 -Godot <godot.exe> -Kind qa   # 安卓 QA 包
-powershell -ExecutionPolicy Bypass -File tools\art_gen.ps1 -Name <提示词名> -Ref <参考图>               # 画一张图
+```
+
+```bash
+# 252：画一张图（Codex，gpt-6-luna、low；出 art/raw/<输出名>.png）
+tools/art_gen.sh <提示词名> [参考图1,参考图2] [输出名]
 ```
