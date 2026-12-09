@@ -36,7 +36,7 @@ function drawPickH(G: HordeGame, x: number, y: number, w: number, h: number, o: 
   O.rr(ix - is / 2, iy - is / 2, is, is, 0.35, '#0b0d1c'); O.rrl(ix - is / 2, iy - is / 2, is, is, col, 0.9);
   if (o.icon) o.icon(ix, iy, is * 0.36);
   O.disc(x + 0.8, y + 0.8, 0.5, '#0b0d1c'); O.txt(String(i + 1), x + 0.8, y + 0.82, 0.6, '#ffffff');
-  if (o.tag) { const tw = textW(o.tag, 0.6) * 1.1 + 0.6; O.rect(x + w - 0.45 - tw, y + 0.45, tw, 0.9, col, 1, true); O.txtF(o.tag, x + w - 0.45 - tw / 2, y + 0.91, 0.6, '#0b0d1c'); }
+  if (o.tag) { const tw = textW(o.tag, 0.6) * 1.1 + 0.6; O.rect(x + w - 0.45 - tw, y + 0.45, tw, 0.9, col, 1); O.txtF(o.tag, x + w - 0.45 - tw / 2, y + 0.91, 0.6, '#0b0d1c'); }
   const tx = ix + is / 2 + 0.9; let ty = y + 1.1; const effW = Math.max(0, ...(o.eff || []).map(e => textW(e, 1.05))), maxW = x + w - 0.9 - effW - 0.6 - tx;
   if (o.rar) { O.txt(o.rar, tx, ty, 0.68, col, 'left'); ty += 1.2; }
   O.txt(o.name, tx, ty + 0.2, Math.min(1.3, maxW / Math.max(1, textW(o.name, 1))), o.r > 0 ? col : '#ffffff', 'left'); ty += 1.55;

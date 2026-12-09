@@ -82,7 +82,7 @@ function drawShop(G: HordeGame): void {
     const rn = t('role.' + role), rw = textW(rn, 0.64); H.icon('role_' + role, cx - rw / 2 - 0.35, y + 2.0, 0.75); H.txt(rn, cx + 0.2, y + 2.0, 0.64, C.army.roles[role].c);
     { const sw = 0.5, n = c.star, cs = String(cost), tw0 = n * sw + 0.2 + textW(cs, 0.66), sx = cx - tw0 / 2; for (let k = 0; k < n; k++) H.icon('star', sx + sw * k + sw / 2, y + 3.15, 0.55, col, ok ? 1 : 0.6); H.txt(cs, sx + n * sw + 0.2, y + 3.15, 0.66, ok ? '#ffd04a' : '#8a8fa8', 'left'); }
     H.txt(String(i + 1), x + 0.45, y + 0.55, 0.5, 'rgba(255,255,255,0.5)');
-    if (R.allies.some(a => a.di === c.di && a.star === c.star)) { H.rr(x + w / 2 - 1.6, y - 0.45, 3.2, 0.8, 0.3, '#ffe14d', 1, true); H.txtF(t('ui.canMerge'), x + w / 2, y - 0.05, 0.5, '#1a1408'); }
+    if (R.allies.some(a => a.di === c.di && a.star === c.star)) { H.rr(x + w / 2 - 1.6, y - 0.45, 3.2, 0.8, 0.3, '#ffe14d', 1); H.txtF(t('ui.canMerge'), x + w / 2, y - 0.05, 0.5, '#1a1408'); }
     if (pr > 0) H.rect(x, y + h - 0.3, w * pr, 0.3, '#ff4a3a', 0.5, true);
     G.btn['s' + i] = [x, y, w, h];
   }

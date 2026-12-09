@@ -126,7 +126,7 @@ export class LabelLayer {
     const p = size * PPU; let q = QS[QS.length - 1]; for (const v of QS) if (v >= p * 0.94) { q = v; break; }
     if (o.q !== q) { o.q = q; o.l.fontSize = q; o.l.lineHeight = Math.round(q * 1.25); }
     const ow = stroke ? Math.max(2, Math.round(q * 0.11)) : 0;
-    if (o.ow !== ow) { o.ow = ow; o.l.enableOutline = ow > 0; if (ow) o.l.outlineWidth = ow; }
+    if (o.ow !== ow) { o.ow = ow; o.l.enableOutline = ow > 0; if (ow) o.l.outlineWidth = ow; if (this.char) o.l.spacingX = -2 * ow; }   // CHAR 缓存的字宽含两边描边，字距补回来
     if (!this.char && o.bold !== bold) { o.bold = bold; o.l.isBold = bold; }
     const al = align === 'left' ? 0 : align === 'right' ? 2 : 1;
     if (o.al !== al) { o.al = al; o.l.horizontalAlign = al === 0 ? Label.HorizontalAlign.LEFT : al === 2 ? Label.HorizontalAlign.RIGHT : Label.HorizontalAlign.CENTER; o.ut.setAnchorPoint(al / 2, 0.5); }

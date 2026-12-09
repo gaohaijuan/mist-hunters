@@ -105,10 +105,12 @@ const ROLE={
   const dig=(ch)=>shape(30,40,(x)=>{x.font='900 34px sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.lineWidth=7;x.strokeStyle='#1b1430';x.strokeText(ch,15,21);x.fillStyle='#fff';x.fillText(ch,15,21)});
   for(let d=0;d<10;d++)parts['d'+d]=dig(String(d)); parts.dminus=dig('-'); parts.dplus=dig('+');
   // 地面：亮的草地，随机斑块（14 u 一块 = 280 像素，游戏里放大 1.5 倍，四边无缝；照样机 buildSprites）
-  parts.tile=shape(280,280,(x)=>{let s=77;const rr=(a,b)=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return a+(b-a)*(((t^t>>>14)>>>0)/4294967296)};x.scale(20,20);x.fillStyle="#7fd67f";x.fillRect(0,0,14,14);
+  const tile0=shape(280,280,(x)=>{let s=77;const rr=(a,b)=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return a+(b-a)*(((t^t>>>14)>>>0)/4294967296)};x.scale(20,20);x.fillStyle="#7fd67f";x.fillRect(0,0,14,14);
     for(let i=0;i<46;i++){x.fillStyle=i%2?'rgba(168,236,140,0.55)':'rgba(84,180,110,0.45)';const a=rr(0,14),b=rr(0,14),w=rr(0.6,1.9);for(const dx of [-14,0,14])for(const dy of [-14,0,14]){x.beginPath();x.ellipse(a+dx,b+dy,w,w*0.5,0,0,TAU);x.fill()}}
     for(let i=0;i<16;i++){const a=rr(0.3,13.7),b=rr(0.3,13.7);x.fillStyle=i%3?'#fffbe0':'#ffd86b';x.beginPath();x.arc(a,b,0.11,0,TAU);x.fill()}
     for(let i=0;i<5;i++){const a=rr(1,13),b=rr(1,13);x.fillStyle='#b7c9b4';x.beginPath();x.ellipse(a,b,0.42,0.28,0,0,TAU);x.fill();x.fillStyle='rgba(255,255,255,0.4)';x.beginPath();x.ellipse(a-0.1,b-0.08,0.2,0.1,0,0,TAU);x.fill()}});
+  // 四边各外扩 4 像素（照无缝图接着画），帧只取中间 280，放大后接缝处不再采到透明边
+  parts.tile=shape(288,288,(x)=>{for(const dx of [-1,0,1])for(const dy of [-1,0,1])x.drawImage(tile0,4+dx*280,4+dy*280)});
   // ---- 图标
   for(const k in SCHOOL)parts['ic_'+k]=icon(SCHOOL[k]);
   for(const k in ROLE)parts['role_'+k]=icon(ROLE[k],64);
@@ -125,6 +127,8 @@ const ROLE={
   for(const n of names){const c=parts[n];if(x+c.width+1>A){x=1;y+=rowH+2;rowH=0}rects[n]={x,y,w:c.width,h:c.height};if(insets[n])rects[n].inset=insets[n];if(feet[n]){rects[n].pb=feet[n][0];rects[n].ch=feet[n][1]}x+=c.width+2;rowH=Math.max(rowH,c.height)}
   let H=256;while(H<y+rowH+1)H*=2;if(H>2048)throw new Error('图集放不下');
   const atlas=canvas(A,H),ax=atlas.getContext('2d');for(const n of names)ax.drawImage(parts[n],rects[n].x,rects[n].y);
+  // 整块拉伸的图只取内部像素（白块、方块、渐变条、地面），避免线性采样把边缘糊成半透明
+  const SH={white:[2,2],square:[3,3],gradh:[1,2],tile:[4,4]};for(const n in SH){const r=rects[n],[sx,sy]=SH[n];r.x+=sx;r.y+=sy;r.w-=sx*2;r.h-=sy*2}
   document.getElementById('o').textContent=JSON.stringify({rects,H,png:atlas.toDataURL('image/png')});document.title='OK';
 })().catch(e=>{document.title='ERR '+e});
 </script>'''.replace('@@MONS@@', b64(mons), 1).replace('@@HERO@@', b64(hero), 1)

@@ -29,7 +29,7 @@ export class HordeGame {
   readonly dev = qs('dev') === '1'; readonly touch: boolean; hold = qs('hold') === '1';
   perf = 0; vtime = 0; private acc = 0;
   private devL: Label | null = null;
-  private stat = { t: 0, n: 0, fps: 0, js: 0, jsN: 0, jsAcc: 0 };
+  private stat = { t: 0, n: 0, fps: 0, js: 0, jsN: 0, jsAcc: 0, st: 0, stAcc: 0 };
 
   constructor(root: Node, readonly cfg: HordeConfig, readonly view: ViewCfg) {
     const W = globalThis as any; this.touch = !!(W.matchMedia && W.matchMedia('(pointer: coarse)').matches);
@@ -121,8 +121,8 @@ export class HordeGame {
     }
     fx.handle(R.drainEvents());                                         // 选卡、招兵这些在两步之间发生的事件
     if (this.auto && R.RUN.wonAt && !R.over && R.t > R.RUN.wonAt + 3) R.over = { won: true };   // 自动局：过关 3 秒后进结算（规则层的自动局不停）
-    this.draw();
-    const ms = performance.now() - t0; this.perf += (ms - this.perf) * 0.05; this.report(dt, ms);
+    const t1 = performance.now(); this.draw();
+    const ms = performance.now() - t0; this.perf += (ms - this.perf) * 0.05; this.stat.stAcc += t1 - t0; this.report(dt, ms);
   }
   private draw(): void {
     const R = this.run; for (const k in this.btn) delete this.btn[k];
@@ -135,12 +135,12 @@ export class HordeGame {
   private report(dt: number, ms: number): void {
     const S = this.stat; S.t += dt; S.n++; S.jsAcc += ms; S.jsN++;
     if (S.t < 0.5) return;
-    S.fps = Math.round(S.n / S.t * 10) / 10; S.js = +(S.jsAcc / S.jsN).toFixed(2); S.t = 0; S.n = 0; S.jsAcc = 0; S.jsN = 0;
+    S.fps = Math.round(S.n / S.t * 10) / 10; S.js = +(S.jsAcc / S.jsN).toFixed(2); S.st = +(S.stAcc / S.jsN).toFixed(2); S.stAcc = 0; S.t = 0; S.n = 0; S.jsAcc = 0; S.jsN = 0;
     const R = this.run, dc = director.root?.device?.numDrawCalls ?? -1;
     let alive = 0; for (const e of R.ents) if (!e.dead) alive++;
     const st = {
       t: Math.round(R.t * 10) / 10, lv: R.P.lv, deaths: R.deaths, over: R.over ? (R.over.won ? 'won' : R.over.done ? 'done' : 'down') : '', wonAt: Math.round(R.RUN.wonAt),
-      fps: S.fps, drawCalls: dc, jsMs: S.js, ents: alive, allies: R.allies.length, kills: R.kills, gold: Math.floor(R.gold), best: R.best, boss: R.bossIdx,
+      fps: S.fps, drawCalls: dc, jsMs: S.js, stepMs: S.st, drawMs: +(S.js - S.st).toFixed(2), ents: alive, allies: R.allies.length, kills: R.kills, gold: Math.floor(R.gold), best: R.best, boss: R.bossIdx,
       loot: R.RUN.loot.length, lootPage: R.lootPage, popup: R.cards ? 'cards' : R.evo ? R.evo.kind : '', shots: R.shots.length, parts: this.fx.parts.length, flicks: this.input.flicks,
       sprites: this.lg.count + this.le.count + this.lf.count, labels: this.tw.count + this.hud.tx.count + this.pop.tx.count,
     };
