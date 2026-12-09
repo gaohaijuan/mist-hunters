@@ -2,7 +2,7 @@
 """把怪物设计图、主角设定图切成单只，连同子弹、经验宝石、数字一起拼成一张图集。
 
 用法：python3 -I pack_atlas.py <怪物设计图.png> <主角设定图.png> <输出目录>
-输出 atlas.png（1024×1024）和 atlas.json（每块的 x、y、w、h，左上角为原点）。
+输出 atlas.png（1024×1024）和 atlas_frames.json（每块的 x、y、w、h，左上角为原点）。
 切图在无头 Chrome 里做：设计图是纯色浅灰底（#D9DDE5），从四边往里把底色抠成透明。
 设计图在 art/raw/（不进仓库）：monsters_map1_sheet_d.png、hero_mage_sheet_c.png。
 """
@@ -55,5 +55,5 @@ if r.returncode: sys.exit('切图失败：' + r.stderr.strip())
 d = json.loads(r.stdout)
 os.makedirs(out, exist_ok=True)
 open(os.path.join(out, 'atlas.png'), 'wb').write(base64.b64decode(d['png'].split(',', 1)[1]))
-json.dump({'size': 1024, 'frames': d['rects']}, open(os.path.join(out, 'atlas.json'), 'w'), ensure_ascii=False, indent=1)
+json.dump({'size': 1024, 'frames': d['rects']}, open(os.path.join(out, 'atlas_frames.json'), 'w'), ensure_ascii=False, indent=1)
 print('frames', len(d['rects']))
