@@ -1,1 +1,18 @@
-{"name":"hordeburst","private":true,"scripts":{"test":"tsx --test tests/*.test.ts","typecheck":"tsc -p tsconfig.core.json","sim":"tsx tools/horde/sim.ts"},"devDependencies":{"@types/node":"24.19.2","tsx":"4.23.15","typescript":"5.9.3"}}
+{
+  "name": "hordeburst",
+  "uuid": "70220c3b-43c0-4337-a106-48fa66aeabba",
+  "creator": {
+    "version": "3.8.8"
+  },
+  "private": true,
+  "scripts": {
+    "test": "tsx --tsconfig tsconfig.core.json --test tests/*.test.ts",
+    "typecheck": "tsc -p tsconfig.core.json",
+    "sim": "tsx --tsconfig tsconfig.core.json tools/horde/sim.ts"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3"
+  }
+}
