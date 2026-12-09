@@ -1,5 +1,6 @@
 // 压力样机（docs/00 第 7 节的关口）：300 只怪 + 200 发弹道 + 伤害数字，看 Cocos 网页包和中低端安卓机能不能稳定 60 帧、最低 45。
 // 唯一挂在场景里的脚本，画布、相机、所有精灵都由代码生成（照底座的做法）。所有图在一张图集里，好让引擎合批成一两次绘制。
+// 子弹穿透 3 只，好让场上一直有约 B 发。
 // 网址参数：?n=怪数 &b=弹道数 &sort=0 关掉按 y 排遮挡 &shadow=0 不画影子 &num=0 不出伤害数字 &stats=0 不显示左上角数字
 import { _decorator, Camera, Canvas, Color, Component, JsonAsset, Label, Layers, Node, Rect, ResolutionPolicy, Size, Sprite, SpriteFrame, Texture2D, UITransform, Vec2, Widget, director, game, profiler, resources, view } from 'cc';
 const { ccclass } = _decorator;
@@ -14,7 +15,7 @@ const TYPES: [string, number, number, number][] = [
 const HERO_H = 2.5;
 
 interface Mon { t: number; x: number; y: number; hp: number; sp: number; ph: number; hit: number; r: number }
-interface Bul { n: Node; x: number; y: number; vx: number; vy: number; life: number }
+interface Bul { n: Node; x: number; y: number; vx: number; vy: number; life: number; last: number; left: number }
 interface Num { n: Node; ds: Sprite[]; x: number; y: number; life: number }
 
 function param(name: string, def: number): number {
@@ -257,7 +258,7 @@ export class Boot extends Component {
       const a = this.t * 7.3 + this.buls.length * 2.39996;
       const n = this.bulFree.pop()!;
       n.active = true;
-      this.buls.push({ n, x: this.hx, y: this.hy + 1, vx: Math.cos(a) * SPD, vy: Math.sin(a) * SPD, life: LIFE });
+      this.buls.push({ n, x: this.hx, y: this.hy + 1, vx: Math.cos(a) * SPD, vy: Math.sin(a) * SPD, life: LIFE, last: -1, left: 3 });
     }
     for (let i = this.buls.length - 1; i >= 0; i--) {
       const b = this.buls[i];
@@ -265,15 +266,15 @@ export class Boot extends Component {
       let hit = -1;
       for (let j = head[this.cell(b.x, b.y)]; j >= 0; j = next[j]) {
         const o = mons[j], ex = b.x - o.x, ey = b.y - o.y - o.r, rr = o.r + 0.35;
-        if (ex * ex + ey * ey < rr * rr) { hit = j; break; }
+        if (j !== b.last && ex * ex + ey * ey < rr * rr) { hit = j; break; }
       }
       if (hit >= 0) {
         const o = mons[hit];
-        o.hp--; o.hit = 0.12; this.hits++;
+        o.hp--; o.hit = 0.12; this.hits++; b.last = hit; b.left--;
         if (this.NUMS) this.number(o.x, o.y + TYPES[o.t][1], 12 + ((this.hits * 37) % 180));
         if (o.hp <= 0) this.spawn(o, Math.random() * 6.28, 24 + Math.random() * 6);
       }
-      if (hit >= 0 || b.life <= 0) { b.n.active = false; this.bulFree.push(b.n); this.buls[i] = this.buls[this.buls.length - 1]; this.buls.pop(); }
+      if (b.left <= 0 || b.life <= 0) { b.n.active = false; this.bulFree.push(b.n); this.buls[i] = this.buls[this.buls.length - 1]; this.buls.pop(); }
     }
     for (let i = this.nums.length - 1; i >= 0; i--) {
       const u = this.nums[i];
