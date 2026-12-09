@@ -1,0 +1,30 @@
+{
+  "_doc": "兽栏招兵（docs/06 第 4 节；照样机 ARMY、STAR、ROLE、ABIL、ULT、BUFF）。coin 小怪每只金币（×2÷数量档），coinElite / coinBoss 精英、首领；价格 1 星 = price0 + priceMin × 分钟，招 n 星 × tierX[n-1]，tierAt 秒起能招；reroll 刷新 = 1 星价 × 0.3；chest 精英掉宝箱几率；bans 每局剔除次数；revive 各星级倒下后几秒复活",
+  "army": {
+    "cap0": 8, "engage": 7, "leash": 11, "taken": 1, "hpK": 0.35,
+    "revive": [8, 10, 12, 15, 20],
+    "coin": 0.12, "coinElite": 8, "coinBoss": 40,
+    "price0": 10, "priceMin": 1.5,
+    "tierX": [1, 3.2, 10], "tierAt": [0, 360, 600],
+    "reroll": 0.3, "chest": 0.35, "bans": 2
+  },
+  "star": {
+    "col": ["#ffffff", "#4cd964", "#3a8bff", "#b05cff", "#ff3b30"],
+    "sc": [1, 1.3, 1.6, 2.0, 2.6],
+    "P": [1, 3.4, 11, 36, 120],
+    "H": [1, 1.8, 3, 5, 8],
+    "taunt": [4, 5, 6, 8, 10],
+    "hiv": [4, 3.6, 3.2, 2.8, 2.4],
+    "heal": [0.05, 0.06, 0.07, 0.08, 0.09],
+    "hn": [1, 1, 2, 3, 99]
+  },
+  "roles": {
+    "tank": { "c": "#4aa3ff", "hp": 2.5, "dmg": 0.6 },
+    "heal": { "c": "#5fe07a", "hp": 1.1, "dmg": 0.35 },
+    "melee": { "c": "#ff5a4d", "hp": 1.0, "dmg": 1.5 },
+    "range": { "c": "#ffb84d", "hp": 0.8, "dmg": 1.2 }
+  },
+  "abil": ["leech", "crit", "splash", "thorns", "rage", "might", "iron"],
+  "ult": ["stomp", "breath", "grove", "storm", "glacier"],
+  "buffs": ["tankHp", "healUp", "meleeUp", "rangeUp", "allDmg", "allHp", "cap", "cheap", "luck", "coin"]
+}

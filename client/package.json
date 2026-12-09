@@ -1,0 +1,1 @@
+{"name":"hordeburst","private":true,"scripts":{"test":"tsx --test tests/*.test.ts","typecheck":"tsc -p tsconfig.core.json","sim":"tsx tools/horde/sim.ts"},"devDependencies":{"@types/node":"24.19.2","tsx":"4.23.15","typescript":"5.9.3"}}

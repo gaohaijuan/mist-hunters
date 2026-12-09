@@ -1,0 +1,13 @@
+{
+  "_doc": "主角（docs/02 第 1、2 节；照样机 HERO_SPD、DASH、HSTAT、XP、heroMax、need）。生命上限 = (hp0 + hpLv × (等级-1)) × (1 + 0.15 × 生命卡 + 装备生命)；回血 = regen0 + regenLv × (等级-1) + 装备；伤害倍率 = 1 + dmgLv × (等级-1)；dmgMin 每分钟多 20%（样机假设：遗物、天赋、装备合计）。升级要的经验 need(lv) = round((5 + 4(lv-1) + 0.35(lv-1)²) × (1 + k × max(0, lv-1-n0)))；ally 兵杀的怪只给主角这么多经验",
+  "spd": 8.4,
+  "hp0": 215, "hpLv": 9, "lvHeal": 9,
+  "regen0": 0.8, "regenLv": 0.08,
+  "dmgLv": 0.03, "dmgMin": 0.2,
+  "crit": 0.05, "critDmg": 2,
+  "dash": { "dist": 4.5, "time": 0.15, "inv": 0.25, "cd": 4 },
+  "hstat": { "hp": { "max": 5, "v": 0.15 }, "armor": { "max": 5, "v": 0.08 } },
+  "xp": { "n0": 12, "k": 0.08, "ally": 0.3333, "maxLv": 99 },
+  "revive": { "_doc": "倒下复活：广告复活回一半血、无敌 3 秒；机器人倒下直接满血、无敌 2 秒；都清掉身边 11 u 的小怪", "adHp": 0.5, "adInv": 3, "autoInv": 2, "clearR": 11 },
+  "talent": { "_doc": "天赋经验（docs/02 第 8.1 节）：存活每分钟 perMin + 击杀 ÷ 2 × perKill + 首领 perBoss + 胜利 win", "perMin": 12, "perKill": 0.1, "perBoss": 40, "win": 200 }
+}
