@@ -1,6 +1,6 @@
-# 兽潮爆发 / HordeBurst
+# 迷雾猎手：兽潮爆发 / Mist Hunters: Horde Burst
 
-> 腾达游戏（Tengda Games）的割草游戏。**先做竖屏手机版上 Google Play**，数据好再做横屏版（Google Play Games 电脑版和 Steam）（用户 2026-12-08，取代 12-07 的「横屏三端共用」，`docs/00` 决定 #45）：全自动施法、走位加冲刺、升级三选一、打首领。**引擎改用 Cocos 底座**（用户 2026-12-07，`docs/00` 决定 #1、第 7 节）：先过压力样机关口（300 只怪 + 200 发弹道，中低端安卓机稳定 60 帧、最低 45），过了正式迁；不过才留在 Godot。仓库里现有的 Godot 4.7.2 + GDScript 代码是迁移前的旧版（tag `godot-0.4.6` 存档），下面的硬性约束和命令里提到 Godot 的条目只适用于它。着色器、特效、批量绘制等引擎相关的设计按 Cocos 做。Android 上 Google Play，之后 iOS 上 App Store，只上海外。
+> 腾达游戏（Tengda Games）的割草游戏。**游戏名 12-09 起叫「迷雾猎手：兽潮爆发」**，英文 Mist Hunters: Horde Burst（`docs/00` 决定 #59；目录名、包名 `com.tengdagames.hordeburst` 和代码里的 HordeBurst 暂不改）。**先做竖屏手机版上 Google Play**，数据好再做横屏版（Google Play Games 电脑版和 Steam）（用户 2026-12-08，取代 12-07 的「横屏三端共用」，`docs/00` 决定 #45）：全自动施法、走位加冲刺、升级三选一、打首领。**引擎改用 Cocos 底座**（用户 2026-12-07，`docs/00` 决定 #1、第 7 节）：先过压力样机关口（300 只怪 + 200 发弹道，中低端安卓机稳定 60 帧、最低 45），过了正式迁；不过才留在 Godot。仓库里现有的 Godot 4.7.2 + GDScript 代码是迁移前的旧版（tag `godot-0.4.6` 存档），下面的硬性约束和命令里提到 Godot 的条目只适用于它。着色器、特效、批量绘制等引擎相关的设计按 Cocos 做。Android 上 Google Play，之后 iOS 上 App Store，只上海外。
 >
 > - 开发流程、广告、统计、上架照**底座**：喷喷小龙仓库 `/home/dev/orca/projects/新游戏`（GitHub `gaohaijuan/dragonpuffs`，master）的 `CLAUDE.md`、`docs/05`、`docs/06`、`docs/12`、`docs/14`（用户 2026-12-07）。底座是 Cocos 工程：和引擎无关的规定照做，`client/`、`ui/kit.ts`、主题表这些 Cocos 实现不搬。本文件和本仓库 `docs/` 写了的以本仓库为准。
 > - 不再按工作室手册 game-studio-pipeline 走（用户 2026-12-04）；那份手册只在查公司账号、合规细节、Godot 安卓打包写法（05 / 06 分册）时当资料翻。
@@ -62,7 +62,8 @@
 3. 一件能单独验收的事做完就主动开 PR、CI 绿了合并（下一节）。
 4. 测试归 Dots：要测什么在 GitHub issue 里写测试请求（目标、版本和提交号、步骤、要看的指标、规则、报告格式）。**issue 自己拉，不等用户转**：开工时、合并 PR 后 5–10 分钟、汇报前跑 `gh issue list`；干别的活时挂后台哨兵（命令在 `docs/05` 第 5 节）。
 5. 给用户看的图放 Windows 桌面的文件夹，回复里写文件夹名。
-6. 机器资源：252 和 win-orca 是同一台机器，同一时间只跑一个重活；开的终端、服务、模拟器用完都关。
+6. **用户桌面只放一个游戏快捷方式**（用户 2026-12-09）：名字「迷雾猎手 v版本号」（版本号取 `config/version`），图标用游戏 Logo（`art/logo/logo_en.png` 转的 `C:\work\hordeburst-play\mist_hunters.ico`）；版本号变了就改名，换了能玩的版本就改目标，不另建第二个。
+7. 机器资源：252 和 win-orca 是同一台机器，同一时间只跑一个重活；开的终端、服务、模拟器用完都关。
 
 ## GitHub 流程（用户 2026-12-04 定，细则 `docs/05` 第 5 节）
 
