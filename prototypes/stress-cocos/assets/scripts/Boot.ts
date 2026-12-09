@@ -1,6 +1,7 @@
 // 压力样机（docs/00 第 7 节的关口）：300 只怪 + 200 发弹道 + 伤害数字，看 Cocos 网页包和中低端安卓机能不能稳定 60 帧、最低 45。
 // 唯一挂在场景里的脚本，画布、相机、所有精灵都由代码生成（照底座的做法）。所有图在一张图集里，好让引擎合批成一两次绘制。
 // 子弹穿透 3 只，好让场上一直有约 B 发。
+// 池子里的节点不开关（active 反复切换会打断合批，实测数字一多绘制次数从 2 涨到 110 以上），藏起来用缩放 0。
 // 网址参数：?n=怪数 &b=弹道数 &sort=0 关掉按 y 排遮挡 &shadow=0 不画影子 &num=0 不出伤害数字 &stats=0 不显示左上角数字
 import { _decorator, Camera, Canvas, Color, Component, JsonAsset, Label, Layers, Node, Rect, ResolutionPolicy, Size, Sprite, SpriteFrame, Texture2D, UITransform, Vec2, Widget, director, game, profiler, resources, view } from 'cc';
 const { ccclass } = _decorator;
@@ -189,7 +190,7 @@ export class Boot extends Component {
       o.ut.setAnchorPoint(0.5, 0.08);
       this.monNodes.push({ ...o, key });
     }
-    for (let i = 0; i < this.B + 20; i++) { const o = this.sprite(lBul, 'bullet', 0.9 * PPU, 0.9 * PPU); o.n.active = false; this.bulFree.push(o.n); }
+    for (let i = 0; i < this.B + 20; i++) { const o = this.sprite(lBul, 'bullet', 0.9 * PPU, 0.9 * PPU); o.n.setScale(0, 0); this.bulFree.push(o.n); }
     if (this.NUMS) for (let i = 0; i < 150; i++) {
       const n = new Node('num');
       n.layer = UI;
@@ -197,7 +198,7 @@ export class Boot extends Component {
       lNum.addChild(n);
       const ds: Sprite[] = [];
       for (let d = 0; d < 3; d++) { const o = this.sprite(n, 'd0', 15, 21); o.n.setPosition((d - 1) * 14, 0); ds.push(o.s); }
-      n.active = false;
+      n.setScale(0, 0);
       this.numFree.push({ n, ds, x: 0, y: 0, life: 0 });
     }
     this.next = new Int32Array(this.N);
@@ -257,7 +258,7 @@ export class Boot extends Component {
       this.fireAcc -= 1;
       const a = this.t * 7.3 + this.buls.length * 2.39996;
       const n = this.bulFree.pop()!;
-      n.active = true;
+      n.setScale(1, 1);
       this.buls.push({ n, x: this.hx, y: this.hy + 1, vx: Math.cos(a) * SPD, vy: Math.sin(a) * SPD, life: LIFE, last: -1, left: 3 });
     }
     for (let i = this.buls.length - 1; i >= 0; i--) {
@@ -274,12 +275,12 @@ export class Boot extends Component {
         if (this.NUMS) this.number(o.x, o.y + TYPES[o.t][1], 12 + ((this.hits * 37) % 180));
         if (o.hp <= 0) this.spawn(o, Math.random() * 6.28, 24 + Math.random() * 6);
       }
-      if (b.left <= 0 || b.life <= 0) { b.n.active = false; this.bulFree.push(b.n); this.buls[i] = this.buls[this.buls.length - 1]; this.buls.pop(); }
+      if (b.left <= 0 || b.life <= 0) { b.n.setScale(0, 0); this.bulFree.push(b.n); this.buls[i] = this.buls[this.buls.length - 1]; this.buls.pop(); }
     }
     for (let i = this.nums.length - 1; i >= 0; i--) {
       const u = this.nums[i];
       u.life -= dt;
-      if (u.life <= 0) { u.n.active = false; this.numFree.push(u); this.nums[i] = this.nums[this.nums.length - 1]; this.nums.pop(); }
+      if (u.life <= 0) { u.n.setScale(0, 0); this.numFree.push(u); this.nums[i] = this.nums[this.nums.length - 1]; this.nums.pop(); }
     }
     const t1 = performance.now();
     this.draw();
@@ -296,11 +297,10 @@ export class Boot extends Component {
     for (let d = 0; d < 3; d++) {
       const ch = s[d - (3 - s.length)];
       const sp = u.ds[d];
-      sp.node.active = ch !== undefined;
+      sp.node.setScale(ch !== undefined ? 1 : 0, ch !== undefined ? 1 : 0);
       if (ch !== undefined) sp.spriteFrame = this.frames['d' + ch];
     }
     u.x = x; u.y = y; u.life = 0.6;
-    u.n.active = true;
     this.nums.push(u);
   }
 
