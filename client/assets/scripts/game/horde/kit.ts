@@ -2,7 +2,7 @@
 // 每帧 begin() → 按画的顺序取池子里的下一个节点 → end() 把没用到的藏起来。
 // 合批要点（照压力样机 prototypes/stress-cocos）：所有精灵一张图集；池子里的节点不开关 active（会打断合批），用缩放 0 藏；
 // 同一层里节点顺序不变，第 i 次调用永远画在第 i 个节点上（只换图、换位置）。
-import { Color, Graphics, Label, Layers, Node, Rect, Size, Sprite, SpriteFrame, Texture2D, UIOpacity, UITransform, Vec2 } from 'cc';
+import { Color, Director, Graphics, Label, Layers, Node, Rect, Size, Sprite, SpriteFrame, Texture2D, UIOpacity, UITransform, Vec2, director } from 'cc';
 
 /** 竖屏一屏宽 25 u = 设计宽 750 像素（docs/04 第 3.1 节） */
 export const PPU = 30;
@@ -102,35 +102,62 @@ export class SpriteLayer {
 const QS = [14, 16, 18, 20, 22, 24, 27, 30, 34, 39, 45, 52, 60, 69];
 const FONT = 'system-ui, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", sans-serif';
 const OUT = new Color(20, 16, 40, 217);
-interface LI { n: Node; l: Label; op: UIOpacity; ut: UITransform; vis: boolean; al: number; q: number; ow: number; bold: boolean }
+interface LI { n: Node; l: Label; op: UIOpacity; ut: UITransform; vis: boolean; al: number; q: number; ow: number; bold: boolean; gk: string }
 export type Align = 'left' | 'center' | 'right';
+/** CHAR 缓存的共享字形图（引擎里 1024×1024，满了不会自己清，新字就画不出来——15 分钟的局后期商店卡上缺字）。
+ *  这里照引擎的货架排法估算用了多少，到 85% 就清一次：引擎只在切场景时清（监听 director 的切场景事件），
+ *  我们发同一个事件让它清，再让所有 CHAR 字重取字形图。估算按偏大算（西文按 0.62 个字号宽），宁可早清。 */
+const GLYPH = { keys: new Set<string>(), x: 0, y: 0, nextY: 0, resets: 0, want: false, at: 0 };
+const CHAR_LAYERS: LabelLayer[] = [];
+function glyphNote(s: string, q: number, ow: number, col: string): void {
+  for (const ch of s) {
+    const key = ch + '|' + q + '|' + col + '|' + ow; if (GLYPH.keys.has(key)) continue; GLYPH.keys.add(key);
+    const w = Math.ceil((ch.charCodeAt(0) > 0x2e80 ? 1 : 0.62) * q) + 2 * ow + 2, h = Math.ceil(1.26 * q) + 2 * ow + 2;
+    if (GLYPH.x + w > 1024) { GLYPH.x = 0; GLYPH.y = GLYPH.nextY; }
+    if (GLYPH.y + h > GLYPH.nextY) GLYPH.nextY = GLYPH.y + h;
+    GLYPH.x += w;
+  }
+  if (GLYPH.nextY > 1024 * 0.85) GLYPH.want = true;
+}
+/** 字形图估算用量（0–1）和清过几次，给 hbGame 看 */
+export function glyphStat(): { fill: number; resets: number } { return { fill: Math.round(GLYPH.nextY / 1024 * 100) / 100, resets: GLYPH.resets }; }
+/** 需要时清字形图（每帧画完调一次；force：暂停弹窗打开这类时机提前清） */
+export function glyphMaybeReset(force = false): void {
+  const now = Date.now(); if (!(GLYPH.want && now - GLYPH.at > 1000) && !(force && GLYPH.nextY > 1024 * 0.5)) return; GLYPH.at = now;
+  director.emit(Director.EVENT_BEFORE_SCENE_LAUNCH, director.getScene());
+  GLYPH.keys.clear(); GLYPH.x = GLYPH.y = GLYPH.nextY = 0; GLYPH.want = false; GLYPH.resets++;
+  for (const L of CHAR_LAYERS) L.refresh();
+}
 export class LabelLayer {
   readonly node: Node;
   private it: LI[] = [];
   private k = 0;
   /** char：CHAR 缓存（同层的字能合成一次绘制，局内用）；否则每个字一张图（弹窗用，局内暂停时才出现） */
-  constructor(parent: Node, name: string, private ui: boolean, private char: boolean) { this.node = mkNode(parent, name); }
+  constructor(parent: Node, name: string, private ui: boolean, private char: boolean) { this.node = mkNode(parent, name); if (char) CHAR_LAYERS.push(this); }
+  /** 字形图清过以后：所有字重排一次，换到新的字形图上 */
+  refresh(): void { for (const o of this.it) { o.gk = ''; o.l.updateRenderData(true); if (o.vis) { const s = o.l.string; o.l.string = ''; o.l.string = s; } } }
   begin(): void { this.k = 0; }
   end(): void { for (let i = this.k; i < this.it.length; i++) { const o = this.it[i]; if (o.vis) { o.n.setScale(0, 0, 1); o.vis = false; } } }
   get count(): number { return this.k; }
-  /** 一行字：(x, y) 是这行的竖直中线（照样机 textBaseline middle），size 字号（u），stroke 深色描边 */
-  text(s: string, x: number, y: number, size: number, col: string, align: Align = 'center', stroke = true, alpha = 1, bold = true): void {
+  /** 一行字：(x, y) 是这行的竖直中线（照样机 textBaseline middle），size 字号（u），stroke 深色描边；
+   *  base：动画里缩放的字传不缩放时的字号，按它挑档位、只靠缩放变大小（不然弹一下要在字形图里画好几档） */
+  text(s: string, x: number, y: number, size: number, col: string, align: Align = 'center', stroke = true, alpha = 1, bold = true, base = 0): void {
     if (!s) return;
     let o = this.it[this.k++];
     if (!o) {
       const n = new Node('t'); n.layer = UI_LAYER; this.node.addChild(n);
       const l = n.addComponent(Label); l.useSystemFont = true; l.fontFamily = FONT; l.overflow = Label.Overflow.NONE; l.verticalAlign = Label.VerticalAlign.CENTER;
       l.cacheMode = this.char ? Label.CacheMode.CHAR : Label.CacheMode.NONE; l.outlineColor = OUT;
-      o = { n, l, op: n.addComponent(UIOpacity), ut: n.getComponent(UITransform)!, vis: true, al: -1, q: 0, ow: -1, bold: false }; this.it.push(o);
+      o = { n, l, op: n.addComponent(UIOpacity), ut: n.getComponent(UITransform)!, vis: true, al: -1, q: 0, ow: -1, bold: false, gk: '' }; this.it.push(o);
     }
-    const p = size * PPU; let q = QS[QS.length - 1]; for (const v of QS) if (v >= p * 0.94) { q = v; break; }
+    const p = size * PPU, pb = (base || size) * PPU; let q = QS[QS.length - 1]; for (const v of QS) if (v >= pb * 0.94) { q = v; break; }
     if (o.q !== q) { o.q = q; o.l.fontSize = q; o.l.lineHeight = Math.round(q * 1.25); }
     const ow = stroke ? Math.max(2, Math.round(q * 0.11)) : 0;
     if (o.ow !== ow) { o.ow = ow; o.l.enableOutline = ow > 0; if (ow) o.l.outlineWidth = ow; if (this.char) o.l.spacingX = -2 * ow; }   // CHAR 缓存的字宽含两边描边，字距补回来
     if (!this.char && o.bold !== bold) { o.bold = bold; o.l.isBold = bold; }
     const al = align === 'left' ? 0 : align === 'right' ? 2 : 1;
     if (o.al !== al) { o.al = al; o.l.horizontalAlign = al === 0 ? Label.HorizontalAlign.LEFT : al === 2 ? Label.HorizontalAlign.RIGHT : Label.HorizontalAlign.CENTER; o.ut.setAnchorPoint(al / 2, 0.5); }
-    const c = hex(col); TMP.set(c.r, c.g, c.b, 255); o.l.color = TMP; o.l.string = s;   // 透明度走 UIOpacity（CHAR 缓存的字形按颜色记，不带透明度）
+    const c = hex(col); TMP.set(c.r, c.g, c.b, 255); o.l.color = TMP; if (this.char) { const gk = s + '|' + q + '|' + col + '|' + ow; if (o.gk !== gk) { o.gk = gk; glyphNote(s, q, ow, col); } } o.l.string = s;   // 透明度走 UIOpacity（CHAR 缓存的字形按颜色记，不带透明度）
     const a = Math.round(255 * clamp(alpha * c.a / 255, 0, 1)); if (o.op.opacity !== a) o.op.opacity = a;
     const k = p / q; o.n.setPosition(px(this.ui, x), py(this.ui, y)); o.n.setScale(k, k, 1); o.vis = true;
   }

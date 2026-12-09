@@ -218,6 +218,7 @@
   },
   "macroConfig": {
     "ENABLE_WEBGL_ANTIALIAS": false,
-    "CLEANUP_IMAGE_CACHE": true
+    "CLEANUP_IMAGE_CACHE": true,
+    "BATCHER2D_MEM_INCREMENT": 2048
   }
 }

@@ -22,14 +22,14 @@ export function drawHud(G: HordeGame): void {
   // 左上角暂停键
   { const px = 0.5, py = 0.95, ps = 1.8; H.rr(px, py, ps, ps, 0.4, 'rgba(20,24,44,0.7)'); H.rect(px + 0.55, py + 0.45, 0.24, 0.9, '#ffffff', 1, true); H.rect(px + 1.01, py + 0.45, 0.24, 0.9, '#ffffff', 1, true); G.btn.pz = [px - 0.3, py - 0.3, ps + 0.6, ps + 0.6]; }
   H.txt('Lv ' + P.lv, 2.7, 1.85, 1.1, '#7dffb0', 'left'); H.txt(t('ui.kills', { n: R.kills }), VW - 0.8, 1.8, 1.0, '#fff', 'right');
-  if (fx.combo >= 10) H.txt(t('ui.combo', { n: fx.combo }), VW - 0.8, 4.3, 0.88 * (1 + 0.35 * fx.comboPop), '#ffe14d', 'right');
+  if (fx.combo >= 10) H.txt(t('ui.combo', { n: fx.combo }), VW - 0.8, 4.3, 0.88 * (1 + 0.35 * fx.comboPop), '#ffe14d', 'right', 1, 0.88);
   if (R.boss) { const b = R.boss, v = fx.mv.get(b), w = VW - 4, bx = (VW - w) / 2, by = 3.05; H.rect(bx - 0.1, by - 0.1, w + 0.2, 0.82, 'rgba(18,16,30,0.85)'); H.rect(bx, by, w * (v ? v.lag : 1), 0.62, '#ffe9c2'); H.rect(bx, by, w * clamp(b.hp / b.max, 0, 1), 0.62, '#ff4646'); }   // 首领血条带残影
   if (!POP && !G.pause) {                                              // 已学的技能一排小图标（右下角是等级），后面是局内装备件数
     const y = 5.6; let x = 1.1;
     for (const id in P.skills) { const s = P.skills[id]; H.rr(x - 0.7, y - 0.7, 1.4, 1.4, 0.25, 'rgba(11,13,28,0.7)'); H.icon('ic_' + C.skills.skills[id].el, x, y - 0.1, 0.96); H.txt(String(s.lv), x + 0.5, y + 0.45, 0.5, '#ffffff', 'right'); x += 1.6; }
     const gn = R.gear.ring.length + R.gear.amulet.length; if (gn) H.txt(t('ui.gearN', { n: gn }), x - 0.4, y, 0.6, '#ffd04a', 'left');
   }
-  if (fx.banner) { const k = t0 - fx.banner.t0; if (k > 1.6 || k < 0) fx.banner = null; else { const sc = k < 0.25 ? outBack(k / 0.25, 2.2) : 1, s = fx.banner.txt; H.txt(s, VW / 2, VH * 0.25, Math.min(2.3, (VW - 2) / Math.max(1, textW(s, 1))) * sc, '#ffe9a0', 'center', k > 1.3 ? (1.6 - k) / 0.3 : 1); } }
+  if (fx.banner) { const k = t0 - fx.banner.t0; if (k > 1.6 || k < 0) fx.banner = null; else { const sc = k < 0.25 ? outBack(k / 0.25, 2.2) : 1, s = fx.banner.txt; const bs = Math.min(2.3, (VW - 2) / Math.max(1, textW(s, 1))); H.txt(s, VW / 2, VH * 0.25, bs * sc, '#ffe9a0', 'center', k > 1.3 ? (1.6 - k) / 0.3 : 1, bs); } }
   { const need = R.burstNeed(), k = clamp(R.charge / need, 0, 1); roundBtn(G, 'burst', t('ui.burst'), VW - 3.0, VH - 17.6, 1.9, k, k >= 1, '#ffe9a0'); }   // 右侧中下方，兽栏上面
   { const dm = C.hero.dash.cd * (P.skills.haste ? P.skills.haste.cdm : 1), k = 1 - clamp(P.dashCd / dm, 0, 1); roundBtn(G, 'dash', t('ui.dash'), VW - 3.3, VH - 12.6, 2.4, k, k >= 1, '#9fe3ff'); }
   const J = G.input.joy;

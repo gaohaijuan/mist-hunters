@@ -115,7 +115,7 @@ export function drawWorld(G: HordeGame): void {
   for (const f of fx.floats) {
     const k = 1 - f.life / f.max, sc = f.size * (k < 0.18 ? outBack(k / 0.18, 3) : 1), al = k > 0.7 ? (1 - k) / 0.3 : 1, y = f.y - k * 1.6;
     if (f.num) numSprites(lf, f.txt, f.x, y, sc, f.col, al);
-    else tw.text(f.txt, f.x, y, sc, f.col, 'center', true, al);
+    else tw.text(f.txt, f.x, y, sc, f.col, 'center', true, al, true, f.size);
   }
   lf.end(); tw.end();
 }

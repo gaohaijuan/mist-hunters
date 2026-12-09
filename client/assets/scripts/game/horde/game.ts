@@ -6,7 +6,7 @@
 import { Color, Label, Node, UIOpacity, director } from 'cc';
 import { Bot, Run, type Ally, type BotPlan, type HordeConfig, type Mob } from '../../core/horde/index';
 import { SET, qn, qs, t } from './env';
-import { FI, GfxLayer, L, LabelLayer, PPU, SpriteLayer, VW, mkNode, type FrameInfo } from './kit';
+import { FI, GfxLayer, L, LabelLayer, PPU, SpriteLayer, VW, glyphMaybeReset, glyphStat, mkNode, type FrameInfo } from './kit';
 import { Fx, type ViewCfg } from './fx';
 import { drawWorld } from './world';
 import { drawHud } from './hud';
@@ -29,6 +29,7 @@ export class HordeGame {
   readonly dev = qs('dev') === '1'; readonly touch: boolean; hold = qs('hold') === '1';
   perf = 0; vtime = 0; private acc = 0;
   private devL: Label | null = null;
+  private popPrev = false;
   private stat = { t: 0, n: 0, fps: 0, js: 0, jsN: 0, jsAcc: 0, st: 0, stAcc: 0 };
 
   constructor(root: Node, readonly cfg: HordeConfig, readonly view: ViewCfg) {
@@ -121,6 +122,7 @@ export class HordeGame {
     }
     fx.handle(R.drainEvents());                                         // 选卡、招兵这些在两步之间发生的事件
     if (this.auto && R.RUN.wonAt && !R.over && R.t > R.RUN.wonAt + 3) R.over = { won: true };   // 自动局：过关 3 秒后进结算（规则层的自动局不停）
+    const popNow = !!(R.cards || R.evo || R.over || this.pause); glyphMaybeReset(popNow && !this.popPrev); this.popPrev = popNow;   // 字形图快满了就清；弹窗打开时（暂停中）顺手提前清
     const t1 = performance.now(); this.draw();
     const ms = performance.now() - t0; this.perf += (ms - this.perf) * 0.05; this.stat.stAcc += t1 - t0; this.report(dt, ms);
   }
@@ -142,7 +144,7 @@ export class HordeGame {
       t: Math.round(R.t * 10) / 10, lv: R.P.lv, deaths: R.deaths, over: R.over ? (R.over.won ? 'won' : R.over.done ? 'done' : 'down') : '', wonAt: Math.round(R.RUN.wonAt),
       fps: S.fps, drawCalls: dc, jsMs: S.js, stepMs: S.st, drawMs: +(S.js - S.st).toFixed(2), ents: alive, allies: R.allies.length, kills: R.kills, gold: Math.floor(R.gold), best: R.best, boss: R.bossIdx,
       loot: R.RUN.loot.length, lootPage: R.lootPage, popup: R.cards ? 'cards' : R.evo ? R.evo.kind : '', shots: R.shots.length, parts: this.fx.parts.length, flicks: this.input.flicks,
-      sprites: this.lg.count + this.le.count + this.lf.count, labels: this.tw.count + this.hud.tx.count + this.pop.tx.count,
+      glyph: glyphStat(), sprites: this.lg.count + this.le.count + this.lf.count, labels: this.tw.count + this.hud.tx.count + this.pop.tx.count + this.pop.tc.count,
     };
     (globalThis as Record<string, unknown>).hbGame = st;
     if (this.devL) {

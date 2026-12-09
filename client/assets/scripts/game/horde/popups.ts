@@ -175,9 +175,9 @@ export function drawOver(G: HordeGame): void {
       [t('ui.st.talent'), '+' + R.talentXp() + '（' + R.talentParts().filter(q => q.v).map(q => t('talent.' + q.k) + ' ' + q.v).join(' · ') + (RN.dbl ? ' · ×2' : '') + '）'],
       [t('ui.st.ads'), t('ui.st.adsV', { n: Object.values(A).reduce((a, b) => a + b, 0) })]];
     const x0 = 1.8, y0 = VH * 0.145 + 3.2; W.rr(0.8, y0 - 1.0, VW - 1.6, L0.length * lh + 2.8, 0.5, 'rgba(18,21,42,0.92)');
-    L0.forEach((r, i) => { const y = y0 + i * lh; W.txt(r[0], x0, y, 0.76, '#aab4d6', 'left'); W.txt(r[1], x0 + 5.0, y, Math.min(0.8, (VW - 1.2 - x0 - 5) / Math.max(1, textW(r[1], 1))), '#ffffff', 'left'); });
+    L0.forEach((r, i) => { const y = y0 + i * lh; W.txtC(r[0], x0, y, 0.76, '#aab4d6', 'left'); W.txtC(r[1], x0 + 5.0, y, Math.min(0.8, (VW - 1.2 - x0 - 5) / Math.max(1, textW(r[1], 1))), '#ffffff', 'left'); });
     const ay = y0 + L0.length * lh + 0.1, s1 = t('ui.st.ads1', { a: A.skR, b: A.skB, c: A.gR, d: A.gB }), s2 = t('ui.st.ads2', { a: A.pair, b: A.wash, c: A.revive, d: A.settle });
-    W.txt(s1, VW / 2, ay, Math.min(0.62, (VW - 1.4) / textW(s1, 1)), '#7dffb0'); W.txt(s2, VW / 2, ay + 0.9, Math.min(0.62, (VW - 1.4) / textW(s2, 1)), '#7dffb0'); void sp;
+    W.txtC(s1, VW / 2, ay, Math.min(0.62, (VW - 1.4) / textW(s1, 1)), '#7dffb0'); W.txtC(s2, VW / 2, ay + 0.9, Math.min(0.62, (VW - 1.4) / textW(s2, 1)), '#7dffb0'); void sp;
   }
   const bw = 16, x = VW / 2 - bw / 2, by0 = down ? VH * 0.36 : VH * 0.145 + 3.2 + 14 * lh + 2.8;   // 竖屏：按钮竖着排
   B.forEach((b, i) => {

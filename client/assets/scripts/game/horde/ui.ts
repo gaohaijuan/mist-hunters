@@ -7,14 +7,18 @@ import { t } from './env';
 export type Btn = [number, number, number, number];
 
 export class Plane {
-  readonly bg: SpriteLayer; readonly tx: LabelLayer; readonly fg: SpriteLayer;
+  readonly bg: SpriteLayer; readonly tx: LabelLayer; readonly tc: LabelLayer; readonly fg: SpriteLayer;
   constructor(parent: Node, name: string, char: boolean, readonly btn: Record<string, Btn>, readonly touch: () => boolean) {
-    this.bg = new SpriteLayer(parent, name + '_bg', true); this.tx = new LabelLayer(parent, name + '_tx', true, char); this.fg = new SpriteLayer(parent, name + '_fg', true);
+    this.bg = new SpriteLayer(parent, name + '_bg', true); this.tx = new LabelLayer(parent, name + '_tx', true, char);
+    this.tc = char ? this.tx : new LabelLayer(parent, name + '_tc', true, true);   // 弹窗里成片的小字（结算表）走 CHAR，合成一次绘制
+    this.fg = new SpriteLayer(parent, name + '_fg', true);
   }
-  begin(): void { this.bg.begin(); this.tx.begin(); this.fg.begin(); }
-  end(): void { this.bg.end(); this.tx.end(); this.fg.end(); }
+  begin(): void { this.bg.begin(); this.tx.begin(); if (this.tc !== this.tx) this.tc.begin(); this.fg.begin(); }
+  end(): void { this.bg.end(); this.tx.end(); if (this.tc !== this.tx) this.tc.end(); this.fg.end(); }
   /** 带深色描边的字 */
-  txt(s: string, x: number, y: number, size: number, col: string, align: Align = 'center', alpha = 1): void { this.tx.text(s, x, y, size, col, align, true, alpha); }
+  txt(s: string, x: number, y: number, size: number, col: string, align: Align = 'center', alpha = 1, base = 0): void { this.tx.text(s, x, y, size, col, align, true, alpha, true, base); }
+  /** 成片的小字（不加粗，同层合批） */
+  txtC(s: string, x: number, y: number, size: number, col: string, align: Align = 'center', alpha = 1): void { this.tc.text(s, x, y, size, col, align, true, alpha); }
   /** 不描边的字：亮底按钮上的深色字用这个，描边会糊 */
   txtF(s: string, x: number, y: number, size: number, col: string, align: Align = 'center', alpha = 1): void { this.tx.text(s, x, y, size, col, align, false, alpha); }
   rect(x: number, y: number, w: number, h: number, col: string, a = 1, fg = false): void { (fg ? this.fg : this.bg).rect(x, y, w, h, colA(col, a)); }
