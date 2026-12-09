@@ -1,0 +1,24 @@
+A portrait 9:16 UI mockup of ONE finished screen from an original mobile game called "HordeBurst", a 2D horde-survivor where the hero recruits monsters into a personal army. It must look like a real screenshot of a polished, shipped, top-grossing mobile game: full-bleed, edge to edge, no phone frame, no annotations, no margins. The whole screen is painted in one go as a single coherent illustration.
+
+ATTACHED IMAGES: (1, 2) the hero sheet and the monster sheet are the FINAL character designs of this game; draw every character exactly as designed there (same shapes, colors and faces), small, as game sprites.
+
+THIS SCREEN: the HOME screen (the "Battle" tab), where the player starts the next run. One clear main action: the big BATTLE button.
+
+BACKGROUND: a calm, slightly dimmed painted view of a misty forest camp at dusk-blue hour, soft and low-contrast so the foreground pops: tree silhouettes, drifting mist, a few warm lantern lights far away. Not a flat color.
+
+LAYOUT (positions are percent of the image height from the top):
+- 2 to 7%: top bar. Left: a round avatar frame with the hero's face and a tiny level badge "12". Center: two resource pills, each with a small painted icon and a number: a glowing star-shaped stone "24" and a blue flame "1,380". Right: a round gear-shaped SETTINGS button.
+- 9 to 14%: a title plate: small text "CHAPTER 1" and large text "Mistwood Meadow".
+- 15 to 58%: the CHAPTER CARD, a large framed picture about 88% of the screen width: a painted bright vista of the first map (a sunny green meadow clearing in a misty forest with a broken stone lantern post, small monsters far away: purple Mist Wisps, magenta Mist Bats, a Stone Golem). A small left arrow button and a small right arrow button sit on the card's left and right edges. Along the card's bottom inside edge: a row of 5 small round boss medallions; the first 3 are lit and show a horned beast head, the last 2 are dark with a small lock. Under the row, small text "BEST 16:02".
+- 50 to 73%: the HERO: the royal-blue Lantern Mage, large here (about 22% of the image height), standing in front of the bottom edge of the chapter card and overlapping it, holding the glowing lantern and the staff, a pool of warm light at the feet. On the hero's left a small tamed purple Mist Wisp with 3 tiny stars, on the right a small Stone Golem with 2 tiny stars, both friendly.
+- 74 to 76%: one small line: "Bosses may drop: Hood, Star Stones".
+- 77 to 87%: the big primary button "BATTLE", about 70% of the screen width, the brightest and most saturated object on the whole screen, with a soft glow.
+- 90 to 100%: the bottom navigation bar with three tabs: "GEAR" (a helmet-and-staff emblem, with a small red notification dot), "BATTLE" (crossed staff and lantern emblem; this is the selected tab: raised, bigger and lit), "TALENTS" (a flame-in-a-ring emblem).
+
+ART DIRECTION "MIST STONE": the interface is carved from cool blue-gray stone #56607A, like ancient waystones of a misty forest. Panels are thick chiseled slabs with beveled edges, fine cracks, small tufts of green moss on some corners and inlaid rune lines that glow teal-cyan #4DE3D0. Primary action buttons are glowing amber crystal slabs #FFA53A set into a stone socket, lit from inside. Secondary buttons are small stone tablets with a teal glowing edge. "Watch a video" buttons are green crystal slabs #2FBF71 with a small white play triangle. Cards are upright stone tablets with a gem inlay and a glowing edge in the rarity color. Text is cream-white #FFF4D6 with a dark slate outline; important numbers are bright green or gold.
+
+QUALITY BAR (most important): premium hand-painted mobile game UI. Every panel, card and button is a chunky physical object with visible thickness: a thick dark outline, a lit top bevel, a darker bottom lip, a soft drop shadow underneath, a small glossy highlight. Light comes from the top-left everywhere. Icons are small painted emblems with the same thick outline as the characters, never thin line icons. Rich but tidy: generous padding, aligned edges, consistent corner radius.
+DO NOT make it flat: no flat single-color rectangles, no thin 1-pixel borders, no plain gradient boxes, no wireframe look, no generic app or website look, no stock casino look.
+TEXT: all text is short English in one bold rounded sans-serif game font, large and perfectly legible, centered inside its button or plate, with a dark outline matching the panel. Spell the words exactly as given in quotes. No other text, no lorem ipsum, no tiny unreadable text.
+AUDIENCE: teens and adults who like action games. Adventurous and punchy, not babyish: no pastel candy colors, no nursery look.
+Do not reference or imitate any existing game, brand, logo or interface.
