@@ -134,7 +134,7 @@ function teleShape(G: HordeGame, z: import('../../core/horde/index').Tele, f: nu
   if (z.sh === 'c') g.circle(z.x, z.y, z.r! * f);
   else if (z.sh === 'o') { const ro = z.r1! + (z.r2! - z.r1!) * f; g.circle(z.x, z.y, ro); g.circle(z.x, z.y, z.r1!); }
   else if (z.sh === 'l') quad(G, z.x, z.y, z.ux!, z.uy!, z.len! * f, z.wid! / 2, g);
-  else { g.moveTo(z.x, z.y); g.arc(z.x, z.y, z.len! * f, z.ang! - z.half!, z.ang! + z.half!); g.close(); }
+  else { g.moveTo(z.x, z.y); g.arc(z.x, z.y, z.len! * f, z.ang! - z.half!, z.ang! + z.half!, true); g.close(); }
 }
 /** 填预警区：环形用粗线画（Graphics 的填充不认洞） */
 function teleFill(G: HordeGame, z: import('../../core/horde/index').Tele, f: number, col: string, a: number): void {

@@ -153,8 +153,12 @@ export class GfxLayer {
   moveTo(x: number, y: number): void { this.g.moveTo(this.X(x), this.Y(y)); }
   lineTo(x: number, y: number): void { this.g.lineTo(this.X(x), this.Y(y)); }
   close(): void { this.g.close(); }
-  /** 圆弧（角度按 y 朝下的弧度，顺时针为正，和样机一致） */
-  arc(x: number, y: number, r: number, a0: number, a1: number): void { this.g.arc(this.X(x), this.Y(y), Math.max(0.5, r * PPU), -a0, -a1, true); }
+  /** 圆弧（角度按 y 朝下的弧度，顺时针为正，和样机一致）。自己拆成折线：引擎的 arc 第一点总是新起一条路径（画不成扇形），
+   *  方向参数也容易反（反了会画成几乎一整圈，虚线圆一次能堆出十万个顶点）。join：从当前点连过去（照 canvas 的 arc） */
+  arc(x: number, y: number, r: number, a0: number, a1: number, join = false): void {
+    const n = clamp(Math.ceil(Math.abs(a1 - a0) * r * PPU / 6), 2, 96);
+    for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n, X = x + Math.cos(a) * r, Y = y + Math.sin(a) * r; if (i || join) this.lineTo(X, Y); else this.moveTo(X, Y); }
+  }
   /** 粗圆环（环形预警区）：Graphics 填充不支持挖洞，改成一条粗描边。用多边形 + 尖角连接——圆角连接在线很粗时
    *  每个拐点要拆几十个三角，大圈一次能超过一块缓冲的 65535 个顶点（392×766 下首领的环形区实测报错） */
   thickRing(x: number, y: number, r: number, lw: number, col: string, a: number): void {
@@ -166,6 +170,6 @@ export class GfxLayer {
   /** 虚线圆 */
   dashCircle(x: number, y: number, r: number, dash: number, gap: number): void {
     const n = Math.max(6, Math.floor(TAU * r / (dash + gap))), da = TAU / n, k = dash / (dash + gap);
-    for (let i = 0; i < n; i++) { const a = i * da; this.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); this.arc(x, y, r, a, a + da * k); }
+    for (let i = 0; i < n; i++) { const a = i * da; this.arc(x, y, r, a, a + da * k); }
   }
 }
