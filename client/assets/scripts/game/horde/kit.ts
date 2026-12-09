@@ -155,6 +155,14 @@ export class GfxLayer {
   close(): void { this.g.close(); }
   /** 圆弧（角度按 y 朝下的弧度，顺时针为正，和样机一致） */
   arc(x: number, y: number, r: number, a0: number, a1: number): void { this.g.arc(this.X(x), this.Y(y), Math.max(0.5, r * PPU), -a0, -a1, true); }
+  /** 粗圆环（环形预警区）：Graphics 填充不支持挖洞，改成一条粗描边。用多边形 + 尖角连接——圆角连接在线很粗时
+   *  每个拐点要拆几十个三角，大圈一次能超过一块缓冲的 65535 个顶点（392×766 下首领的环形区实测报错） */
+  thickRing(x: number, y: number, r: number, lw: number, col: string, a: number): void {
+    const n = clamp(Math.ceil(r * PPU / 6), 24, 160);
+    for (let i = 0; i <= n; i++) { const t = i / n * TAU, X = x + Math.cos(t) * r, Y = y + Math.sin(t) * r; if (i) this.lineTo(X, Y); else this.moveTo(X, Y); }
+    this.close(); this.g.lineJoin = Graphics.LineJoin.MITER; this.g.lineCap = Graphics.LineCap.BUTT;
+    this.stroke(col, a, lw); this.g.lineJoin = Graphics.LineJoin.ROUND; this.g.lineCap = Graphics.LineCap.ROUND;
+  }
   /** 虚线圆 */
   dashCircle(x: number, y: number, r: number, dash: number, gap: number): void {
     const n = Math.max(6, Math.floor(TAU * r / (dash + gap))), da = TAU / n, k = dash / (dash + gap);

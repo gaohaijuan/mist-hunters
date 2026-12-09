@@ -105,8 +105,8 @@ export function drawWorld(G: HordeGame): void {
   }
   for (const r of fx.rings) {
     const k = 1 - r.life / r.max, e = 1 - Math.pow(1 - k, 3), rad = r.r0 + (r.r1 - r.r0) * e, lw = r.w * (1 - k * 0.6);
-    g2.circle(r.x, r.y, rad); g2.stroke(r.col, (1 - k) * 0.85, lw);
-    if (r.w > 0.4) { g2.circle(r.x, r.y, rad + lw * 0.3); g2.stroke(WHITE, (1 - k) * 0.9, lw * 0.28); }
+    g2.thickRing(r.x, r.y, rad, lw, r.col, (1 - k) * 0.85);
+    if (r.w > 0.4) g2.thickRing(r.x, r.y, rad + lw * 0.3, lw * 0.28, WHITE, (1 - k) * 0.9);
   }
 
   // ---- lf：光团粒子、碎屑、伤害数字
@@ -138,7 +138,7 @@ function teleShape(G: HordeGame, z: import('../../core/horde/index').Tele, f: nu
 }
 /** 填预警区：环形用粗线画（Graphics 的填充不认洞） */
 function teleFill(G: HordeGame, z: import('../../core/horde/index').Tele, f: number, col: string, a: number): void {
-  if (z.sh === 'o') { const ro = z.r1! + (z.r2! - z.r1!) * f; if (ro - z.r1! < 0.05) return; G.g1.circle(z.x, z.y, (ro + z.r1!) / 2); G.g1.stroke(col, a, ro - z.r1!); return; }
+  if (z.sh === 'o') { const ro = z.r1! + (z.r2! - z.r1!) * f; if (ro - z.r1! < 0.05) return; G.g1.thickRing(z.x, z.y, (ro + z.r1!) / 2, ro - z.r1!, col, a); return; }
   teleShape(G, z, f); G.g1.fill(col, a);
 }
 /** 从 (x, y) 沿 (ux, uy) 长 len、半宽 w 的长条 */
